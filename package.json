@@ -34,6 +34,7 @@
     "redact:secrets": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/redact-secrets.ts",
     "measure:tokens": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/measure-chat-tokens.ts",
     "probe:providers": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/probe-providers.ts",
+    "measure:latency": "node node_modules/tsx/dist/cli.mjs scripts/measure-latency.ts",
     "test": "vitest run"
   },
   "dependencies": {
