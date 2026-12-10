@@ -746,8 +746,7 @@ const JOB_DESC_CHARS = 500;
 // How many rerank batches may be in flight at once. Batching alone doesn't fix
 // a TPM cap: firing every batch in parallel spends all their tokens inside the
 // same minute, which is what the cap actually measures. Two in flight keeps a
-// Groq-served rerank under 8k TPM and a Cerebras-served one under its 5
-// requests/minute.
+// Groq-served rerank under 8k TPM.
 const RERANK_CONCURRENCY = 2;
 // The most the whole stage may take. A search runs inside a 45s chat turn that
 // needs about 15s before this stage and 5s after it, and batches that wait for

@@ -1,22 +1,23 @@
 // Single choke point for every LLM/embedding call in the app.
 //
-// Each caller names a TASK (not a model). Every task has its own primary +
-// fallback provider/model pair, picked for that task's quality/latency/free-tier
-// needs (see REVISED-PLAN.md §3 and the per-task table in the repo notes):
-//   - resumeExtraction — structured facts out of a raw resume. Cerebras
-//     gpt-oss-120b (fastest free-tier inference) -> Groq -> Gemini Flash last.
-//   - hardening         — validates/corrects already-extracted facts (catches
-//     e.g. a job mislabeled as a project). Groq -> Cerebras -> Gemini.
-//   - rerank            — Stage 3 job matching. Run in token-safe batches (see
-//     lib/agent/match.ts, which is what stops a Groq TPM cap from crashing the
-//     whole rerank again). Cerebras -> Groq -> Gemini.
-//   - draftGeneration   — outreach note text. Groq -> Cerebras -> Gemini.
+// Each caller names a TASK (not a model). Every task has an ordered chain of
+// provider/model steps, tried top to bottom (see TASK_ROUTES):
+//   - resumeExtraction: structured facts out of a raw resume.
+//   - hardening:        checks and corrects the extracted facts.
+//   - rerank:           Stage 3 job matching, in token-safe batches (lib/agent/match.ts).
+//   - draftGeneration:  outreach note text.
 //
-// EMBEDDINGS -> Cohere (embed-v4.0, 1024-dim), unrelated to the task routing
-// above (Groq/Cerebras have no embedding endpoint).
+// Providers, and why only these two (Phase 1a, 2026-12-10):
+//   - groq: gpt-oss-120b and gpt-oss-20b, free, does not train on API data.
+//   - workersai: Cloudflare Workers AI, gpt-oss-120b, free 10,000 neurons a
+//     day, does not train on customer content. The backup for every chain.
+// Cerebras left because it has no free plan any more (it answers 402). Gemini
+// left because its free plan lets Google use prompts to improve its products,
+// with human reviewers, and every chain here carries resume or profile data.
+//
+// EMBEDDINGS -> Cohere (embed-v4.0, 1024-dim), unrelated to the task routing.
 
 import { createHash } from "node:crypto";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createGroq } from "@ai-sdk/groq";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { generateObject, NoObjectGeneratedError, type LanguageModel, wrapLanguageModel } from "ai";
@@ -27,19 +28,17 @@ import { usageMiddleware, withTask } from "./usage";
 // --- Multi-key pools ---------------------------------------------------------
 // Free-tier caps are PER KEY (per account), so the single highest-leverage
 // scaling knob is more keys from separate accounts: 3 Groq keys is 3x the
-// tokens-per-minute, 3 Gemini keys is 3x the (tiny) 20-requests-per-day.
+// tokens-per-minute.
 //
 // Each provider reads a comma-separated list, falling back to the original
 // single-key name so existing .env files keep working:
-//   GROQ_API_KEYS=key1,key2,key3     (or GROQ_API_KEY=key1)
-//   GEMINI_API_KEYS=...              (or GEMINI_API_KEY=...)
-//   CEREBRAS_API_KEYS=...            (or CEREBRAS_API_KEY=...)
-export type ProviderName = "google" | "groq" | "cerebras";
+//   GROQ_API_KEYS=key1,key2,key3          (or GROQ_API_KEY=key1)
+//   CLOUDFLARE_API_TOKEN=token            (with CLOUDFLARE_ACCOUNT_ID=...)
+export type ProviderName = "groq" | "workersai";
 
 const KEY_ENV: Record<ProviderName, [plural: string, singular: string]> = {
-  google: ["GEMINI_API_KEYS", "GEMINI_API_KEY"],
   groq: ["GROQ_API_KEYS", "GROQ_API_KEY"],
-  cerebras: ["CEREBRAS_API_KEYS", "CEREBRAS_API_KEY"],
+  workersai: ["CLOUDFLARE_API_TOKENS", "CLOUDFLARE_API_TOKEN"],
 };
 
 /**
@@ -54,6 +53,9 @@ export type CallerKeys = Partial<Record<ProviderName, string>>;
 // The shared, app-owned pool: a comma-separated env var per provider, falling
 // back to the original single-key name.
 function sharedKeys(provider: ProviderName): string[] {
+  // A Workers AI token is useless without the account it belongs to, which is
+  // part of the URL. One account only: its free allowance is per account.
+  if (provider === "workersai" && !process.env.CLOUDFLARE_ACCOUNT_ID?.trim()) return [];
   const [plural, singular] = KEY_ENV[provider];
   const raw = `${process.env[plural] ?? ""},${process.env[singular] ?? ""}`;
   // De-duplicate so listing the same key in both vars doesn't waste an attempt.
@@ -74,9 +76,9 @@ function sharedKeys(provider: ProviderName): string[] {
  * quota precisely when it is scarcest, and their turns would still succeed, so
  * nobody would ever notice it happening.
  *
- * A caller with a Groq key but no Cerebras key still uses the shared pool for
- * Cerebras steps. Per provider, not all-or-nothing — anything else would mean
- * bringing one key silently disabled the providers they did not bring one for.
+ * A caller with a Groq key still uses the shared pool for Workers AI steps.
+ * Per provider, not all-or-nothing — anything else would mean bringing one key
+ * silently disabled the providers they did not bring one for.
  */
 function keysFor(provider: ProviderName, caller?: CallerKeys): string[] {
   const own = caller?.[provider]?.trim();
@@ -109,24 +111,22 @@ function rawClientFor(provider: ProviderName, apiKey: string): (model: string) =
   const cacheKey = `${provider}:${apiKey}`;
   let client = clientCache.get(cacheKey);
   if (!client) {
-    client =
-      provider === "google"
-        ? createGoogleGenerativeAI({ apiKey })
-        : provider === "groq"
-          ? createGroq({ apiKey })
-          : // Cerebras exposes an OpenAI-compatible endpoint (cloud.cerebras.ai).
-            // supportsStructuredOutputs is REQUIRED: without it the compat
-            // provider downgrades to `response_format: json_object` and merely
-            // describes the schema in the prompt, which the model then fails to
-            // follow on anything non-trivial (measured 0/3 on our real
-            // schemas). Cerebras does accept strict `json_schema` natively —
-            // verified against the raw REST API — and scores reliably with it.
-            createOpenAICompatible({
-              name: "cerebras",
-              baseURL: "https://api.cerebras.ai/v1",
-              apiKey,
-              supportsStructuredOutputs: true,
-            });
+    if (provider === "groq") {
+      client = createGroq({ apiKey });
+    } else if (provider === "workersai") {
+      // Workers AI's OpenAI-compatible endpoint. supportsStructuredOutputs is
+      // REQUIRED: without it the compat provider downgrades to
+      // `response_format: json_object` and only describes the schema in the
+      // prompt, which models fail to follow on our real schemas.
+      client = createOpenAICompatible({
+        name: "workersai",
+        baseURL: `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID?.trim()}/ai/v1`,
+        apiKey,
+        supportsStructuredOutputs: true,
+      });
+    } else {
+      throw new Error(`Unknown provider: ${provider satisfies never}`);
+    }
     clientCache.set(cacheKey, client);
   }
   return client;
@@ -134,7 +134,7 @@ function rawClientFor(provider: ProviderName, apiKey: string): (model: string) =
 
 // Rotating start offset per provider, so consecutive requests don't all hammer
 // key #1 and leave the rest idle. Advanced once per call, not per retry.
-const rotation: Record<ProviderName, number> = { google: 0, groq: 0, cerebras: 0 };
+const rotation: Record<ProviderName, number> = { groq: 0, workersai: 0 };
 
 function nextStart(provider: ProviderName, keyCount: number): number {
   const i = rotation[provider] % keyCount;
@@ -142,33 +142,25 @@ function nextStart(provider: ProviderName, keyCount: number): number {
   return i;
 }
 
-// "gemini-2.5-flash" was rejected live: "no longer available to new users"
-// for a freshly created API key (Google model lifecycle, not our bug — see
-// REVISED-PLAN.md §3 free-tier-quotas-move warning). Use the rolling alias so
-// this doesn't need touching again every time Google retires a pinned version.
 // IMPORTANT: every model named here MUST support enforced json_schema output,
 // and must be verified against a REAL schema from this codebase — a toy schema
 // proves nothing (a model that passes a flat 4-field probe can still score 0/3
 // on the resume schema).
-// Do NOT use groq's llama-3.3-70b-versatile / llama-3.1-8b-instant /
-// qwen3.6-27b here: they hard-fail with "does not support response format
-// `json_schema`" (only Groq's gpt-oss family supports it). That mistake broke
-// draft generation in production — re-verify with a probe before adding a model.
-const GEMINI_FLASH = "gemini-flash-latest";
+// Do NOT use groq's llama models or qwen: they hard-fail with "does not
+// support response format `json_schema`" (only Groq's gpt-oss family supports
+// it). That mistake broke draft generation in production — re-verify with
+// `npm run probe:providers` before adding a model.
 const GROQ_GPT_OSS_120B = "openai/gpt-oss-120b";
-// Cerebras' available model set varies by account/tier — gpt-oss-120b is what
-// this key has access to (verified via GET /v1/models); llama-3.3-70b 404'd.
-const CEREBRAS_GPT_OSS_120B = "gpt-oss-120b";
 // A smaller model with its OWN 8,000 tokens/minute on the same key, which is why
 // it is here: when gpt-oss-120b is full, this one still has room. Used for chat
 // and, as a backup only, for rerank. Re-measured 2026-12-10 with low reasoning
 // effort: 3/3 real 8-job batches fully scored, 22/24 jobs on the same side of
 // the 60 cut as 120b, but scores further from 120b's than 120b is from itself.
 // It is NOT in the resume chains: 2/3 on the resume schema.
-//
-// Not Meta's llama models: Groq is decommissioning them. qwen3.6-27b was here
-// and Groq retired it.
 const GROQ_GPT_OSS_20B = "openai/gpt-oss-20b";
+// The same open model as Groq's 120b, served by Cloudflare. Same weights, so a
+// fallback to it changes speed, not answers.
+const WORKERS_AI_GPT_OSS_120B = "@cf/openai/gpt-oss-120b";
 
 export type LlmTask = "resumeExtraction" | "hardening" | "rerank" | "draftGeneration";
 
@@ -183,27 +175,22 @@ interface ModelStep {
 // instead of failing the request.
 const TASK_ROUTES: Record<LlmTask, ModelStep[]> = {
   resumeExtraction: [
-    { provider: "cerebras", model: CEREBRAS_GPT_OSS_120B },
     { provider: "groq", model: GROQ_GPT_OSS_120B },
-    { provider: "google", model: GEMINI_FLASH },
+    { provider: "workersai", model: WORKERS_AI_GPT_OSS_120B },
   ],
-  // Non-fatal by design (see hardenResumeFacts) — leads with Groq since it's
-  // the least quality-critical task.
+  // Non-fatal by design (see hardenResumeFacts).
   hardening: [
     { provider: "groq", model: GROQ_GPT_OSS_120B },
-    { provider: "cerebras", model: CEREBRAS_GPT_OSS_120B },
-    { provider: "google", model: GEMINI_FLASH },
+    { provider: "workersai", model: WORKERS_AI_GPT_OSS_120B },
   ],
   rerank: [
-    { provider: "cerebras", model: CEREBRAS_GPT_OSS_120B },
     { provider: "groq", model: GROQ_GPT_OSS_120B },
     { provider: "groq", model: GROQ_GPT_OSS_20B },
-    { provider: "google", model: GEMINI_FLASH },
+    { provider: "workersai", model: WORKERS_AI_GPT_OSS_120B },
   ],
   draftGeneration: [
     { provider: "groq", model: GROQ_GPT_OSS_120B },
-    { provider: "cerebras", model: CEREBRAS_GPT_OSS_120B },
-    { provider: "google", model: GEMINI_FLASH },
+    { provider: "workersai", model: WORKERS_AI_GPT_OSS_120B },
   ],
 };
 
@@ -215,8 +202,12 @@ const TASK_ROUTES: Record<LlmTask, ModelStep[]> = {
 // Measured 2026-12-10 on the same batches: low effort differed from the default
 // by 9.8 points a job on average, less than two default runs differ from each
 // other (13.3).
-const TASK_OPTIONS: Partial<Record<LlmTask, { groq: { reasoningEffort: "low" } }>> = {
-  rerank: { groq: { reasoningEffort: "low" } },
+// Keyed by provider name, so each provider gets the setting: before Phase 1a
+// it was only keyed `groq`, and rerank on Cerebras quietly ran at the default.
+const TASK_OPTIONS: Partial<
+  Record<LlmTask, Record<ProviderName, { reasoningEffort: "low" }>>
+> = {
+  rerank: { groq: { reasoningEffort: "low" }, workersai: { reasoningEffort: "low" } },
 };
 
 // Exported so the chat route can tell "every free key is tapped" apart from a
@@ -434,7 +425,7 @@ export async function extractStructured<S extends ZodTypeAny>(params: {
 
   if (chain.length === 0) {
     throw new Error(
-      `No API key configured for any provider in the "${params.task}" chain. Set GROQ_API_KEYS, GEMINI_API_KEYS, or CEREBRAS_API_KEYS (comma-separated).`,
+      `No API key configured for any provider in the "${params.task}" chain. Set GROQ_API_KEYS (comma-separated), or CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN.`,
     );
   }
 
@@ -467,10 +458,7 @@ export async function extractStructured<S extends ZodTypeAny>(params: {
 //   groq gpt-oss-120b       — works (3/3 measured). The chat workhorse.
 //   groq gpt-oss-20b        — 3/3 on tools. Same family as the workhorse, its
 //                             own token budget.
-//   cerebras                — rejects tool definitions outright (400). Excluded.
-//   google gemini           — capable, but 20 requests/DAY per key is nowhere
-//                             near enough for a loop that fires on every
-//                             message. Kept as a last-ditch backstop only.
+//   workersai gpt-oss-120b  — last, a backup with its own daily allowance.
 //
 // GROQ'S FREE-TIER TOKEN LIMITS ARE PER MODEL, NOT PER KEY — and not per model
 // FAMILY either. Measured against the live key by reading the x-ratelimit
@@ -520,7 +508,7 @@ export function chatModelChain(caller?: CallerKeys): ChatModelChoice[] {
   const steps: ModelStep[] = [
     { provider: "groq", model: GROQ_GPT_OSS_120B },
     { provider: "groq", model: GROQ_GPT_OSS_20B },
-    { provider: "google", model: GEMINI_FLASH },
+    { provider: "workersai", model: WORKERS_AI_GPT_OSS_120B },
   ];
   return steps.flatMap(({ provider, model }) =>
     keysFor(provider, caller).map((key) => ({

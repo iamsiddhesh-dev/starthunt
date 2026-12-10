@@ -8,11 +8,9 @@
 // old flow used. The model chooses WHEN to act and how to talk about it; it
 // never invents results.
 //
-// Tool calling constrains the model choice: Cerebras' endpoint rejects tool
-// definitions outright (400), and Gemini's 20-requests-per-day free tier is far
-// too small for a chat loop that fires on every message. Groq is the only
-// provider measured to handle tools reliably (2/2), so the chat chain is Groq
-// first with Gemini kept as an emergency backstop.
+// Tool calling constrains the model choice. Groq's gpt-oss models are measured
+// to handle tools reliably, so the chat chain is Groq first, with Cloudflare
+// Workers AI (the same gpt-oss-120b) as the backup. See chatModelChain().
 
 import {
   generateText,

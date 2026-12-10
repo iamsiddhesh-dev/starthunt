@@ -16,11 +16,11 @@ import { userApiKeys } from "@/db/schema";
 import { decryptApiKey, encryptApiKey, maskKey } from "./crypto";
 import type { ProviderName } from "@/lib/llm";
 
-// Providers a user may bring a key for. Groq is the one that matters and the
-// one the onboarding copy points at — it is the TPM-capped path every chat turn
-// runs through, it is free, and it needs no card. The other two are accepted
-// because lib/llm already routes to them and refusing would be arbitrary.
-export const BYOK_PROVIDERS = ["groq", "google", "cerebras"] as const;
+// Providers a user may bring a key for. Only Groq: it is the TPM-capped path
+// every chat turn runs through, it is free, and it needs no card. Cerebras and
+// Gemini were accepted until Phase 1a removed them from every chain; a stored
+// key for either is now ignored by listKeys and keyringFor below.
+export const BYOK_PROVIDERS = ["groq"] as const;
 export type ByokProvider = (typeof BYOK_PROVIDERS)[number];
 
 export function isByokProvider(v: unknown): v is ByokProvider {
