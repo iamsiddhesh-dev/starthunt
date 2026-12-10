@@ -5,9 +5,10 @@
 // stricter than anything else here:
 //
 //  1. Nothing is deleted that is not this user's. `jobs` and `companies` are the
-//     shared catalog every user matches against, and `llm_cache` is keyed by a
-//     hash of the exact prompt — none of them are user-scoped and none of them
-//     are reachable from here. A delete that took the catalog with it would end
+//     shared catalog every user matches against. `llm_cache` rows are per user,
+//     but the user is only folded into the hash, so they cannot be selected from
+//     here; they stop being readable with the account and the sweep ages them
+//     out. None of the three is reachable from here. A delete that took the catalog with it would end
 //     the site for everybody.
 //  2. The row deletes are ONE transaction. A half-deleted account is worse than
 //     an untouched one: rows pointing at a `users` row that no longer exists,

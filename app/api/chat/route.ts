@@ -1,6 +1,5 @@
 // Conversational chat endpoint. Takes ONE new message, runs one agent turn, and
-// streams newline-delimited JSON back — the same wire format /api/run already
-// uses, so the client parses both the same way.
+// streams newline-delimited JSON back.
 //
 // Events: {type:"conversation"} once, when a thread was just created,
 // {type:"status"} while a tool works, {type:"jobs"} for result cards,
@@ -32,7 +31,7 @@ import { getOrCreateUser, UUID_RX } from "@/lib/user";
 import { keyringFor, touchKeys } from "@/lib/keys/store";
 import { redactApiKeys } from "@/lib/keys/redact";
 import { providersUsingCallerKeys } from "@/lib/llm";
-import { consume, quotaMessage } from "@/lib/usage/quota";
+import { consume, quotaMessage, refund, type QuotaVerdict } from "@/lib/usage/quota";
 import { db } from "@/lib/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -138,6 +137,18 @@ export async function POST(req: Request) {
   // lib/llm and to nothing else.
   const callerKeys = await keyringFor(userId);
 
+  // Ownership first, and read-only: a request for a thread that is not theirs
+  // costs nothing. 404 rather than 403 on someone else's thread — a 403
+  // confirms the id exists. Same rule as /api/drafts after Phase 0.
+  const requestedId = typeof body.conversationId === "string" ? body.conversationId : null;
+  let existing: Awaited<ReturnType<typeof loadOwnedConversation>> | null = null;
+  if (requestedId) {
+    existing = UUID_RX.test(requestedId) ? await loadOwnedConversation(userId, requestedId) : null;
+    if (!existing) {
+      return Response.json({ error: "Not found." }, { status: 404 });
+    }
+  }
+
   // Quota, BEFORE the thread is touched (SCALE-PLAN D.2). Deliberately ahead of
   // createConversation/appendMessages: a refused turn never happened, and
   // storing the user's message first would leave them a thread with a dangling
@@ -166,31 +177,21 @@ export async function POST(req: Request) {
     );
   }
 
-  const requestedId = typeof body.conversationId === "string" ? body.conversationId : null;
   let conversationId: string;
   let priorSummary: string | undefined;
   let summaryThrough = 0;
   let created = false;
 
-  if (requestedId) {
-    if (!UUID_RX.test(requestedId)) {
-      return Response.json({ error: "Not found." }, { status: 404 });
-    }
-    // 404 rather than 403 on someone else's thread — a 403 confirms the id
-    // exists. Same rule as /api/drafts after Phase 0.
-    const conversation = await loadOwnedConversation(userId, requestedId);
-    if (!conversation) {
-      return Response.json({ error: "Not found." }, { status: 404 });
-    }
-    conversationId = conversation.id;
-    priorSummary = conversation.summary ?? undefined;
-    summaryThrough = conversation.summaryThrough;
+  if (existing) {
+    conversationId = existing.id;
+    priorSummary = existing.summary ?? undefined;
+    summaryThrough = existing.summaryThrough;
 
     // A turn arriving on a thread that "new chat" already archived, which is
     // what a second tab left open on it produces. Storing into it instead would
     // put their message somewhere no listing shows and the 30-day sweep will
     // eventually delete, with nothing erroring in between.
-    if (conversation.archivedAt) await reviveConversation(conversationId);
+    if (existing.archivedAt) await reviveConversation(conversationId);
   } else {
     conversationId = await createConversation(userId, displayText || message);
     created = true;
@@ -268,7 +269,13 @@ export async function POST(req: Request) {
       // actually saw.
       const produced: NewMessage[] = [];
 
+      // What to hand back if the turn fails. Job cards are the one thing worth
+      // paying for on their own: once they are on screen, the charges stand.
+      const searchCharges: QuotaVerdict[] = [];
+      let cardsDelivered = false;
+
       const send = (event: AgentEvent) => {
+        if (event.type === "jobs" && event.jobs?.length && !closed) cardsDelivered = true;
         if (event.type === "jobs" && event.jobs) {
           produced.push({
             role: "assistant",
@@ -333,6 +340,7 @@ export async function POST(req: Request) {
         signal: abort.signal,
         isAnonymous,
         callerKeys,
+        onSearchCharge: (charge) => searchCharges.push(charge),
       });
       // Whichever side loses the race must not reject unhandled: past the
       // deadline the turn keeps running and will reject on the abort, long
@@ -358,6 +366,11 @@ export async function POST(req: Request) {
         // something the agent said, and replaying it into the model next turn
         // would have it apologising for an outage the user already saw.
         enqueue({ type: "error", message: agentErrorMessage(err, "turn failed") });
+        // Awaited before the stream closes, for the same reason as below.
+        if (!cardsDelivered) {
+          await refund(userId, "chat_turn", quota);
+          for (const charge of searchCharges) await refund(userId, "search", charge);
+        }
       } finally {
         clearTimeout(timer);
         abort.abort();
