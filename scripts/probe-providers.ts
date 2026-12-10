@@ -13,9 +13,20 @@
 // each (a model that fails intermittently is a model that fails), plus tool
 // calling, which is a separate capability and the one chatModelChain() needs.
 //
-// Run:  npm run probe:providers                 (everything with a key set)
-//       npm run probe:providers -- openrouter   (just one)
-//       npm run probe:providers -- groq a,b     (that provider, those models)
+// Run:  npm run probe:providers                    (everything with a key set)
+//       npm run probe:providers -- workersai        (just one)
+//       npm run probe:providers -- groq a,b         (that provider, those models)
+//       ... --quick          one attempt per test instead of three (cheaper)
+//       ... --chat-effort low  run the tool test at low reasoning effort
+//       npm run probe:providers -- --limits         one tiny call per Groq model,
+//                                                   printing its x-ratelimit headers
+//
+// Since Phase 1a the prompts are the REAL ones (buildExtractionPrompt and
+// rerankPrompt, imported) and rerank runs at the low reasoning effort it uses
+// in production, so a pass means "works with the settings it will really use".
+// OpenRouter, Mistral and Together were dropped as candidates on 2026-12-10:
+// too few free requests, or a free plan that trains on what we send. Resumes
+// are personal data; see v2/notes/phase-01a-llm-providers.md.
 //
 // Adding a candidate model: put it in CANDIDATES below. Nothing here writes to
 // the database or to lib/llm — a pass is a licence to edit TASK_ROUTES or
@@ -25,8 +36,8 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { createGroq } from "@ai-sdk/groq";
 import { generateObject, generateText, stepCountIs, tool, type LanguageModel } from "ai";
 import { z } from "zod";
-import { resumeFactsSchema } from "@/lib/profile/resume";
-import { rerankSchema } from "@/lib/agent/match";
+import { buildExtractionPrompt, resumeFactsSchema } from "@/lib/profile/resume";
+import { rerankPrompt, rerankSchema, type MatchProfile, type Ranked } from "@/lib/agent/match";
 import { looksLikeQuotaOrServerError } from "@/lib/llm";
 
 // Every candidate here speaks the OpenAI-compatible API, which is why they are
@@ -53,32 +64,14 @@ interface Candidate {
 
 const CANDIDATES: Candidate[] = [
   {
-    provider: "openrouter",
-    envVar: "OPENROUTER_API_KEY",
-    baseURL: "https://openrouter.ai/api/v1",
-    // Free tier ids carry the `:free` suffix and DO change — openrouter retires
-    // and renames them. If one 404s, check https://openrouter.ai/models?max_price=0
-    // and update this list rather than assuming the provider is broken.
-    models: [
-      "meta-llama/llama-3.3-70b-instruct:free",
-      "qwen/qwen-2.5-72b-instruct:free",
-      "deepseek/deepseek-chat-v3-0324:free",
-    ],
-    console: "openrouter.ai/keys (free tier, no card)",
-  },
-  {
-    provider: "mistral",
-    envVar: "MISTRAL_API_KEY",
-    baseURL: "https://api.mistral.ai/v1",
-    models: ["mistral-small-latest", "open-mistral-nemo"],
-    console: "console.mistral.ai (free 'Experiment' tier, no card)",
-  },
-  {
-    provider: "together",
-    envVar: "TOGETHER_API_KEY",
-    baseURL: "https://api.together.xyz/v1",
-    models: ["meta-llama/Llama-3.3-70B-Instruct-Turbo-Free"],
-    console: "api.together.ai/settings/api-keys (free tier models only)",
+    // Cloudflare Workers AI: free 10,000 neurons/day, no card, does not train on
+    // customer content. Its "key" is an API token, and the account id is part
+    // of the URL.
+    provider: "workersai",
+    envVar: "CLOUDFLARE_API_TOKEN",
+    baseURL: `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID ?? "MISSING_ACCOUNT_ID"}/ai/v1`,
+    models: ["@cf/openai/gpt-oss-120b"],
+    console: "dash.cloudflare.com → AI → Workers AI → Use REST API (free, no card)",
   },
   // Not a candidate — this is the harness calibrating itself, and it is only
   // run when asked for by name (`npm run probe:providers -- groq`). Groq is
@@ -107,7 +100,16 @@ const CANDIDATES: Candidate[] = [
 // production key's quota.
 const CALIBRATION_ONLY = new Set(["groq"]);
 
-const ATTEMPTS = 3;
+const ARGS = process.argv.slice(2);
+const flag = (name: string) => ARGS.includes(name);
+const flagValue = (name: string) => {
+  const i = ARGS.indexOf(name);
+  return i >= 0 ? ARGS[i + 1] : undefined;
+};
+const POSITIONAL = ARGS.filter((a, i) => !a.startsWith("--") && !ARGS[i - 1]?.startsWith("--chat-effort"));
+
+const ATTEMPTS = flag("--quick") ? 1 : 3;
+const CHAT_EFFORT = flagValue("--chat-effort");
 
 // A resume with the shapes the real schema cares about: a job AND a project
 // (the misclassification trap hardening exists for), a past graduation date
@@ -135,33 +137,50 @@ resume-rank — semantic search over job postings using pgvector and Cohere embe
 SKILLS
 Go, Python, Rust, PostgreSQL, Kubernetes, gRPC, Redis`;
 
-const RERANK_PROMPT = `You are a hiring consultant working the recruiter side for ONE candidate.
+const PRIYA: MatchProfile = {
+  name: "Priya Ramanathan",
+  seniority: "junior",
+  yearsExperience: 1,
+  isCurrentStudent: false,
+  location: "Bengaluru, India",
+  skills: ["Go", "Python", "Rust", "PostgreSQL", "Kubernetes", "gRPC"],
+  experience: [
+    { title: "Software Engineer", company: "Zerodha", duration: "Aug 2024 - present", summary: "order-reconciliation service, 2M trades/day, Go" },
+    { title: "Backend Intern", company: "Razorpay", duration: "Jan 2024 - Jun 2024", summary: "payment webhook retry pipeline, Python" },
+  ],
+  projects: [
+    { name: "kvstore", source: "github", description: "Raft-backed key-value store in Rust", technologies: ["Rust", "Tokio"] },
+    { name: "resume-rank", source: "github", description: "semantic search over job postings", technologies: ["Python", "Postgres", "pgvector"] },
+  ],
+  embedding: [],
+  summaryText: "Education: B.E. Computer Science, RV College of Engineering (2024)",
+};
 
-CANDIDATE
-Name: Priya Ramanathan
-Based in: Bengaluru, India
-Years of professional experience: 1
-Skills: Go, Python, Rust, PostgreSQL, Kubernetes, gRPC
-Real experience — jobs/internships:
-  - Software Engineer at Zerodha (Aug 2024 - present): order-reconciliation service, 2M trades/day, Go
-  - Backend Intern at Razorpay (Jan 2024 - Jun 2024): payment webhook retry pipeline, Python
-Projects:
-  - kvstore [github]: Raft-backed key-value store in Rust (tech: Rust, Tokio)
-  - resume-rank [github]: semantic search over job postings (tech: Python, Postgres, pgvector)
+const role = (title: string, companyName: string, location: string, teamSize: number, description: string): Ranked => ({
+  vectorScore: 0.5,
+  cand: {
+    jobId: companyName,
+    title,
+    companyName,
+    location,
+    isRemote: location.includes("remote"),
+    teamSize,
+    description,
+    salaryMin: null,
+    salaryMax: null,
+    applyUrl: null,
+    source: "greenhouse",
+    ycBatch: null,
+  },
+});
 
-OPEN ROLES
-[1] Backend Engineer @ Cashfree
-  location: Bengaluru (remote) | team: 120 | source: greenhouse
-  Building payment infrastructure in Go. You will own settlement and reconciliation services handling high transaction volume. 1-3 years experience.
-[2] Senior Staff Distributed Systems Engineer @ Cockroach Labs
-  location: New York | team: 300 | source: lever
-  Lead the storage layer. 10+ years of experience with consensus protocols required.
-[3] ML Infrastructure Engineer @ Sarvam AI
-  location: Bengaluru | team: 40 | source: ashby
-  Serving infrastructure for Indic language models. Python, Kubernetes, GPU scheduling.
-
-TASK
-Score EVERY role listed above, 0-100, on true-capability overlap, requirement and seniority match, location feasibility, and hiring-signal strength. Return all three. rationale must name a concrete piece of the candidate's proof-of-work. leadProof should cite real experience over projects when the candidate has relevant experience.`;
+// The production prompt builder over three roles with known answers: role 2
+// wants 10+ years and must score low.
+const RERANK_PROMPT = rerankPrompt(PRIYA, [
+  role("Backend Engineer", "Cashfree", "Bengaluru (remote)", 120, "Building payment infrastructure in Go. You will own settlement and reconciliation services handling high transaction volume. 1-3 years experience."),
+  role("Senior Staff Distributed Systems Engineer", "Cockroach Labs", "New York", 300, "Lead the storage layer. 10+ years of experience with consensus protocols required."),
+  role("ML Infrastructure Engineer", "Sarvam AI", "Bengaluru", 40, "Serving infrastructure for Indic language models. Python, Kubernetes, GPU scheduling."),
+]);
 
 type Outcome = { ok: number; of: number; note: string; throttled: boolean };
 
@@ -193,12 +212,13 @@ async function probeSchema(
   schema: z.ZodTypeAny,
   prompt: string,
   validate: (v: unknown) => string | null,
+  providerOptions?: Record<string, Record<string, string>>,
 ): Promise<Outcome> {
   let ok = 0;
   let note = "";
   let throttled = false;
   for (let i = 0; i < ATTEMPTS; i++) {
-    const r = await attempt(() => generateObject({ model, schema, prompt }));
+    const r = await attempt(() => generateObject({ model, schema, prompt, providerOptions, maxRetries: 0 }));
     if (r.throttled) {
       throttled = true;
       note ||= "rate limited — inconclusive, re-run when the key is cool";
@@ -245,7 +265,7 @@ function validateRerank(v: unknown): string | null {
 // Tool calling is a different capability from structured output, and it is the
 // one chatModelChain() needs. Cerebras passes structured output and rejects
 // tool definitions outright with a 400, so this cannot be inferred.
-async function probeTools(model: LanguageModel): Promise<Outcome> {
+async function probeTools(model: LanguageModel, provider: string): Promise<Outcome> {
   let called = 0;
   let note = "";
   let throttled = false;
@@ -275,7 +295,8 @@ async function probeTools(model: LanguageModel): Promise<Outcome> {
           }),
         },
         stopWhen: stepCountIs(3),
-        maxRetries: 1,
+        maxRetries: 0,
+        ...(CHAT_EFFORT ? { providerOptions: { [provider]: { reasoningEffort: CHAT_EFFORT } } } : {}),
       }),
     );
     if (r.throttled) {
@@ -298,9 +319,28 @@ async function probeTools(model: LanguageModel): Promise<Outcome> {
 const mark = (o: Outcome) =>
   `${o.ok}/${o.of}${o.ok === o.of ? " ok" : o.throttled ? " INCONCLUSIVE" : ""}`;
 
+// Groq reports its limits on every response. Request headers are per DAY and
+// token headers per MINUTE (console.groq.com/docs/rate-limits). One call of a
+// few tokens per model, to see the real numbers for this key's plan.
+async function printGroqLimits() {
+  const key = process.env.GROQ_API_KEY ?? process.env.GROQ_API_KEYS?.split(",")[0];
+  if (!key) throw new Error("GROQ_API_KEY not set.");
+  const groq = createGroq({ apiKey: key.trim() });
+  for (const m of ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]) {
+    const r = await generateText({ model: groq(m), prompt: "Reply with: ok", maxRetries: 0, providerOptions: { groq: { reasoningEffort: "low" } } });
+    const h = r.response.headers ?? {};
+    console.log(
+      `${m}: requests/day limit ${h["x-ratelimit-limit-requests"]}, remaining ${h["x-ratelimit-remaining-requests"]}; ` +
+        `tokens/min limit ${h["x-ratelimit-limit-tokens"]}, remaining ${h["x-ratelimit-remaining-tokens"]}; ` +
+        `this call: in ${r.usage.inputTokens} out ${r.usage.outputTokens}`,
+    );
+  }
+}
+
 async function main() {
-  const only = process.argv[2];
-  const modelOverride = process.argv[3]?.split(",").map((s) => s.trim()).filter(Boolean);
+  if (flag("--limits")) return printGroqLimits();
+  const only = POSITIONAL[0];
+  const modelOverride = POSITIONAL[1]?.split(",").map((s) => s.trim()).filter(Boolean);
   const wanted = only
     ? CANDIDATES.filter((c) => c.provider === only)
     : CANDIDATES.filter((c) => !CALIBRATION_ONLY.has(c.provider));
@@ -308,11 +348,14 @@ async function main() {
     throw new Error(`unknown provider "${only}". Known: ${CANDIDATES.map((c) => c.provider).join(", ")}`);
   }
 
-  const missing = wanted.filter((c) => !process.env[c.envVar]);
+  // The singular var or the first of its comma-separated plural, as lib/llm reads them.
+  const keyFor = (c: Candidate) =>
+    (process.env[c.envVar] || process.env[`${c.envVar}S`]?.split(",")[0] || "").trim() || undefined;
+  const missing = wanted.filter((c) => !keyFor(c));
   for (const c of missing) {
     console.log(`SKIP ${c.provider} — ${c.envVar} not set. Key from ${c.console}`);
   }
-  const runnable = wanted.filter((c) => process.env[c.envVar]);
+  const runnable = wanted.filter((c) => keyFor(c));
   if (runnable.length === 0) {
     console.log("\nNothing to probe. Set at least one of the keys above in .env and re-run.");
     return;
@@ -322,11 +365,11 @@ async function main() {
 
   for (const c of runnable) {
     const client =
-      c.client?.(process.env[c.envVar]!) ??
+      c.client?.(keyFor(c)!) ??
       createOpenAICompatible({
         name: c.provider,
         baseURL: c.baseURL,
-        apiKey: process.env[c.envVar]!,
+        apiKey: keyFor(c)!,
         supportsStructuredOutputs: true,
       });
 
@@ -337,13 +380,16 @@ async function main() {
       console.log(`\n=== ${c.provider} / ${modelId} ===`);
       const model = client(modelId);
 
-      const resume = await probeSchema(model, resumeFactsSchema, RESUME_TEXT_PROMPT(), validateResume);
+      const resume = await probeSchema(model, resumeFactsSchema, buildExtractionPrompt(RESUME_TEXT), validateResume);
       console.log(`  resumeExtraction  ${mark(resume)}${resume.note ? `  — ${resume.note}` : ""}`);
 
-      const rerank = await probeSchema(model, rerankSchema, RERANK_PROMPT, validateRerank);
+      // Production runs rerank at low reasoning effort (TASK_OPTIONS in lib/llm).
+      const rerank = await probeSchema(model, rerankSchema, RERANK_PROMPT, validateRerank, {
+        [c.provider]: { reasoningEffort: "low" },
+      });
       console.log(`  rerank            ${mark(rerank)}${rerank.note ? `  — ${rerank.note}` : ""}`);
 
-      const tools = await probeTools(model);
+      const tools = await probeTools(model, c.provider);
       console.log(`  toolCalling       ${mark(tools)}${tools.note ? `  — ${tools.note}` : ""}`);
 
       // Only a clean sweep qualifies. 2/3 is the score that broke production
@@ -373,17 +419,6 @@ async function main() {
     "\nA pass qualifies a model; it does not add it. Edit TASK_ROUTES / chatModelChain in\n" +
       "lib/llm/index.ts by hand, and add the key's env var to .env.example.",
   );
-}
-
-// Wrapped so the prompt reads the same way lib/profile/resume.ts builds it:
-// instruction first, then the raw text in a fenced block.
-function RESUME_TEXT_PROMPT(): string {
-  return `Extract structured facts from this resume. Today's date is ${new Date().toISOString().slice(0, 10)}.
-
-Resume text:
-"""
-${RESUME_TEXT}
-"""`;
 }
 
 main()
