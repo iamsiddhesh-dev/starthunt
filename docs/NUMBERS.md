@@ -105,7 +105,7 @@ The new prompt moved scores less than running the old prompt twice does, on all 
 | Company websites not in normalized form | 4,233 of 6,442 | 0 of 6,433 | `measure:db` |
 | Public tables with RLS off | 0 of 13 | 0 of 13 | `measure:db`; `tests/migrations.test.ts` |
 | Live schema vs migrations rebuilt in PGlite | n/a | no differences (13 tables, 122 columns, 28 constraints, 22 indexes) | `pnpm --filter web db:fingerprint` |
-| Tests | 69 | 92 (33 in `packages/core`, 59 in `apps/web`) | `pnpm test` |
+| Tests | 69 | 93 (34 in `packages/core`, 59 in `apps/web`) | `pnpm test` |
 
 - The database fell by more than the 89.5 MB that `raw` held. About 67 MB of `jobs` was dead space from old row versions (live rows summed to 215.7 MB in a 282.5 MB table), and `VACUUM FULL` dropped that too.
 - `VACUUM FULL jobs` locked the table for 68.5 s (`db:reclaim -- --apply`).
