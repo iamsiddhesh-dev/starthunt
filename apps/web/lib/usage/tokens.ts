@@ -17,6 +17,7 @@
 // Stored in usage_counters under its own action name, so no schema change.
 
 import { and, eq, sql } from "drizzle-orm";
+import { billableTokens, nonNegativeIntOr } from "@starthunt/core";
 import { db } from "@/lib/db";
 import { usageCounters } from "@/db/schema";
 import type { CallerKeys } from "@/lib/llm";
@@ -25,14 +26,9 @@ import type { LlmCallUsage } from "@/lib/llm/usage";
 export const TOKEN_ACTION = "llm_tokens";
 
 function envInt(name: string, fallback: number): number {
-  const raw = process.env[name];
-  if (raw === undefined || raw === "") return fallback;
-  const n = Number(raw);
-  if (!Number.isInteger(n) || n < 0) {
-    console.error(`[tokens] ${name}=${raw} is not a non-negative integer; using ${fallback}.`);
-    return fallback;
-  }
-  return n;
+  return nonNegativeIntOr(process.env[name], fallback, (raw) =>
+    console.error(`[tokens] ${name}=${raw} is not a non-negative integer; using ${fallback}.`),
+  );
 }
 
 // Defaults (2026-12-10). A new user's first visit (hello, resume, one search)
@@ -49,11 +45,7 @@ export function siteSoftCap(): number {
   return envInt("SITE_TOKEN_SOFT_CAP", 400_000);
 }
 
-/** Tokens a call took from the shared allowance. */
-export function billableTokens(u: LlmCallUsage): number {
-  if (u.ownKey) return 0;
-  return Math.max(0, u.input - u.cached) + u.output;
-}
+export { billableTokens };
 
 /** A sink for withUsageSink that adds up what a request spent. */
 export function tokenMeter() {

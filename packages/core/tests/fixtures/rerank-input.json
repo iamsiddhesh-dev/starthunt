@@ -1,0 +1,195 @@
+{
+  "profile": {
+    "name": "Aarav Mehta",
+    "seniority": "junior",
+    "yearsExperience": 2,
+    "isCurrentStudent": false,
+    "location": "Pune, India",
+    "skills": [
+      "TypeScript",
+      "JavaScript",
+      "Python",
+      "SQL",
+      "Node.js",
+      "Express",
+      "NestJS",
+      "FastAPI",
+      "REST",
+      "GraphQL",
+      "BullMQ",
+      "PostgreSQL",
+      "Redis",
+      "PostGIS",
+      "Prisma",
+      "Drizzle",
+      "AWS",
+      "Docker",
+      "GitHub Actions",
+      "Linux",
+      "React",
+      "Next.js",
+      "Tailwind CSS"
+    ],
+    "projects": [
+      {
+        "name": "Trailmap",
+        "description": "Open-source route planner for cyclists that avoids high-traffic roads using OpenStreetMap data; 300 GitHub stars.",
+        "technologies": [
+          "Next.js",
+          "PostGIS",
+          "Mapbox"
+        ],
+        "source": "resume"
+      },
+      {
+        "name": "QueueLens",
+        "description": "Dashboard for inspecting BullMQ queues with one-click retry of stuck and failed jobs.",
+        "technologies": [
+          "TypeScript",
+          "React"
+        ],
+        "source": "resume"
+      },
+      {
+        "name": "Crop-price alert SMS service",
+        "description": "Smart India Hackathon 2023 finalist project sending crop-price alerts over SMS.",
+        "technologies": [
+          "Python",
+          "FastAPI",
+          "Twilio"
+        ],
+        "source": "resume"
+      }
+    ],
+    "experience": [
+      {
+        "company": "Ledgerly",
+        "title": "Software Engineer",
+        "duration": "July 2024 - Present",
+        "summary": "Built the Node.js/TypeScript reconciliation service matching 400k bank transactions a day; designed the PostgreSQL ledger schema and cut report p95 from 9 s to 700 ms; added BullMQ retries; wrote the first integration test suite."
+      },
+      {
+        "company": "Kitebase",
+        "title": "Software Engineering Intern",
+        "duration": "January 2024 - June 2024",
+        "summary": "Shipped a CSV import tool in React and Express used by 200+ accounts; moved image processing to AWS Lambda."
+      }
+    ],
+    "embedding": [],
+    "summaryText": "Education: B.E. in Computer Engineering, Savitribai Phule Pune University (2024)"
+  },
+  "jobs": [
+    {
+      "jobId": "1643a892-d912-49f9-8108-787f45204594",
+      "title": "Software Engineer - Infra + Data",
+      "description": "Our mission\n\nThe trucking and logistics industry provides the backbone of the economy. But the payments infrastructure on which it runs is broken. For the hard-working men and women of this sector, the existing suite of payment tools is outdated, difficult to use, prone to fraud, and saddled with shady fee structures. The incumbent players in this space often overlook the economic and practical needs of this user base.\n\n\nWe're changing that. AtoB https://atob.com/ is building Stripe for Transportation — modernizing the payments infrastructure for trucking and logistics. Supply chains rely on t",
+      "location": "Bangalore",
+      "isRemote": true,
+      "salaryMin": null,
+      "salaryMax": null,
+      "applyUrl": null,
+      "source": "ashby",
+      "companyName": "AtoB",
+      "teamSize": 75,
+      "ycBatch": "S20"
+    },
+    {
+      "jobId": "9873a3f7-6f6e-44dd-9e86-adb91018553d",
+      "title": "Software Engineer - Wexler",
+      "description": "ABOUT WEXLER\n\nWexler is building the best AI system for litigation on the planet. We work with some of the world’s largest law firms, helping them to solve their most complex cases, find the winning strategy in each matter, and create clarity from the chaos of documents and facts in each case. We are a rapidly growing, legal AI company based in London. Clifford Chance, HSFKramer, Goodwin, Addleshaw Goddard and more rely on us to help find the critical facts that can determine their chances of winning a case.\n\nWe’re backed with a $5.3M Seed by Pear VC, Seedcamp, The LegalTechFund + many leading",
+      "location": "London",
+      "isRemote": false,
+      "salaryMin": 70000,
+      "salaryMax": 100000,
+      "applyUrl": null,
+      "source": "ashby",
+      "companyName": "Spur",
+      "teamSize": 8,
+      "ycBatch": "S24"
+    },
+    {
+      "jobId": "eaf5e5fe-8561-4863-8caa-3c05ceadce70",
+      "title": "Senior Platform Engineer - Developer Productivity & Test Infrastructure (Go)",
+      "description": "Weave is looking for a Senior or Staff Test Infrastructure Engineer to lead the charge in building intuitive, high-impact tools that empower our developers to ship high-quality software with speed and confidence. As a senior engineer on the Test Infrastructure team, you’ll set the technical direction and play a pivotal role in scaling our testing systems to meet the demands of a rapidly growing engineering organization. You’ll partner closely with teams across Weave to deliver tools, frameworks, and guidance that promote testing best practices and elevate software quality. This role requires d",
+      "location": "India",
+      "isRemote": true,
+      "salaryMin": null,
+      "salaryMax": null,
+      "applyUrl": null,
+      "source": "ashby",
+      "companyName": "Weave",
+      "teamSize": 11,
+      "ycBatch": "S14"
+    },
+    {
+      "jobId": "61d348e4-8b2e-4852-878e-9928607b2b77",
+      "title": "Data Engineer, AI Platform",
+      "description": "BUILD A SAFER WORLD.\n\nTRM Labs provides AI-powered intelligence solutions that help public and private sector agencies investigate and disrupt crime. TRM's platforms enable investigators to trace illicit activity, build cases, and construct operating pictures of threat networks. Leading agencies and businesses worldwide rely on TRM to make the world safer and more secure.\n\nTRM's government cloud environment gives public sector investigators the same real-time analytical power our commercial customers rely on, and this role keeps that environment fast, reliable, and compliant as it scales. You'",
+      "location": "United States",
+      "isRemote": true,
+      "salaryMin": null,
+      "salaryMax": null,
+      "applyUrl": null,
+      "source": "ashby",
+      "companyName": "TRM Labs",
+      "teamSize": 400,
+      "ycBatch": "S19"
+    },
+    {
+      "jobId": "2227b462-7406-46c3-902d-bebf44617493",
+      "title": "Senior Software Engineer, Security - UK",
+      "description": "About Teleport\n\nDon't wait for the future of infrastructure. Be part of it.\n\nTeleport is the AI Infrastructure Identity Company. We're solving one of the hardest problems in security: giving every human, machine, workload, and AI agent a cryptographically secured identity, improving engineering velocity while maintaining security. We make trusted computing simple. This gives you the freedom, power, and autonomy to build and innovate with confidence.\n\nRemote-first and globally distributed, we work with companies like Nasdaq, IBM, and Elastic to secure infrastructure for an AI world.\n\n\n\n\nABOUT T",
+      "location": "United Kingdom (Remote)",
+      "isRemote": true,
+      "salaryMin": 122400,
+      "salaryMax": 204600,
+      "applyUrl": null,
+      "source": "ashby",
+      "companyName": "Teleport",
+      "teamSize": 255,
+      "ycBatch": "S15"
+    },
+    {
+      "jobId": "6c07453e-b07b-486d-a467-945ac09948df",
+      "title": "Senior Software Engineer, Backend",
+      "description": "About Vector\n\nVector builds mobile and web technology that makes freight move faster. Our platform is used by warehouses, distribution centers, and carriers to streamline check-ins, appointments, dock scheduling, and driver workflows.\n\n\n\nAbout the Role\n\nAs a Backend Engineer at Vector, you will be working with our team of experienced engineers which includes application and platform developers. You’ll also collaborate closely with our product, mobile, and web frontend teams to deliver a world class user experience.\n\nWe are looking for engineers that can own large parts of the system and make l",
+      "location": "Remote",
+      "isRemote": true,
+      "salaryMin": null,
+      "salaryMax": null,
+      "applyUrl": null,
+      "source": "ashby",
+      "companyName": "Vector",
+      "teamSize": 20,
+      "ycBatch": "W23"
+    },
+    {
+      "jobId": "52792464-8fd1-43f2-b5dc-f7abcaa5aec8",
+      "title": "Senior Software Engineer, Data Platform (Canada)",
+      "description": "BUILD A SAFER WORLD.\n\nTRM Labs provides AI-powered intelligence solutions that help public and private sector agencies investigate and disrupt crime. TRM's platforms enable investigators to trace illicit activity, build cases, and construct operating pictures of threat networks. Leading agencies and businesses worldwide rely on TRM to make the world safer and more secure.\n\nThe Data Platform team collaborates with an experienced group of data scientists, engineers, and product managers to build highly available and scalable data infrastructure for TRM's products and services. As a Senior Softwa",
+      "location": "North America",
+      "isRemote": true,
+      "salaryMin": null,
+      "salaryMax": null,
+      "applyUrl": null,
+      "source": "ashby",
+      "companyName": "TRM Labs",
+      "teamSize": 400,
+      "ycBatch": "S19"
+    },
+    {
+      "jobId": "ebb71b2d-ce96-4e0b-a3b9-dd4a13c580f2",
+      "title": "Senior Software Engineer - Developer Platform",
+      "description": "&lt;div class=&quot;content-intro&quot;&gt;&lt;h3&gt;&lt;span style=&quot;font-weight: 400; color: #4065ff;&quot;&gt;&lt;strong&gt;Who We Are&lt;/strong&gt;&lt;/span&gt;&lt;/h3&gt; &lt;p&gt;At Pave, we&#39;re building the industry’s leading compensation platform, combining the world&#39;s largest real-time compensation dataset with deep expertise in AI and machine learning. Our platform is perfecting the art and science of pay to give 8,500+ companies unparalleled confidence in every compensation decision.&lt;/p&gt; &lt;p&gt;Top tier companies like OpenAI, McDonald’s, Instacart, Atlassian, Syn",
+      "location": "San Francisco, CA & New York, NY",
+      "isRemote": false,
+      "salaryMin": null,
+      "salaryMax": null,
+      "applyUrl": null,
+      "source": "greenhouse",
+      "companyName": "Pave",
+      "teamSize": 170,
+      "ycBatch": "S20"
+    }
+  ]
+}

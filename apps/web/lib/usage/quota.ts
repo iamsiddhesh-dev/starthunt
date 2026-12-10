@@ -23,6 +23,7 @@
 //     tabs read 39, both decide they are under 40, and both write 40.
 
 import { and, eq, gt, sql } from "drizzle-orm";
+import { nonNegativeIntOr } from "@starthunt/core";
 import { db } from "@/lib/db";
 import { usageCounters } from "@/db/schema";
 import type { ProviderName, CallerKeys } from "@/lib/llm";
@@ -90,14 +91,9 @@ const LIMITS: Record<"anon" | "signedIn", Record<UsageAction, number>> = {
 };
 
 function envInt(name: string, fallback: number): number {
-  const raw = process.env[name];
-  if (raw === undefined || raw === "") return fallback;
-  const n = Number(raw);
-  if (!Number.isInteger(n) || n < 0) {
-    console.error(`[quota] ${name}=${raw} is not a non-negative integer; using ${fallback}.`);
-    return fallback;
-  }
-  return n;
+  return nonNegativeIntOr(process.env[name], fallback, (raw) =>
+    console.error(`[quota] ${name}=${raw} is not a non-negative integer; using ${fallback}.`),
+  );
 }
 
 export interface QuotaVerdict {

@@ -34,7 +34,25 @@ import { and, eq, or, ilike, sql, notInArray, isNotNull, type SQL } from "drizzl
 import { extractStructured, type CallerKeys } from "@/lib/llm";
 import { CACHE_TTL_MS } from "@/lib/llm/cache";
 import { mapLimit, UA } from "@/lib/sources/http";
-import { z } from "zod";
+import {
+  RERANK_BATCH_SIZE,
+  applyJdGates,
+  chunk,
+  jobEmbeddingText,
+  mapBatchScores,
+  requiredYears,
+  requiresActiveEnrollment,
+  rerankPrompt,
+  rerankSchema,
+  selectByThreshold,
+  seniorityDefaults,
+  type Candidate,
+  type MatchExperience,
+  type MatchProfile,
+  type MatchProject,
+  type Ranked,
+  type RankedMatch,
+} from "@starthunt/core";
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -43,43 +61,10 @@ import { z } from "zod";
 export type LocationPref = "local" | "remote" | "anywhere";
 export type TeamSizeBucket = "lt10" | "10-50" | "50-200" | "any";
 
-export interface MatchProject {
-  name: string;
-  description: string;
-  technologies: string[];
-  source: string;
-}
-
-export interface MatchExperience {
-  title: string;
-  company: string;
-  duration: string | null;
-  summary: string;
-}
-
-export interface MatchProfile {
-  name: string | null;
-  seniority: string | null;
-  // Relevant professional/technical years, as a NUMBER (0 for a fresher / new
-  // grad). This is what gates out senior, high-YOE roles — GitHub can't measure
-  // it, so it comes from the resume/LinkedIn, defaulting to 0 when unknown.
-  yearsExperience: number;
-  // Drives the Stage-1 active-enrollment gate: a role requiring active student
-  // status is dropped unless this is true, and vice versa. From the resume's
-  // stated education status; defaults to false when unknown.
-  isCurrentStudent: boolean;
-  location: string | null;
-  skills: string[];
-  projects: MatchProject[];
-  // Real jobs/internships, kept as a first-class structured field (not buried
-  // in summaryText) so the LLM re-rank can weigh it as heavily as projects —
-  // see the leadProof logic below, which prioritizes this over projects.
-  experience: MatchExperience[];
-  embedding: number[]; // 1024-dim (Voyage voyage-4), from profiles.embedding
-  // Rich free-text the LLM re-rank reads (resume summary + experience). Kept
-  // separate from `embedding` so the LLM sees prose, not a vector.
-  summaryText: string;
-}
+// The pure parts of the matcher live in packages/core. Re-exported so the app
+// and the scripts keep one place to import the matcher from.
+export { jobEmbeddingText, requiredYears, requiresActiveEnrollment, rerankPrompt, rerankSchema };
+export type { Candidate, MatchExperience, MatchProfile, MatchProject, Ranked, RankedMatch };
 
 export interface MatchOptions {
   // Whose search this is. The re-rank prompt carries their profile, so cached
@@ -116,37 +101,6 @@ export interface MatchOptions {
   // makes the search-quota exemption in lib/usage/quota.ts truthful.
   caller?: CallerKeys;
   log?: (msg: string) => void;
-}
-
-export interface RankedMatch {
-  // Set by persistRun once it has stored the run's `matches` rows, so a
-  // drafts request can point at a real matches.id (Phase 6). The matcher itself
-  // leaves this undefined — it doesn't persist anything.
-  matchId?: string | null;
-  jobId: string;
-  title: string;
-  company: string;
-  location: string | null;
-  isRemote: boolean;
-  applyUrl: string | null;
-  teamSize: number | null;
-  ycBatch: string | null;
-  source: string;
-  score: number; // 0-100, from the LLM
-  vectorScore: number; // cosine, stage 2
-  // What to lead with when reaching out. Real experience (a job/internship)
-  // wins over a project whenever the candidate has relevant experience;
-  // a project only leads when there's no relevant experience to cite.
-  leadProof: string;
-  leadProofType: "experience" | "project";
-  // A specific project worth also calling out, ONLY when it meaningfully
-  // strengthens the case beyond leadProof (e.g. leadProof is an internship,
-  // but a project is an unusually strong, directly-relevant build). null
-  // when there's nothing to add.
-  standoutProject: string | null;
-  gaps: string[];
-  rationale: string;
-  hiringSignal: "verified" | "inferred";
 }
 
 // ---------------------------------------------------------------------------
@@ -344,21 +298,6 @@ function teamSizeCondition(bucket: TeamSizeBucket | undefined): SQL | undefined 
   }
 }
 
-export interface Candidate {
-  jobId: string;
-  title: string;
-  description: string | null;
-  location: string | null;
-  isRemote: boolean;
-  salaryMin: number | null;
-  salaryMax: number | null;
-  applyUrl: string | null;
-  source: string;
-  companyName: string;
-  teamSize: number | null;
-  ycBatch: string | null;
-}
-
 // 484 active rows carry a posted_at somewhere around the Unix epoch — bad data
 // from a source parser, not a real posting date. They were harmless while the
 // old query ordered by `posted_at desc` and cut at 1500, because a 1970 date
@@ -514,190 +453,6 @@ async function shortlistByVector(
   }));
 }
 
-// Parse the strictest "N years (of) experience" requirement out of a JD. Returns
-// the required minimum years, or null if the JD states none. Only counts a
-// number when it sits next to experience-ish context, so "founded 6 years ago"
-// or "10 years of combined team experience" don't masquerade as a requirement.
-export function requiredYears(description: string | null): number | null {
-  if (!description) return null;
-  const text = stripHtml(description).toLowerCase();
-  let max: number | null = null;
-  const re = /(\d{1,2})\s*\+?\s*(?:-\s*\d{1,2}\s*)?years?/g;
-  for (const m of text.matchAll(re)) {
-    const n = Number(m[1]);
-    if (n < 1 || n > 20) continue;
-    const idx = m.index ?? 0;
-    const ctx = text.slice(Math.max(0, idx - 45), idx + m[0].length + 25);
-    if (/experience|background|professional|industry|track record|hands-on|yoe/.test(ctx)) {
-      max = Math.max(max ?? 0, n);
-    }
-  }
-  return max;
-}
-
-// Detects a JD requiring the candidate to be an ACTIVE student (a real failure
-// mode seen in production: a graduated candidate was shown roles explicitly
-// scoped to students currently pursuing a degree — a categorically wrong
-// match no amount of skill overlap should paper over). Matches phrasing like
-// "currently pursuing", "must be enrolled", "expected graduation", rather than
-// a bare "student" mention (which can appear in unrelated context, e.g. "we
-// hire from top student communities").
-const ACTIVE_STUDENT_RX =
-  /currently (?:pursuing|enrolled)|must be enrolled|actively enrolled|expected graduation|anticipated graduation|graduating in \d{4}|current(?:ly)? (?:a )?(?:university|college) student|penultimate.year|final.year student/i;
-
-export function requiresActiveEnrollment(description: string | null): boolean {
-  if (!description) return false;
-  return ACTIVE_STUDENT_RX.test(stripHtml(description));
-}
-
-// ---------------------------------------------------------------------------
-// Shared text / vector helpers (jobEmbeddingText is exported so the offline
-// backfill script builds byte-identical embedding input — no drift).
-// ---------------------------------------------------------------------------
-
-function stripHtml(s: string): string {
-  return s
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-export function jobEmbeddingText(j: {
-  title: string;
-  companyName: string;
-  location: string | null;
-  teamSize: number | null;
-  description: string | null;
-}): string {
-  const desc = j.description ? stripHtml(j.description).slice(0, 2000) : "";
-  return `${j.title}\n${j.companyName} — ${j.location ?? "location n/a"} — team ${j.teamSize ?? "?"}\n${desc}`;
-}
-
-export interface Ranked {
-  cand: Candidate;
-  vectorScore: number;
-}
-
-// ---------------------------------------------------------------------------
-// Stage 3 — LLM re-rank
-// ---------------------------------------------------------------------------
-
-// Exported for scripts/probe-providers.ts. SCALE-PLAN requires every new
-// provider to be verified against a REAL schema from this codebase rather than
-// a toy one, and this is the harder of the two real ones — a model that passes
-// a flat probe can still score 0/3 here (lib/llm/index.ts:96 documents exactly
-// that happening in production).
-export const rerankSchema = z.object({
-  matches: z.array(
-    z.object({
-      jobIndex: z.number().int().describe("the 1-based index of the job from the list"),
-      score: z.number().min(0).max(100),
-      leadProof: z
-        .string()
-        .describe(
-          "what to lead with for this role: if the candidate has a REAL job/internship relevant to this role, cite it (title at company) — real experience beats projects. Only cite a project here if the candidate has no relevant experience at all.",
-        ),
-      leadProofType: z
-        .enum(["experience", "project"])
-        .describe("'experience' if leadProof is a job/internship, 'project' if it's a project"),
-      standoutProject: z
-        .string()
-        .nullable()
-        .describe(
-          "the exact name of ONE candidate project worth ALSO mentioning, ONLY if it meaningfully strengthens the case beyond leadProof (e.g. it's an unusually strong, directly-relevant build). null if there's nothing worth adding.",
-        ),
-      gaps: z
-        .array(z.string())
-        .describe("concrete skills/experience this specific role wants that the candidate is missing; [] if none"),
-      rationale: z
-        .string()
-        .describe(
-          "one or two specific sentences: what this company is building and the concrete experience/project/skill overlap that makes it a fit. No boilerplate.",
-        ),
-      hiringSignal: z
-        .enum(["verified", "inferred"])
-        .describe("'verified' = a real open posting; 'inferred' = guessed from stage/size"),
-    }),
-  ),
-});
-
-function profileBlock(profile: MatchProfile): string {
-  const experience = profile.experience
-    .map(
-      (e) =>
-        `  - ${e.title} at ${e.company}${e.duration ? ` (${e.duration})` : ""}: ${e.summary}`,
-    )
-    .join("\n");
-  const projects = profile.projects
-    .map((p) => `  - ${p.name} [${p.source}]: ${p.description} (tech: ${p.technologies.join(", ") || "n/a"})`)
-    .join("\n");
-  return [
-    `Name: ${profile.name ?? "unknown"}`,
-    `Based in: ${profile.location ?? "not specified"}`,
-    `Years of professional experience: ${profile.yearsExperience}`,
-    `Seniority: ${profile.seniority ?? "unstated — treat as early-career"}`,
-    `Skills: ${profile.skills.join(", ") || "n/a"}`,
-    `Real experience — jobs/internships (this is the STRONGEST proof of work; prioritize citing this when relevant):\n${experience || "  (none — this candidate has no professional experience yet, projects are their only proof of work)"}`,
-    `Projects (secondary proof of work — cite when there's no relevant experience, or when a specific project is a standout that strengthens an experience-led case):\n${projects || "  (none)"}`,
-    "",
-    "Fuller background:",
-    profile.summaryText,
-  ].join("\n");
-}
-
-function jobsBlock(ranked: Ranked[]): string {
-  return ranked
-    .map((r, i) => {
-      const c = r.cand;
-      const desc = c.description ? stripHtml(c.description).slice(0, JOB_DESC_CHARS) : "(no description)";
-      const salary =
-        c.salaryMin || c.salaryMax ? `\n  salary: ${c.salaryMin ?? "?"}–${c.salaryMax ?? "?"}` : "";
-      return `[${i + 1}] ${c.title} @ ${c.companyName}\n  location: ${c.location ?? "n/a"}${
-        c.isRemote ? " (remote)" : ""
-      } | team: ${c.teamSize ?? "?"} | batch: ${c.ycBatch ?? "n/a"} | source: ${c.source}${salary}\n  ${desc}`;
-    })
-    .join("\n\n");
-}
-
-// Exported for scripts/measure-tokens.ts and scripts/compare-rerank.ts, which
-// must count and send the exact prompt production sends.
-export function rerankPrompt(profile: MatchProfile, ranked: Ranked[]): string {
-  // Order matters for cost, not just clarity (Phase 1a). Groq caches the
-  // longest identical prefix of a prompt and cached tokens do not count against
-  // its limits. The instructions are the same for every user, so they go
-  // first; the profile is the same for every batch of one search, so it comes
-  // next; only the jobs differ per batch, so they go last.
-  return `You are a hiring consultant working the recruiter side for ONE candidate. You are NOT a job board — rank by genuine fit, not company fame (REVISED-PLAN §10).
-
-You will get the CANDIDATE, then a list of OPEN ROLES (already pre-filtered by role, seniority, location and vector similarity; each is a real live posting from a company's own applicant-tracking system).
-
-TASK
-Score EVERY role listed, 0–100, on the weighted combination:
-- True-capability overlap: does what this company builds line up with what the candidate has actually DONE? Real, relevant job/internship experience is the strongest signal — weigh it above projects whenever the candidate has any. Projects are the primary signal only when the candidate has no relevant experience; an unusually strong, directly-relevant project can also add to (not replace) an experience-led case. Reward concrete overlap ("they're building onboarding, he shipped onboarding flows at Acme"), not vague topical similarity.
-- Requirement & seniority match: use the candidate's "Years of professional experience" line. A role clearly wanting significantly more experience, or a senior/staff specialty, is a weak fit even if the domain matches — score it low and say so in gaps. Do not reward roles the candidate is plainly under-qualified for.
-- Location feasibility, judged against where the candidate is based (their "Based in" line): an onsite role in a different country is a poor fit unless it is genuinely remote-friendly to their country. Reflect this in the score and call it out in gaps when relevant. If their location is "not specified", do not penalize any role on location.
-- Hiring-signal strength: all of these are verified live openings, so use "verified"; only use "inferred" if you are truly guessing.
-
-RULES
-- Score and return ALL roles listed — do not omit any, do not pre-filter to a top N (a later step selects which ones to show).
-- rationale MUST be specific to the actual company and a concrete piece of the candidate's proof-of-work. Never generic ("great fit for your skills"). If you cannot name a specific overlap, the score should be low.
-- leadProof: if the candidate has real, relevant job/internship experience, cite it (title at company) — this is almost always the right choice when it exists. Only cite a project as leadProof when the candidate has no relevant experience at all.
-- standoutProject: leave null unless a specific project genuinely adds something leadProof doesn't already cover — don't force one in just to fill the field.
-- gaps are concrete and role-specific (a missing skill, missing years, a location mismatch). Empty array if genuinely none.
-- Keep every field short: rationale at most two sentences and under 40 words, leadProof under 15 words, at most 3 gaps of a few words each.
-- Never invent a hiring signal or a requirement that isn't in the role text.
-
-CANDIDATE
-${profileBlock(profile)}
-
-OPEN ROLES
-${jobsBlock(ranked)}`;
-}
-
 // ---------------------------------------------------------------------------
 // Stage 4 — apply-link liveness (drop same-day closures)
 // ---------------------------------------------------------------------------
@@ -734,23 +489,6 @@ async function verifyApplyLinks(matches: RankedMatch[], log: (m: string) => void
   return kept;
 }
 
-// Jobs per Stage-3 LLM call. Batching bounds prompt size per call so no single
-// request can exceed a provider's per-request token ceiling.
-//
-// Sizing is measured, not guessed: the profile block plus instructions is a
-// fixed ~1.2k tokens, and each job adds ~250 (its metadata plus a
-// JOB_DESC_CHARS-capped description). The tightest ceiling we target is Groq's
-// 8000 TPM, and a request must fit with room to spare because the limit is
-// per-MINUTE, not per-request — concurrent batches share it.
-//   15 jobs measured 8431 tokens and was rejected outright ("Request too large
-//   … Limit 8000"). That was the original production crash.
-//    8 jobs lands near ~3.2k, so two can be in flight and still fit.
-const RERANK_BATCH_SIZE = 8;
-
-// Characters of job description handed to the re-rank. The single biggest lever
-// on prompt size; 700 was generous enough to push a batch over the limit.
-const JOB_DESC_CHARS = 500;
-
 // How many rerank batches may be in flight at once. Batching alone doesn't fix
 // a TPM cap: firing every batch in parallel spends all their tokens inside the
 // same minute, which is what the cap actually measures. Two in flight keeps a
@@ -762,12 +500,6 @@ const RERANK_CONCURRENCY = 2;
 // scores already in hand. A batch still waiting at this point is dropped.
 // Measured 2026-12-10: the stage took 9s and 20s in two runs.
 const RERANK_BUDGET_MS = 25_000;
-
-function chunk<T>(arr: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
-  return out;
-}
 
 // ---------------------------------------------------------------------------
 // Orchestrator
@@ -787,11 +519,11 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
   // strongest candidates first, so the cut mostly trims the pool's weak tail.
   const topK = opts.vectorTopK ?? 24;
 
-  // Seniority gate, derived from the candidate's years unless the caller overrode
-  // it. A 0-year fresher gets maxYears=2 (so "3+ years" roles are dropped) and
-  // senior-titled roles excluded outright.
-  const maxYears = opts.maxYearsRequired ?? Math.max(2, profile.yearsExperience + 1);
-  const dropSeniorTitles = opts.dropSeniorTitles ?? profile.yearsExperience <= 1;
+  // Seniority gate, derived from the candidate's years unless the caller
+  // overrode it.
+  const seniority = seniorityDefaults(profile.yearsExperience);
+  const maxYears = opts.maxYearsRequired ?? seniority.maxYears;
+  const dropSeniorTitles = opts.dropSeniorTitles ?? seniority.dropSeniorTitles;
 
   // The two JD gates below read the full description, and neither is faithfully
   // expressible in SQL — requiredYears() is a context-window scan over every
@@ -805,26 +537,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
   // description AND embedding.
   const window = opts.candidateCap ?? Math.max(150, topK * 6);
 
-  const gate = (rows: Ranked[]) => {
-    let yearsDropped = 0;
-    let enrollmentDropped = 0;
-    const kept = rows.filter((r) => {
-      const req = requiredYears(r.cand.description);
-      if (req !== null && req > maxYears) {
-        yearsDropped++;
-        return false;
-      }
-      // A graduated candidate should never see a role scoped to active students
-      // (a categorically wrong match, not a skill-overlap question) — and
-      // symmetrically, a current student shouldn't be gated OUT of those roles.
-      if (requiresActiveEnrollment(r.cand.description) && !profile.isCurrentStudent) {
-        enrollmentDropped++;
-        return false;
-      }
-      return true;
-    });
-    return { kept, yearsDropped, enrollmentDropped };
-  };
+  const gate = (rows: Ranked[]) => applyJdGates(rows, maxYears, profile.isCurrentStudent);
 
   log("Stages 1+2 — rule filter and vector rank (SQL)");
   let shortlist = await shortlistByVector(
@@ -918,55 +631,15 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
       (failedBatches > 0 ? ` (${failedBatches} batch(es) failed and were dropped)` : ""),
   );
 
-  // Map each batch's 1-based indices back onto the overall `ranked` array,
-  // dropping any out-of-range or duplicate index the model might hallucinate.
-  const seen = new Set<number>();
-  const scored: RankedMatch[] = [];
-  batchResults.forEach(({ matches }, batchIdx) => {
-    const offset = batchIdx * RERANK_BATCH_SIZE;
-    const batchLen = batches[batchIdx].length;
-    for (const m of matches) {
-      const localIdx = m.jobIndex - 1;
-      if (localIdx < 0 || localIdx >= batchLen) continue;
-      const idx = offset + localIdx;
-      if (seen.has(idx)) continue;
-      seen.add(idx);
-      const c = ranked[idx].cand;
-      scored.push({
-        jobId: c.jobId,
-        title: c.title,
-        company: c.companyName,
-        location: c.location,
-        isRemote: c.isRemote,
-        applyUrl: c.applyUrl,
-        teamSize: c.teamSize,
-        ycBatch: c.ycBatch,
-        source: c.source,
-        score: m.score,
-        vectorScore: ranked[idx].vectorScore,
-        leadProof: m.leadProof,
-        leadProofType: m.leadProofType,
-        standoutProject: m.standoutProject,
-        gaps: m.gaps,
-        rationale: m.rationale,
-        hiringSignal: m.hiringSignal,
-      });
-    }
+  const scored = mapBatchScores(batches, batchResults, ranked);
+  const selected = selectByThreshold(scored, {
+    minScore,
+    minScoreFallback,
+    minResultsBeforeFallback,
+    maxResults,
   });
-  scored.sort((a, b) => b.score - a.score);
-
-  // Threshold-based selection, not a fixed top-N: show whatever genuinely
-  // scores >= minScore. If that's too sparse to be useful, relax once to
-  // minScoreFallback; if still sparse, that's the honest result (the pool just
-  // doesn't have many strong matches) — always capped at maxResults.
-  let out = scored.filter((m) => m.score >= minScore);
-  let usedThreshold = minScore;
-  if (out.length < minResultsBeforeFallback) {
-    out = scored.filter((m) => m.score >= minScoreFallback);
-    usedThreshold = minScoreFallback;
-  }
-  log(`  ${out.length} match(es) >= ${usedThreshold} (of ${scored.length} scored)`);
-  out = out.slice(0, maxResults);
+  log(`  ${selected.matched} match(es) >= ${selected.usedThreshold} (of ${scored.length} scored)`);
+  let out = selected.results;
 
   if (opts.verifyLinks ?? true) {
     log("Stage 4 — apply-link liveness check");
