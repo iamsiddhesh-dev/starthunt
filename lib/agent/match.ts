@@ -666,28 +666,36 @@ function jobsBlock(ranked: Ranked[]): string {
 // Exported for scripts/measure-tokens.ts and scripts/compare-rerank.ts, which
 // must count and send the exact prompt production sends.
 export function rerankPrompt(profile: MatchProfile, ranked: Ranked[]): string {
+  // Order matters for cost, not just clarity (Phase 1a). Groq caches the
+  // longest identical prefix of a prompt and cached tokens do not count against
+  // its limits. The instructions are the same for every user, so they go
+  // first; the profile is the same for every batch of one search, so it comes
+  // next; only the jobs differ per batch, so they go last.
   return `You are a hiring consultant working the recruiter side for ONE candidate. You are NOT a job board — rank by genuine fit, not company fame (REVISED-PLAN §10).
 
-CANDIDATE
-${profileBlock(profile)}
-
-OPEN ROLES (already pre-filtered by role, seniority, location and vector similarity; each is a real live posting from a company's own applicant-tracking system):
-${jobsBlock(ranked)}
+You will get the CANDIDATE, then a list of OPEN ROLES (already pre-filtered by role, seniority, location and vector similarity; each is a real live posting from a company's own applicant-tracking system).
 
 TASK
-Score EVERY role listed above, 0–100, on the weighted combination:
+Score EVERY role listed, 0–100, on the weighted combination:
 - True-capability overlap: does what this company builds line up with what the candidate has actually DONE? Real, relevant job/internship experience is the strongest signal — weigh it above projects whenever the candidate has any. Projects are the primary signal only when the candidate has no relevant experience; an unusually strong, directly-relevant project can also add to (not replace) an experience-led case. Reward concrete overlap ("they're building onboarding, he shipped onboarding flows at Acme"), not vague topical similarity.
-- Requirement & seniority match: the candidate has ${profile.yearsExperience} years of professional experience. A role clearly wanting significantly more experience, or a senior/staff specialty, is a weak fit even if the domain matches — score it low and say so in gaps. Do not reward roles the candidate is plainly under-qualified for.
-- Location feasibility, judged against where the candidate is based (see "Based in" above): an onsite role in a different country is a poor fit unless it is genuinely remote-friendly to their country. Reflect this in the score and call it out in gaps when relevant. If their location is "not specified", do not penalize any role on location.
+- Requirement & seniority match: use the candidate's "Years of professional experience" line. A role clearly wanting significantly more experience, or a senior/staff specialty, is a weak fit even if the domain matches — score it low and say so in gaps. Do not reward roles the candidate is plainly under-qualified for.
+- Location feasibility, judged against where the candidate is based (their "Based in" line): an onsite role in a different country is a poor fit unless it is genuinely remote-friendly to their country. Reflect this in the score and call it out in gaps when relevant. If their location is "not specified", do not penalize any role on location.
 - Hiring-signal strength: all of these are verified live openings, so use "verified"; only use "inferred" if you are truly guessing.
 
 RULES
-- Score and return ALL roles listed above — do not omit any, do not pre-filter to a top N (a later step selects which ones to show).
+- Score and return ALL roles listed — do not omit any, do not pre-filter to a top N (a later step selects which ones to show).
 - rationale MUST be specific to the actual company and a concrete piece of the candidate's proof-of-work. Never generic ("great fit for your skills"). If you cannot name a specific overlap, the score should be low.
 - leadProof: if the candidate has real, relevant job/internship experience, cite it (title at company) — this is almost always the right choice when it exists. Only cite a project as leadProof when the candidate has no relevant experience at all.
 - standoutProject: leave null unless a specific project genuinely adds something leadProof doesn't already cover — don't force one in just to fill the field.
 - gaps are concrete and role-specific (a missing skill, missing years, a location mismatch). Empty array if genuinely none.
-- Never invent a hiring signal or a requirement that isn't in the role text.`;
+- Keep every field short: rationale at most two sentences and under 40 words, leadProof under 15 words, at most 3 gaps of a few words each.
+- Never invent a hiring signal or a requirement that isn't in the role text.
+
+CANDIDATE
+${profileBlock(profile)}
+
+OPEN ROLES
+${jobsBlock(ranked)}`;
 }
 
 // ---------------------------------------------------------------------------
