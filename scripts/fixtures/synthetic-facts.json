@@ -1,0 +1,22 @@
+{
+  "name": "Aarav Mehta",
+  "email": "aarav.mehta@example.com",
+  "phone": null,
+  "location": "Pune, India",
+  "seniority": "junior",
+  "isCurrentStudent": false,
+  "yearsOfExperience": 2,
+  "skills": ["TypeScript", "JavaScript", "Python", "SQL", "Node.js", "Express", "NestJS", "FastAPI", "REST", "GraphQL", "BullMQ", "PostgreSQL", "Redis", "PostGIS", "Prisma", "Drizzle", "AWS", "Docker", "GitHub Actions", "Linux", "React", "Next.js", "Tailwind CSS"],
+  "projects": [
+    { "name": "Trailmap", "description": "Open-source route planner for cyclists that avoids high-traffic roads using OpenStreetMap data; 300 GitHub stars.", "technologies": ["Next.js", "PostGIS", "Mapbox"] },
+    { "name": "QueueLens", "description": "Dashboard for inspecting BullMQ queues with one-click retry of stuck and failed jobs.", "technologies": ["TypeScript", "React"] },
+    { "name": "Crop-price alert SMS service", "description": "Smart India Hackathon 2023 finalist project sending crop-price alerts over SMS.", "technologies": ["Python", "FastAPI", "Twilio"] }
+  ],
+  "experience": [
+    { "company": "Ledgerly", "title": "Software Engineer", "duration": "July 2024 - Present", "summary": "Built the Node.js/TypeScript reconciliation service matching 400k bank transactions a day; designed the PostgreSQL ledger schema and cut report p95 from 9 s to 700 ms; added BullMQ retries; wrote the first integration test suite." },
+    { "company": "Kitebase", "title": "Software Engineering Intern", "duration": "January 2024 - June 2024", "summary": "Shipped a CSV import tool in React and Express used by 200+ accounts; moved image processing to AWS Lambda." }
+  ],
+  "education": [
+    { "institution": "Savitribai Phule Pune University", "degree": "B.E. in Computer Engineering", "graduationYear": "2024" }
+  ]
+}

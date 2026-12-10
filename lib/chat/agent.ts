@@ -27,6 +27,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles, runs } from "@/db/schema";
 import { chatModelChain, fallbackModel, type CallerKeys } from "@/lib/llm";
+import { withTask } from "@/lib/llm/usage";
 import { consume, quotaMessage, refund, type QuotaVerdict } from "@/lib/usage/quota";
 import { getExcludedJobIds, listDueFollowups, markApplied } from "@/lib/applications";
 import { buildMatchProfileFromRow } from "@/lib/agent/build-profile";
@@ -623,7 +624,7 @@ async function closingText(params: {
 
   if (!signal?.aborted) {
     try {
-      const forced = await generateText({
+      const forced = await withTask("closing", () => generateText({
         model,
         system,
         messages: [
@@ -637,7 +638,7 @@ async function closingText(params: {
         ],
         abortSignal: signal,
         maxRetries: 0,
-      });
+      }));
       const text = forced.text.trim();
       if (text) return text;
     } catch (err) {
