@@ -270,8 +270,9 @@ Re-run it before adding any model to a chain.
   quality comes from. There is no offline eval set scoring the re-rank against
   labelled ground truth yet, so "it ranks well" is a judgment, not a measurement —
   the honest gap in this repo.
-- **Free-tier capacity is the ceiling on everything.** Roughly 1,000 chat turns
-  a day site-wide, and a tighter limit per minute: one search spends about a
-  minute's token allowance on both models, so two people searching at once will
-  wait or get a partial result. The quotas exist so one enthusiastic visitor
-  can't drain that for everyone else.
+- **Free-tier capacity is the ceiling on everything.** Groq caps each model by
+  tokens, per minute and per day (200,000 a day on `gpt-oss-120b`), and one
+  search is a large share of both. So the site can serve a few dozen searches a
+  day at the very most, and two people searching at once will wait or get a
+  partial result. The per-user quotas are sized by request count, not tokens, so
+  they do not yet stop one visitor from using up the day.
