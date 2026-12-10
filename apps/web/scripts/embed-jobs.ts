@@ -1,6 +1,6 @@
 // Offline job-embedding backfill. This is where embedding lives now — NOT in
 // the live match request. It runs in GitHub Actions, so a user search never
-// waits on embedding. Uses Voyage AI (see lib/llm).
+// waits on embedding. Uses Cohere through lib/llm, and records the model.
 //
 // Cohere's docs claim 2,000 inputs/min for a trial key, but observed live
 // behavior on this key is far slower and hits 429s well before that — so this
@@ -23,7 +23,7 @@
 import { db } from "@/lib/db";
 import { jobs, companies } from "@/db/schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { embedTexts } from "@/lib/llm";
+import { EMBEDDING_MODEL_ID, embedTexts } from "@/lib/llm";
 import { jobEmbeddingText } from "@/lib/agent/match";
 
 const BATCH = Number(process.env.EMBED_BATCH ?? 48);
@@ -112,7 +112,10 @@ async function main() {
     if (vecs === null) break; // gave up (only happens once the time budget is exhausted)
 
     for (let k = 0; k < batch.length; k++) {
-      await db.update(jobs).set({ embedding: vecs[k] }).where(eq(jobs.id, batch[k].jobId));
+      await db
+        .update(jobs)
+        .set({ embedding: vecs[k], embeddingModel: EMBEDDING_MODEL_ID, embeddedAt: new Date() })
+        .where(eq(jobs.id, batch[k].jobId));
     }
     done += batch.length;
     console.log(`  embedded ${done}/${items.length}`);
@@ -131,7 +134,7 @@ async function main() {
     .from(jobs)
     .where(and(eq(jobs.isActive, true), isNull(jobs.embedding)));
   if (rateLimited) {
-    console.log(`hit Voyage rate limit — ${done} embedded this run; ${left} remaining, resumes next run.`);
+    console.log(`hit the Cohere rate limit — ${done} embedded this run; ${left} remaining, resumes next run.`);
   } else {
     console.log(`done. ${done} embedded this run; ${left} still remaining.`);
   }
