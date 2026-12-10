@@ -7,9 +7,13 @@ const nextConfig: NextConfig = {
 };
 
 export default withSentryConfig(nextConfig, {
-  // No auth token yet, so no source maps are uploaded: stack traces from
-  // production show built code.
-  sourcemaps: { disable: true },
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  // With a token (Vercel), maps are uploaded so Sentry shows our files and
+  // lines, then removed so the site does not serve them. Without one (CI, a
+  // local build) none are made.
+  sourcemaps: process.env.SENTRY_AUTH_TOKEN ? { deleteSourcemapsAfterUpload: true } : { disable: true },
   silent: !process.env.CI,
   telemetry: false,
 });

@@ -10,7 +10,7 @@
     "lint": {},
     "test": {},
     "build": {
-      "env": ["NEXT_PUBLIC_*"],
+      "env": ["NEXT_PUBLIC_*", "SENTRY_*"],
       "outputs": [".next/**", "!.next/cache/**"]
     }
   }

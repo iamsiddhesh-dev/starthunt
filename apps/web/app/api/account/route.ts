@@ -15,6 +15,7 @@ import { AccountNotFoundError, deleteAccount } from "@/lib/account/delete";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAuthEnv } from "@/lib/supabase/env";
 import { GOOGLE_LINKED_COOKIE, MERGE_FROM_COOKIE } from "@/app/auth/callback/route";
+import { reportError } from "@/lib/report";
 
 export async function GET() {
   const userId = await getOrCreateUser();
@@ -114,6 +115,7 @@ export async function DELETE(req: Request) {
       return Response.json({ ok: true, alreadyGone: true });
     }
     console.error("[account] delete failed:", err);
+    reportError(err, "account delete");
     // The transaction rolled back, so the account is intact. Say so, rather
     // than leaving them believing their data is gone when it is not.
     return Response.json(
@@ -130,6 +132,7 @@ export async function DELETE(req: Request) {
     await supabase?.auth.signOut();
   } catch (err) {
     console.error("[account] sign-out after delete failed:", err);
+    reportError(err, "sign-out after delete");
   }
 
   // Every cookie that names the deleted account. sh_uid is the pre-Phase-A

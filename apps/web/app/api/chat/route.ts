@@ -39,6 +39,7 @@ import { withUsageSink } from "@/lib/llm/usage";
 import { db } from "@/lib/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { reportError } from "@/lib/report";
 
 // Vercel Hobby caps a serverless function at 60s, and past that the platform
 // kills the request mid-stream with no chance to say anything. The turn budget
@@ -262,6 +263,7 @@ export async function POST(req: Request) {
       // summary, do NOT advance summaryThrough, and widen the raw window so the
       // unfolded messages are not lost from this turn's context entirely.
       console.error("[chat] rolling summary failed, degrading to a wider window:", err);
+      reportError(err, "rolling summary");
       history = toModelMessages(pending.slice(-DEGRADED_KEEP));
     }
   } else {
@@ -416,6 +418,7 @@ export async function POST(req: Request) {
           // The user has already seen the reply; losing it from history is bad
           // but not worth turning a successful turn into an error.
           console.error("[chat] failed to persist turn:", err);
+          reportError(err, "persist turn");
         }
         closed = true;
         controller.close();

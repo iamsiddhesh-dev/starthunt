@@ -10,6 +10,7 @@ import { parseResume, detectResumeKind } from "@/lib/profile/resume";
 import { fetchGithubProfile, parseGithubUsername } from "@/lib/profile/github";
 import { parseLinkedinInput } from "@/lib/profile/linkedin";
 import { saveProfile } from "@/lib/profile/save";
+import { reportError } from "@/lib/report";
 
 const MAX_RESUME_BYTES = 5 * 1024 * 1024;
 
@@ -95,6 +96,7 @@ export async function POST(req: Request) {
       resumeFacts = parsed.facts;
     } catch (err) {
       notes.push(`Couldn't parse the resume: ${(err as Error).message}`);
+      reportError(err, "resume parse");
     }
   }
 
