@@ -747,6 +747,12 @@ const JOB_DESC_CHARS = 500;
 // Groq-served rerank under 8k TPM and a Cerebras-served one under its 5
 // requests/minute.
 const RERANK_CONCURRENCY = 2;
+// The most the whole stage may take. A search runs inside a 45s chat turn that
+// needs about 15s before this stage and 5s after it, and batches that wait for
+// a rate limit one after another could otherwise run past the end, losing the
+// scores already in hand. A batch still waiting at this point is dropped.
+// Measured 2026-12-10: the stage took 9s and 20s in two runs.
+const RERANK_BUDGET_MS = 25_000;
 
 function chunk<T>(arr: T[], size: number): T[][] {
   const out: T[][] = [];
@@ -869,6 +875,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
   // non-fatal design. Logged server-side only, so a provider hiccup is
   // visible to us without costing the user their whole search.
   let failedBatches = 0;
+  const deadline = AbortSignal.timeout(RERANK_BUDGET_MS);
   const batchResults = await mapLimit(batches, RERANK_CONCURRENCY, async (batch) => {
     try {
       return await extractStructured({
@@ -884,6 +891,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
         cacheTtlMs: CACHE_TTL_MS.rerank,
         cacheScope: opts.userId,
         caller: opts.caller,
+        signal: deadline,
       });
     } catch (err) {
       failedBatches++;

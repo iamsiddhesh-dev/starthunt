@@ -86,8 +86,12 @@ describe("chat turn quota", () => {
       emit({ type: "jobs", jobs: [{ title: "Engineer", company: "Acme" } as never] });
       throw outage();
     });
-    await send();
+    const { text } = await send();
     expect(await used(userId)).toEqual({ chat_turn: 1, search: 1 });
+    // The reply after the search is what usually fails, and it must not turn a
+    // successful search into an error on screen.
+    expect(text).not.toContain('"type":"error"');
+    expect(text).toContain("1 roles up there");
   });
 
   it("charges nothing for a thread that is not theirs", async () => {

@@ -272,10 +272,10 @@ export async function POST(req: Request) {
       // What to hand back if the turn fails. Job cards are the one thing worth
       // paying for on their own: once they are on screen, the charges stand.
       const searchCharges: QuotaVerdict[] = [];
-      let cardsDelivered = false;
+      let cardsDelivered = 0;
 
       const send = (event: AgentEvent) => {
-        if (event.type === "jobs" && event.jobs?.length && !closed) cardsDelivered = true;
+        if (event.type === "jobs" && event.jobs?.length && !closed) cardsDelivered = event.jobs.length;
         if (event.type === "jobs" && event.jobs) {
           produced.push({
             role: "assistant",
@@ -365,9 +365,17 @@ export async function POST(req: Request) {
         // Deliberately NOT stored: an error line is this request failing, not
         // something the agent said, and replaying it into the model next turn
         // would have it apologising for an outage the user already saw.
-        enqueue({ type: "error", message: agentErrorMessage(err, "turn failed") });
-        // Awaited before the stream closes, for the same reason as below.
-        if (!cardsDelivered) {
+        const apology = agentErrorMessage(err, "turn failed");
+        if (cardsDelivered) {
+          // The search worked and only the words about it failed, which is
+          // likely right after one: the re-rank has just spent the minute's
+          // tokens. An error under the results would read as a failed search.
+          const line = `${cardsDelivered} roles up there ☝️ — tell me which one to dig into.`;
+          enqueue({ type: "text", message: line });
+          produced.push({ role: "assistant", kind: "text", content: line });
+        } else {
+          enqueue({ type: "error", message: apology });
+          // Awaited before the stream closes, for the same reason as below.
           await refund(userId, "chat_turn", quota);
           for (const charge of searchCharges) await refund(userId, "search", charge);
         }
