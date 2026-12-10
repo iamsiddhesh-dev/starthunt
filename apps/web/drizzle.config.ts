@@ -1,7 +1,10 @@
 import { defineConfig } from "drizzle-kit";
 import fs from "node:fs";
 
+// Reads .env when there is one. CI has none: `db:check` only compares
+// schema.ts with the migration files and never connects.
 function loadEnv() {
+  if (!fs.existsSync(".env")) return;
   const content = fs.readFileSync(".env", "utf8");
   for (const line of content.split(/\r?\n/)) {
     const m = line.match(/^([A-Z_]+)=(.*)$/);
@@ -14,7 +17,14 @@ export default defineConfig({
   schema: "./db/schema.ts",
   out: "./db/migrations",
   dialect: "postgresql",
+  // Supabase keeps auth, storage and others beside ours. Only `public` is the app's.
+  schemaFilter: ["public"],
+  // The applied-migrations table lives outside `public`, so the PostgREST API
+  // that the browser's anon key can reach never sees it.
+  migrations: { schema: "drizzle", table: "__drizzle_migrations" },
   dbCredentials: {
-    url: process.env.DATABASE_URL!,
+    // DDL goes over the SESSION pooler (port 5432). The app's DATABASE_URL is
+    // the transaction pooler (6543), where SET does not last and some DDL fails.
+    url: process.env.DATABASE_URL_SESSION ?? process.env.DATABASE_URL ?? "",
   },
 });

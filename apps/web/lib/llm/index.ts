@@ -555,6 +555,8 @@ const COHERE_URL = "https://api.cohere.com/v2/embed";
 // back to the default, not send a blank model.
 const COHERE_MODEL = process.env.COHERE_MODEL || "embed-v4.0";
 const COHERE_DIM = 1024;
+/** Stored in jobs.embedding_model next to every vector embedTexts makes. */
+export const EMBEDDING_MODEL_ID = `cohere/${COHERE_MODEL}`;
 const COHERE_BATCH = 96; // Cohere's hard max texts per request
 
 type InputType = "query" | "document";

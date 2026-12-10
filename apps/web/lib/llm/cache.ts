@@ -6,7 +6,9 @@
 //
 // `scope` is the user the answer belongs to. Every cached task puts that user's
 // resume or profile in the prompt, so one user's cached answer must never be
-// served to another. It is folded into the hash, so the table needs no column.
+// served to another. It is folded into the hash, which is what keeps lookups
+// per user. When the scope is a user id it is ALSO stored in `user_id`, so
+// "delete my data" (lib/account/delete.ts) can find that user's rows.
 //
 // Why this exists instead of more API keys: free-tier providers' ToS is
 // one-account-per-person, and a same-machine multi-account signup pattern is
@@ -50,6 +52,13 @@ export const CACHE_TTL_MS = {
   rerank: 6 * 60 * 60 * 1000, // 6 hours
 } as const satisfies Partial<Record<LlmTask, number>>;
 
+const UUID_RX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The user id behind a cache scope, or null for a non-user scope like "script". */
+export function scopeUserId(scope: string): string | null {
+  return UUID_RX.test(scope) ? scope : null;
+}
+
 export function hashPrompt(scope: string, task: string, prompt: string): string {
   return createHash("sha256").update(`${scope}\n${task}\n${prompt}`).digest("hex");
 }
@@ -81,7 +90,7 @@ export async function writeCache(
   // should replace the stale row, not collide with the unique constraint.
   await db
     .insert(llmCache)
-    .values({ task, promptHash: hash, result: result as object })
+    .values({ task, promptHash: hash, result: result as object, userId: scopeUserId(scope) })
     .onConflictDoUpdate({
       target: [llmCache.task, llmCache.promptHash],
       set: { result: result as object, createdAt: sql`now()` },

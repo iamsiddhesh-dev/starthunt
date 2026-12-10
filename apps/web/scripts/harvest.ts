@@ -13,7 +13,8 @@
 
 import { db } from "@/lib/db";
 import { companies, jobs } from "@/db/schema";
-import { and, eq, notInArray, sql } from "drizzle-orm";
+import { and, eq, isNull, notInArray, sql } from "drizzle-orm";
+import { normalizeWebsite } from "@starthunt/core";
 import { fetchYcCompanies } from "@/lib/sources/yc";
 import { fetchSpeedrunCompanies } from "@/lib/sources/speedrun";
 import { acceleratorCompanies } from "@/lib/sources/accelerators";
@@ -36,38 +37,42 @@ function isHarvestCandidate(c: SourceCompany): boolean {
   return (c.teamSize ?? 0) >= 5 && !!c.website;
 }
 
-// `companies` has no unique constraint (see db/schema.ts), so upserting means
-// look-up-then-insert rather than ON CONFLICT — an ON CONFLICT clause would
-// never fire and every run would duplicate every company.
+// `companies.website` is unique once normalized, so a company with a website
+// is an INSERT ... ON CONFLICT DO NOTHING followed, on conflict, by a read.
+// Companies without one (Himalayas) are matched by name, as before.
 async function upsertCompany(c: SourceCompany): Promise<string> {
-  const existing = c.website
-    ? await db
-        .select({ id: companies.id })
-        .from(companies)
-        .where(eq(companies.website, c.website))
-        .limit(1)
-    : await db
-        .select({ id: companies.id })
-        .from(companies)
-        .where(eq(companies.name, c.name))
-        .limit(1);
-
-  if (existing[0]) return existing[0].id;
+  const website = normalizeWebsite(c.website);
+  if (!website) {
+    const [byName] = await db
+      .select({ id: companies.id })
+      .from(companies)
+      .where(and(eq(companies.name, c.name), isNull(companies.website)))
+      .limit(1);
+    if (byName) return byName.id;
+  }
 
   const [inserted] = await db
     .insert(companies)
     .values({
       name: c.name,
       slug: c.slug,
-      website: c.website,
+      website,
       source: c.source,
       ycBatch: c.ycBatch,
       teamSize: c.teamSize,
       industries: c.industries,
       regions: c.regions,
     })
+    .onConflictDoNothing({ target: companies.website })
     .returning({ id: companies.id });
-  return inserted.id;
+  if (inserted) return inserted.id;
+
+  const [existing] = await db
+    .select({ id: companies.id })
+    .from(companies)
+    .where(eq(companies.website, website!))
+    .limit(1);
+  return existing.id;
 }
 
 async function markAtsStatus(
@@ -108,7 +113,6 @@ async function upsertJobs(companyId: string, normalized: NormalizedJob[]) {
         postedAt: j.postedAt,
         lastSeenAt: now,
         isActive: true,
-        raw: j.raw,
       })
       .onConflictDoUpdate({
         target: [jobs.source, jobs.externalId],
@@ -124,7 +128,6 @@ async function upsertJobs(companyId: string, normalized: NormalizedJob[]) {
           postedAt: j.postedAt,
           lastSeenAt: now,
           isActive: true,
-          raw: j.raw,
         },
       });
     count++;

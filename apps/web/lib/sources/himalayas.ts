@@ -28,6 +28,17 @@ interface HimalayasJob {
   categories?: string[];
 }
 
+// Himalayas sends pubDate as Unix SECONDS (e.g. 1784864401). `new Date(n)`
+// reads MILLISECONDS, which put 484 jobs in January 1970 before this existed.
+// A number below 1e12 is taken as seconds: 1e12 ms is September 2001, and 1e12
+// s is far in the future, so the two readings can't be confused for real dates.
+export function toPostedAt(pubDate: number | string | null | undefined): Date | null {
+  if (pubDate == null || pubDate === "") return null;
+  const n = typeof pubDate === "number" ? pubDate : /^\d+(\.\d+)?$/.test(pubDate.trim()) ? Number(pubDate) : NaN;
+  const d = Number.isFinite(n) ? new Date(n < 1e12 ? n * 1000 : n) : new Date(pubDate);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 function url(offset: number): string {
   return `https://himalayas.app/jobs/api?limit=20&offset=${offset}`;
 }
@@ -61,8 +72,7 @@ function toEntry(j: HimalayasJob): HimalayasEntry | null {
     salaryMin: typeof j.minSalary === "number" ? j.minSalary : null,
     salaryMax: typeof j.maxSalary === "number" ? j.maxSalary : null,
     applyUrl: j.applicationLink ?? null,
-    postedAt: j.pubDate ? new Date(j.pubDate) : null,
-    raw: j,
+    postedAt: toPostedAt(j.pubDate),
   };
 
   return { company, job };

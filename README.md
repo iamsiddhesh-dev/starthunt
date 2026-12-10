@@ -86,8 +86,9 @@ embedded rows):
   Supabase's transaction pooler, where `SET` doesn't survive to the next
   statement — so the build can't be forced serial, and the parallel one dies on
   the free tier with `could not resize shared memory segment`.
-- **It isn't free on disk.** ~65 MB at 1024 dims, against a `jobs` table already
-  at 248 MB of a 500 MB database.
+- **It isn't free on disk.** ~65 MB at 1024 dims, in a 500 MB database. The
+  `jobs` table is 156 MB now; it was 282 MB until an unused raw-payload column
+  was dropped and the table rewritten (database 299 → 174 MB).
 
 If the corpus grows enough that ~100 ms becomes ~1 s, revisit it — with a direct
 connection, a serial build, and a recall check against this exact path as the
@@ -215,6 +216,14 @@ changelog nobody opens.
   into the summary, tracked by exactly how many messages the summary covers — get
   that count wrong and nothing errors, the agent just quietly forgets things.
   Message order is a `bigserial`, not a timestamp, because `created_at` can tie.
+- **Schema changes are migrations, and production is proven to match them.**
+  The schema used to be changed by hand-run scripts. It is now a baseline taken
+  from production plus numbered drizzle-kit migrations. A script rebuilds an
+  empty Postgres from the migrations and compares it with the live database,
+  table by table, column by column, index by index: no differences. CI fails a
+  pull request that edits the schema without a migration, and a test fails if
+  any table has row-level security off (the browser's public key can reach any
+  table that does).
 - **An application tracker** with xlsx import/export, follow-up reminders, and
   applied-role exclusion from future searches.
 - **A voice that is engineered, not decorated.** The agent talks in lowercase
@@ -245,7 +254,8 @@ changelog nobody opens.
 | `packages/config` | Shared TypeScript and ESLint settings |
 
 Every pull request runs typecheck, lint, tests and a production build, checks
-the commit messages, scans for secrets and runs CodeQL.
+that the schema and the migrations agree, checks the commit messages, scans for
+secrets and runs CodeQL.
 
 ## Running it locally
 
@@ -263,6 +273,7 @@ limit of each provider and which Supabase project settings must be switched on
 (neither of which fails loudly when they aren't).
 
 ```bash
+pnpm --filter web db:migrate    # apply migrations (needs DATABASE_URL_SESSION, the session pooler)
 pnpm --filter web harvest       # pull companies + jobs from YC/accelerators/ATSes
 pnpm --filter web embed-jobs    # backfill job embeddings (idempotent, resumable)
 pnpm --filter web probe:providers groq   # verify a model against the REAL schemas
