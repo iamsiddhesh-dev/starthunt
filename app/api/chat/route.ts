@@ -26,6 +26,8 @@ import {
   type NewMessage,
 } from "@/lib/chat/conversations";
 import { agentErrorMessage } from "@/lib/chat/errors";
+import { topMatchesLine } from "@/lib/chat/top-matches";
+import type { RankedMatch } from "@/lib/agent/match";
 import { summarizeTurns } from "@/lib/chat/summarize";
 import { getOrCreateUser, UUID_RX } from "@/lib/user";
 import { keyringFor, touchKeys } from "@/lib/keys/store";
@@ -272,10 +274,10 @@ export async function POST(req: Request) {
       // What to hand back if the turn fails. Job cards are the one thing worth
       // paying for on their own: once they are on screen, the charges stand.
       const searchCharges: QuotaVerdict[] = [];
-      let cardsDelivered = 0;
+      let cardsDelivered: RankedMatch[] = [];
 
       const send = (event: AgentEvent) => {
-        if (event.type === "jobs" && event.jobs?.length && !closed) cardsDelivered = event.jobs.length;
+        if (event.type === "jobs" && event.jobs?.length && !closed) cardsDelivered = event.jobs;
         if (event.type === "jobs" && event.jobs) {
           produced.push({
             role: "assistant",
@@ -366,11 +368,11 @@ export async function POST(req: Request) {
         // something the agent said, and replaying it into the model next turn
         // would have it apologising for an outage the user already saw.
         const apology = agentErrorMessage(err, "turn failed");
-        if (cardsDelivered) {
+        if (cardsDelivered.length > 0) {
           // The search worked and only the words about it failed, which is
           // likely right after one: the re-rank has just spent the minute's
           // tokens. An error under the results would read as a failed search.
-          const line = `${cardsDelivered} roles up there ☝️ — tell me which one to dig into.`;
+          const line = topMatchesLine(cardsDelivered);
           enqueue({ type: "text", message: line });
           produced.push({ role: "assistant", kind: "text", content: line });
         } else {

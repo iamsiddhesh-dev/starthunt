@@ -33,6 +33,7 @@ import { buildMatchProfileFromRow } from "@/lib/agent/build-profile";
 import { runMatch, type LocationPref, type TeamSizeBucket, type RankedMatch } from "@/lib/agent/match";
 import { persistRun } from "@/lib/agent/persist";
 import { pickMeme, MEME_MOODS } from "@/lib/memes";
+import { topMatchesLine } from "@/lib/chat/top-matches";
 import { fetchGithubProfile, parseGithubUsername } from "@/lib/profile/github";
 import { saveProfile as saveProfileRow } from "@/lib/profile/save";
 
@@ -650,7 +651,7 @@ async function closingText(params: {
   // generic nudge. Jobs on screen with no words under them is the worst version
   // of this bug, so that case gets a real sentence.
   if (collectedJobs.length > 0) {
-    return `${collectedJobs.length} roles up there ☝️ — tell me which one to dig into.`;
+    return topMatchesLine(collectedJobs);
   }
   if (toolCallCount > 0) {
     return "looked into it and came back with nothing worth showing. want me to run a fresh search instead?";
