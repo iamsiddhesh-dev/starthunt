@@ -13,7 +13,7 @@
 
 import { and, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { applications, conversations, profiles, runs, usageCounters, users } from "@/db/schema";
+import { applications, conversations, llmCache, profiles, runs, usageCounters, users } from "@/db/schema";
 
 export type MergeResult =
   | { merged: false; reason: "same-user" | "source-missing" | "source-not-anonymous" | "target-missing" }
@@ -163,6 +163,12 @@ export async function mergeUsers(fromAnonUserId: string, toUserId: string): Prom
         });
     }
     await tx.delete(usageCounters).where(eq(usageCounters.userId, fromAnonUserId));
+
+    // Cached model answers about this user's resume. Their prompt_hash still
+    // carries the anonymous id, so they will not be served to the new account;
+    // re-pointing user_id only keeps them findable by "delete my data". There
+    // is no foreign key on llm_cache.user_id, so nothing would fail without it.
+    await tx.update(llmCache).set({ userId: toUserId }).where(eq(llmCache.userId, fromAnonUserId));
 
     // user_api_keys is deliberately NOT handled here, and that is not an
     // oversight. app/api/keys/route.ts refuses anonymous accounts outright, so

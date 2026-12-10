@@ -5,11 +5,11 @@
 // stricter than anything else here:
 //
 //  1. Nothing is deleted that is not this user's. `jobs` and `companies` are the
-//     shared catalog every user matches against. `llm_cache` rows are per user,
-//     but the user is only folded into the hash, so they cannot be selected from
-//     here; they stop being readable with the account and the sweep ages them
-//     out. None of the three is reachable from here. A delete that took the catalog with it would end
-//     the site for everybody.
+//     shared catalog every user matches against, and neither is reachable from
+//     here. A delete that took the catalog with it would end the site for
+//     everybody. `llm_cache` rows ARE deleted, by their `user_id`: cached
+//     answers about the user's resume are their data. Rows written before that
+//     column existed have no user_id; the sweep ages those out within 90 days.
 //  2. The row deletes are ONE transaction. A half-deleted account is worse than
 //     an untouched one: rows pointing at a `users` row that no longer exists,
 //     which every FK here is NO ACTION precisely to prevent.
@@ -25,8 +25,8 @@
 // Under cascade that same bug silently deletes the user's data instead of
 // erroring. Trading a loud failure in the merge path for a shorter delete
 // statement here is a bad trade, so the constraints stay NO ACTION and this
-// file does the ordering by hand — see scripts/migrate-conversations.ts, which
-// says the same thing about conversations.user_id.
+// file does the ordering by hand. db/schema.ts keeps every user_id foreign key
+// at NO ACTION for the same reason.
 
 import { count, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
@@ -34,6 +34,7 @@ import {
   applications,
   conversations,
   drafts,
+  llmCache,
   matches,
   messages,
   profiles,
@@ -58,6 +59,8 @@ export interface DeleteAccountResult {
   apiKeys: number;
   /** Daily quota counter rows (Phase D). */
   usageRows: number;
+  /** Cached model answers about their resume (llm_cache rows with their user_id). */
+  cachedResults: number;
   /** Objects removed from the user's `${userId}/` prefix in the resumes bucket. */
   storageObjects: number;
   /**
@@ -201,6 +204,12 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
       })
     ).length;
 
+    // Cached model answers built from their resume. No foreign key, so the
+    // position does not matter; it is here to be inside the transaction.
+    const deletedCachedResults = (
+      await tx.delete(llmCache).where(eq(llmCache.userId, userId)).returning({ id: llmCache.id })
+    ).length;
+
     // Last. If anything above missed a child row, this is where it fails —
     // loudly, and the whole transaction rolls back with the account intact.
     // That is the entire argument for leaving the FKs at NO ACTION.
@@ -216,6 +225,7 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
       profiles: deletedProfiles,
       apiKeys: deletedApiKeys,
       usageRows: deletedUsageRows,
+      cachedResults: deletedCachedResults,
     };
   });
 
