@@ -272,7 +272,8 @@ Re-run it before adding any model to a chain.
   the honest gap in this repo.
 - **Free-tier capacity is the ceiling on everything.** Groq caps each model by
   tokens, per minute and per day (200,000 a day on `gpt-oss-120b`), and one
-  search is a large share of both. So the site can serve a few dozen searches a
-  day at the very most, and two people searching at once will wait or get a
-  partial result. The per-user quotas are sized by request count, not tokens, so
-  they do not yet stop one visitor from using up the day.
+  search is a large share of both. A new user's first visit (hello, resume,
+  first search) measured 25,547 tokens, so the site can serve a few dozen new
+  users a day at most. Cloudflare Workers AI takes over when Groq is full, with a
+  smaller daily allowance of its own. Each user now has a daily token budget, so
+  one visitor cannot use up the day.
