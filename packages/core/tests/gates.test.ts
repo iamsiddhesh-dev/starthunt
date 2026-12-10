@@ -60,6 +60,15 @@ describe("job text", () => {
     expect(stripHtml("<p>A&nbsp;&amp;&nbsp;B</p>\n<br/> &lt;C&gt;")).toBe("A & B <C>");
   });
 
+  it("decodes an entity once", () => {
+    expect(stripHtml("write &amp;lt;br&amp;gt; for a break")).toBe("write &lt;br&gt; for a break");
+  });
+
+  it("stays fast on many unclosed brackets", () => {
+    const hostile = "<".repeat(100_000);
+    expect(stripHtml(hostile)).toBe(hostile);
+  }, 2_000);
+
   it("builds the embedding input, with fallbacks and a length cap", () => {
     const job = { title: "SDE", companyName: "Acme", location: null, teamSize: null, description: "<b>hi</b>" };
     expect(jobEmbeddingText(job)).toBe("SDE\nAcme — location n/a — team ?\nhi");

@@ -2,11 +2,13 @@
 
 export function stripHtml(s: string): string {
   return s
-    .replace(/<[^>]+>/g, " ")
+    // No "<" inside a tag: with it, a run of unclosed "<" took quadratic time.
+    .replace(/<[^<>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
+    // Last, so "&amp;lt;" stays the text "&lt;" instead of being decoded twice.
+    .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
 }
