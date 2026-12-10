@@ -19,7 +19,7 @@ import { createHash } from "node:crypto";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createGroq } from "@ai-sdk/groq";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { generateObject, NoObjectGeneratedError, type LanguageModel } from "ai";
+import { generateObject, NoObjectGeneratedError, type LanguageModel, wrapLanguageModel } from "ai";
 import type { ZodTypeAny, z } from "zod";
 import { readCache, writeCache } from "./cache";
 
@@ -138,28 +138,19 @@ function nextStart(provider: ProviderName, keyCount: number): number {
 // draft generation in production — re-verify with a probe before adding a model.
 const GEMINI_FLASH = "gemini-flash-latest";
 const GROQ_GPT_OSS_120B = "openai/gpt-oss-120b";
-// NOTE: groq's gpt-oss-20b is deliberately unused. It is faster but scored only
-// 2/3 on the real rerank schema, and a silent quality drop is worse than a
-// slightly slower correct answer.
 // Cerebras' available model set varies by account/tier — gpt-oss-120b is what
 // this key has access to (verified via GET /v1/models); llama-3.3-70b 404'd.
 const CEREBRAS_GPT_OSS_120B = "gpt-oss-120b";
-// CHAT ONLY — see chatModelChain(). Both bring their own separate token budget
-// on the same key, and both are here for tool calling, not structured output.
+// A smaller model with its OWN 8,000 tokens/minute on the same key, which is why
+// it is here: when gpt-oss-120b is full, this one still has room. Used for chat
+// and, as a backup only, for rerank. Re-measured 2026-12-10 with low reasoning
+// effort: 3/3 real 8-job batches fully scored, 22/24 jobs on the same side of
+// the 60 cut as 120b, but scores further from 120b's than 120b is from itself.
+// It is NOT in the resume chains: 2/3 on the resume schema.
 //
-// Deliberately NOT Meta's llama-3.3-70b-versatile, which also qualifies on
-// every measurement (3/3 tool calling, its own 12,000 TPM — the largest of any
-// of them). Groq is decommissioning its llama models, and a fallback that is
-// scheduled to disappear is worse than no fallback: it fails at the exact
-// moment the primary is already throttled, which is the only time it is ever
-// reached. Prefer the OpenAI- and Alibaba-owned models, which are not part of
-// that wave.
+// Not Meta's llama models: Groq is decommissioning them. qwen3.6-27b was here
+// and Groq retired it.
 const GROQ_GPT_OSS_20B = "openai/gpt-oss-20b";
-// The warning above names qwen3.6-27b as unusable for structured output and
-// that is still true — measured 0/3 on the rerank schema and 1/3 on the resume
-// one, failing with "Failed to validate JSON". It is in the CHAT chain only,
-// where it scores 3/3. Never put it in TASK_ROUTES.
-const GROQ_QWEN3_27B = "qwen/qwen3.6-27b";
 
 export type LlmTask = "resumeExtraction" | "hardening" | "rerank" | "draftGeneration";
 
@@ -188,6 +179,7 @@ const TASK_ROUTES: Record<LlmTask, ModelStep[]> = {
   rerank: [
     { provider: "cerebras", model: CEREBRAS_GPT_OSS_120B },
     { provider: "groq", model: GROQ_GPT_OSS_120B },
+    { provider: "groq", model: GROQ_GPT_OSS_20B },
     { provider: "google", model: GEMINI_FLASH },
   ],
   draftGeneration: [
@@ -195,6 +187,18 @@ const TASK_ROUTES: Record<LlmTask, ModelStep[]> = {
     { provider: "cerebras", model: CEREBRAS_GPT_OSS_120B },
     { provider: "google", model: GEMINI_FLASH },
   ],
+};
+
+// Per-task request settings.
+//
+// A rerank batch of 8 jobs cost about 5,000 tokens on gpt-oss-120b, most of the
+// output being hidden reasoning, so three batches could not fit in one minute's
+// 8,000. Low effort takes a search's output from about 7,700 tokens to 4,600.
+// Measured 2026-12-10 on the same batches: low effort differed from the default
+// by 9.8 points a job on average, less than two default runs differ from each
+// other (13.3).
+const TASK_OPTIONS: Partial<Record<LlmTask, { groq: { reasoningEffort: "low" } }>> = {
+  rerank: { groq: { reasoningEffort: "low" } },
 };
 
 // Exported so the chat route can tell "every free key is tapped" apart from a
@@ -248,8 +252,8 @@ export function looksLikeQuotaOrServerError(err: unknown): boolean {
 //
 // Lives here rather than in lib/chat because it is a statement about a
 // provider's response, exactly like shouldFailOver above, and because BOTH
-// chat-chain walkers need it: runChatTurn and summarizeTurns each walk
-// chatModelChain(), where one bad key now appears once per model.
+// chain walkers need it: tryInOrder and summarizeTurns, over chains where one
+// bad key appears once per model.
 export function isKeyRejected(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
   const status = (err as { statusCode?: number })?.statusCode;
@@ -261,9 +265,8 @@ export function isKeyRejected(err: unknown): boolean {
 // prompt bug, but it also happens when a model doesn't truly enforce
 // json_schema — so retrying on the next provider is the right call. If it IS a
 // prompt bug, every step fails and the last error surfaces.
-// Exported: the chat loop in lib/chat/agent.ts walks its own model chain and
-// must make the same call, so that a genuine code bug throws on the first hop
-// instead of being retried three times and surfacing as a quota problem.
+// A genuine code bug must throw on the first hop instead of being retried down
+// the chain and surfacing as a quota problem.
 export function shouldFailOver(err: unknown): boolean {
   if (looksLikeQuotaOrServerError(err) || NoObjectGeneratedError.isInstance(err)) return true;
   // Groq's strict json_schema mode returns a 400 "Failed to validate JSON" when
@@ -273,42 +276,104 @@ export function shouldFailOver(err: unknown): boolean {
   return /failed to validate json|failed_generation|does not support response format/i.test(msg);
 }
 
-// Providers state how long to wait in the error text ("Please retry in 24.02s",
-// "try again in 1m30s"). Honor it when present so we wait the real amount
-// rather than a guess; cap it so a long daily-quota reset doesn't hang a
-// request that could just move to the next provider.
-//
-// The cap used to be 20s. Three providers deep that is a full minute of sleeping
-// inside one chat turn, which is most of the 2-3 minute waits users reported —
-// and the turn now has a 45s deadline (app/api/chat/route.ts) that such a sleep
-// would blow through on its own. If the wait is genuinely long, the next
-// provider is the better answer than waiting for this one.
-const RETRY_SLEEP_CAP_MS = 5000;
+// How long the provider asked us to wait, or null if it did not say.
+function retryAfterMs(err: unknown): number | null {
+  const header = (err as { responseHeaders?: Record<string, string> })?.responseHeaders?.["retry-after"];
+  const seconds = Number(header);
+  if (header && Number.isFinite(seconds)) return seconds * 1000;
 
-function retryAfterMs(err: unknown): number {
   const msg = err instanceof Error ? err.message : String(err);
   const m = msg.match(/(?:retry|try again) in\s*(?:(\d+)m)?\s*([\d.]+)s/i);
-  if (m) {
-    const mins = m[1] ? Number(m[1]) : 0;
-    const secs = Number(m[2]);
-    const total = (mins * 60 + secs) * 1000;
-    if (Number.isFinite(total)) return Math.min(total + 250, RETRY_SLEEP_CAP_MS);
+  if (m) return (Number(m[1] ?? 0) * 60 + Number(m[2])) * 1000;
+
+  // A server error clears by itself often enough to be worth one short pause.
+  const status = (err as { statusCode?: number })?.statusCode;
+  return typeof status === "number" && status >= 500 ? 2000 : null;
+}
+
+// The most one call will spend waiting once every model is busy. Chat and rerank
+// run inside a 45s turn (app/api/chat/route.ts), so they get the short budget.
+// Resume reading and drafts have no turn to fit in, and a failed upload is worse
+// than a slow one.
+const CHAT_WAIT_MS = 20_000;
+const OFFLINE_WAIT_MS = 45_000;
+
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    }, { once: true });
+  });
+}
+
+/**
+ * Make one model call, trying each entry of a chain in turn.
+ *
+ * A busy model is left at once, never waited on while another entry is
+ * untried: each model has its own rate limit, so the next one can answer now.
+ * Only when every entry has failed does this wait, for the shortest delay any
+ * provider asked for, and go round again. Callers must pass `maxRetries: 0` to
+ * the SDK, or it does its own waiting underneath this.
+ */
+export async function tryInOrder<E extends { keyId: string }, T>(
+  entries: E[],
+  call: (entry: E) => PromiseLike<T>,
+  signal?: AbortSignal,
+  maxWaitMs: number = CHAT_WAIT_MS,
+): Promise<T> {
+  // Keys the provider refused. One key appears once per model, so this saves a
+  // pointless round trip for each of its other entries.
+  const deadKeys = new Set<string>();
+  let lastErr: unknown;
+  let waited = 0;
+  let busy = false;
+
+  for (;;) {
+    let soonest = Infinity;
+    for (const entry of entries) {
+      signal?.throwIfAborted();
+      if (deadKeys.has(entry.keyId)) continue;
+      try {
+        return await call(entry);
+      } catch (err) {
+        if (isKeyRejected(err)) {
+          deadKeys.add(entry.keyId);
+          console.error(`[llm] provider rejected key ${entry.keyId}. Check the provider key env vars.`);
+          // Kept only if nothing better turns up: "busy" says more than this.
+          lastErr ??= err;
+          continue;
+        }
+        // 404 is a model that has been retired. It must not stop the chain.
+        const gone = (err as { statusCode?: number })?.statusCode === 404;
+        if (gone) console.error(`[llm] model not found, skipping:`, (err as Error).message);
+        // Anything else that is not a quota or outage is a bug in our request,
+        // and fails now. Unless we are only here because an earlier model was
+        // busy: then a backup's own quirk must not replace the real problem.
+        else if (!shouldFailOver(err)) {
+          if (!busy) throw err;
+          console.error(`[llm] backup model failed, skipping:`, (err as Error).message);
+          continue;
+        }
+        if (!gone) busy = true;
+        lastErr = err;
+        soonest = Math.min(soonest, retryAfterMs(err) ?? Infinity);
+      }
+    }
+
+    const wait = Math.max(soonest, 500);
+    if (waited + wait > maxWaitMs) throw lastErr;
+    waited += wait;
+    await pause(wait, signal);
   }
-  return 3000;
 }
 
 // Structured generation, routed by task.
 //
-// Two nested loops, in this order deliberately:
-//   1. model steps  — the task's chain, best-fit model first.
-//   2. API keys     — every key for that step's provider.
-// Keys are the INNER loop because a rate limit is per key: when key #1 is
-// throttled, key #2 on another account is unaffected and answers immediately,
-// which is far better than degrading to a weaker model. Only when every key for
-// a provider is exhausted do we drop to the next model.
-//
-// A non-retryable error (e.g. a genuinely malformed prompt) throws at once
-// rather than burning the whole matrix.
+// The chain is the task's models, best fit first, and within each model every
+// key for its provider. A rate limit is per key, so another key for the same
+// model is better than a weaker model. tryInOrder walks it.
 //
 // cacheTtlMs, when set, checks/writes a DB cache keyed on (task, sha256 of
 // cacheScope + the exact prompt) before/after the chain — see lib/llm/cache.ts for why this
@@ -326,6 +391,8 @@ export async function extractStructured<S extends ZodTypeAny>(params: {
   // The cache is not keyed on this: whose key paid does not change the answer.
   // It IS keyed on cacheScope, which is whose data the question is about.
   caller?: CallerKeys;
+  // Give up when this fires, including any wait for a busy model.
+  signal?: AbortSignal;
 } & (
   | { cacheTtlMs: number; cacheScope: string }
   | { cacheTtlMs?: never; cacheScope?: never }
@@ -351,43 +418,35 @@ export async function extractStructured<S extends ZodTypeAny>(params: {
     );
   }
 
-  let lastErr: unknown;
-  for (const { step, keys } of chain) {
+  const entries = chain.flatMap(({ step, keys }) => {
     const start = nextStart(step.provider, keys.length);
-    for (let n = 0; n < keys.length; n++) {
+    return keys.map((_, n) => {
       const apiKey = keys[(start + n) % keys.length];
-      try {
-        const { object } = await generateObject({
-          model: clientFor(step.provider, apiKey)(step.model),
-          schema: params.schema,
-          prompt: params.prompt,
-        });
-        if (params.cacheTtlMs) await writeCache(params.cacheScope, params.task, params.prompt, object);
-        return object as z.infer<S>;
-      } catch (err) {
-        lastErr = err;
-        if (!shouldFailOver(err)) throw err;
-        // Only pause when there is nothing else to try for this provider —
-        // rotating to a fresh key clears a per-key rate limit instantly, so
-        // sleeping first would waste that time for nothing.
-        const isLastKeyOfLastStep =
-          n === keys.length - 1 && step === chain[chain.length - 1].step;
-        if (n === keys.length - 1 && !isLastKeyOfLastStep && looksLikeQuotaOrServerError(err)) {
-          await sleep(retryAfterMs(err));
-        }
-      }
-    }
-  }
-  throw lastErr;
+      return { step, apiKey, keyId: keyFingerprint(step.provider, apiKey) };
+    });
+  });
+
+  const object = await tryInOrder(entries, async ({ step, apiKey }) => {
+    const result = await generateObject({
+      model: clientFor(step.provider, apiKey)(step.model),
+      schema: params.schema,
+      prompt: params.prompt,
+      providerOptions: TASK_OPTIONS[params.task],
+      abortSignal: params.signal,
+      maxRetries: 0,
+    });
+    return result.object;
+  }, params.signal, params.task === "rerank" ? CHAT_WAIT_MS : OFFLINE_WAIT_MS);
+  if (params.cacheTtlMs) await writeCache(params.cacheScope, params.task, params.prompt, object);
+  return object as z.infer<S>;
 }
 
 // --- Chat (tool-calling) -----------------------------------------------------
 // The conversational agent needs TOOL CALLING, which is a different capability
 // from the structured output above and narrows the field sharply:
 //   groq gpt-oss-120b       — works (3/3 measured). The chat workhorse.
-//   groq gpt-oss-20b        — 3/3 on tools AND on both real schemas. Same
-//                             family as the workhorse, its own token budget.
-//   groq qwen3.6-27b        — 3/3 on TOOLS, fails json_schema. Chat only.
+//   groq gpt-oss-20b        — 3/3 on tools. Same family as the workhorse, its
+//                             own token budget.
 //   cerebras                — rejects tool definitions outright (400). Excluded.
 //   google gemini           — capable, but 20 requests/DAY per key is nowhere
 //                             near enough for a loop that fires on every
@@ -396,27 +455,14 @@ export async function extractStructured<S extends ZodTypeAny>(params: {
 // GROQ'S FREE-TIER TOKEN LIMITS ARE PER MODEL, NOT PER KEY — and not per model
 // FAMILY either. Measured against the live key by reading the x-ratelimit
 // headers: spending 2,977 tokens on gpt-oss-120b took its remaining-tokens down
-// by exactly that, while gpt-oss-20b and qwen3.6-27b both moved by 0. Each of
-// the three carries its own 8,000 TPM.
+// by exactly that, while the other models moved by 0. Each carries its own
+// 8,000 TPM.
 //
-// That matters more than it looks. This whole application's binding constraint
-// was described as "Groq's 8,000 tokens/minute, about one chat turn per minute
-// for the entire application" — but that is the ceiling of ONE MODEL. Three of
-// them on the same key and the same account is 24,000 TPM, 3x the chat
-// capacity, without a new provider, a new account, or anyone's credit card.
+// So two Groq models on one key are 16,000 TPM, twice the capacity, without a
+// new provider, a new account, or anyone's credit card.
 //
-// Ordered by quality, not by budget. Each step is only reached once the one
-// above it is throttled, which is precisely when the alternative used to be
-// Gemini's 20 requests per DAY — i.e. nothing. A slightly weaker reply beats
-// the rate-limit apology it replaces.
-//
-// NEITHER of the two additions goes in TASK_ROUTES, and for different reasons:
-// qwen3.6-27b cannot hold the schemas at all (0/3 on rerank), while gpt-oss-20b
-// passed 3/3 here but is left out on the existing note above — it was measured
-// at 2/3 on the real rerank schema once before, and a model that is
-// occasionally wrong about job matches is worse than one that is slower. Chat
-// is the more forgiving surface: a weaker turn is visible and recoverable,
-// a silently mis-scored shortlist is not.
+// Ordered by quality, not by budget: each step is only reached once the one
+// above it is throttled.
 //
 // Re-verify any change here with `npm run probe:providers -- groq`.
 //
@@ -424,18 +470,18 @@ export async function extractStructured<S extends ZodTypeAny>(params: {
 // next. The caller walks it until one succeeds.
 // `caller` carries the user's own keys when they have brought any. This is the
 // path BYOK matters most for by a wide margin: chat is what the TPM ceiling
-// actually binds, and a user on their own Groq key gets the whole 24k TPM of
+// actually binds, and a user on their own Groq key gets the whole 16k TPM of
 // their own account instead of queueing behind everyone else for ours.
 //
 // Each entry carries a `keyId`, and that is load-bearing rather than
 // diagnostic. THE SAME KEY NOW APPEARS ONCE PER MODEL in this chain, so a key
-// the provider rejects outright gets retried three times in a single turn, at a
+// the provider rejects outright gets retried once per model in a single turn, at a
 // full network round trip each. That is not hypothetical: within an hour of
 // this chain going from one groq model to three, production had an invalid key
 // at the front of the pool and every turn paid a 401 on gpt-oss-120b, then
 // gpt-oss-20b, then qwen3.6-27b before reaching a working key — enough dead
 // time to push search turns past the 45s deadline, which users saw as "that one
-// took way too long so i bailed on it". runChatTurn uses keyId to skip a dead
+// took way too long so i bailed on it". tryInOrder uses keyId to skip a dead
 // key's remaining entries without spending the round trip.
 export interface ChatModelChoice {
   model: LanguageModel;
@@ -454,7 +500,6 @@ export function chatModelChain(caller?: CallerKeys): ChatModelChoice[] {
   const steps: ModelStep[] = [
     { provider: "groq", model: GROQ_GPT_OSS_120B },
     { provider: "groq", model: GROQ_GPT_OSS_20B },
-    { provider: "groq", model: GROQ_QWEN3_27B },
     { provider: "google", model: GEMINI_FLASH },
   ];
   return steps.flatMap(({ provider, model }) =>
@@ -464,6 +509,29 @@ export function chatModelChain(caller?: CallerKeys): ChatModelChoice[] {
       keyId: keyFingerprint(provider, key),
     })),
   );
+}
+
+type ProviderModel = ReturnType<typeof wrapLanguageModel>;
+
+/**
+ * The chat chain as ONE model, falling back on each individual call.
+ *
+ * Doing it per call matters for tool use. A turn is several calls with tool runs
+ * between them; moving the whole turn to the next model re-ran the tools that
+ * had already run, including a job search.
+ */
+export function fallbackModel(chain: ChatModelChoice[]): ProviderModel {
+  if (chain.length === 0) {
+    throw new Error("No chat-capable API key configured. Set GROQ_API_KEYS (comma-separated) in .env.");
+  }
+  return wrapLanguageModel({
+    model: chain[0].model as ProviderModel,
+    middleware: {
+      specificationVersion: "v4",
+      wrapGenerate: ({ params }) =>
+        tryInOrder(chain, ({ model }) => (model as ProviderModel).doGenerate(params), params.abortSignal),
+    },
+  });
 }
 
 /** Which providers in a chain would actually run on the caller's own key. */

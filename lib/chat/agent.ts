@@ -26,7 +26,7 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles, runs } from "@/db/schema";
-import { chatModelChain, isKeyRejected, shouldFailOver, type CallerKeys } from "@/lib/llm";
+import { chatModelChain, fallbackModel, type CallerKeys } from "@/lib/llm";
 import { consume, quotaMessage, refund, type QuotaVerdict } from "@/lib/usage/quota";
 import { getExcludedJobIds, listDueFollowups, markApplied } from "@/lib/applications";
 import { buildMatchProfileFromRow } from "@/lib/agent/build-profile";
@@ -635,6 +635,7 @@ async function closingText(params: {
           },
         ],
         abortSignal: signal,
+        maxRetries: 0,
       });
       const text = forced.text.trim();
       if (text) return text;
@@ -694,107 +695,57 @@ export async function runChatTurn({
   // On a BYOK user's own key this chain is THEIR whole Groq account rather than
   // a slice of ours — see keysFor() in lib/llm, which uses a caller's key
   // exclusively rather than falling back to the shared pool.
-  const chain = chatModelChain(callerKeys);
-  if (chain.length === 0) {
-    throw new Error("No chat-capable API key configured. Set GROQ_API_KEYS (comma-separated) in .env.");
-  }
+  const model = fallbackModel(chatModelChain(callerKeys));
 
   const system = buildSystemPrompt(tools, { canSearch, hasSearched }, summary);
 
-  // Keys the provider has refused during THIS turn. The same key appears once
-  // per model in the chain (see chatModelChain), so without this a single dead
-  // key costs three 401 round trips per turn instead of one — which is what
-  // pushed live search turns past the 45s deadline the day the chain grew from
-  // one groq model to three.
-  //
-  // Per-turn, deliberately, not module-level: a 401 can also be a transient
-  // provider blip, and a process-wide blocklist would keep a recovered key
-  // sidelined for the life of a warm isolate with nothing to clear it.
-  const deadKeys = new Set<string>();
+  const result = await generateText({
+    model,
+    system,
+    messages: history,
+    tools,
+    // Enough steps to look something up, act on it, then talk about it.
+    stopWhen: stepCountIs(6),
+    abortSignal: signal,
+    // The model does its own fallback and waiting (see tryInOrder). SDK retries
+    // on top slept up to 37s on a busy model while another one sat idle.
+    maxRetries: 0,
+  });
 
-  let lastErr: unknown;
-  for (const { model, keyId } of chain) {
-    // Out of time: another hop can only make the wait longer. Let the route's
-    // deadline handling say so in the agent's voice.
-    if (signal?.aborted) break;
-    // Already refused this key on an earlier model this turn — skip without
-    // paying for the round trip that would refuse it again.
-    if (deadKeys.has(keyId)) continue;
-    try {
-      const result = await generateText({
-        model,
-        system,
-        messages: history,
-        tools,
-        // Enough steps to look something up, act on it, then talk about it.
-        stopWhen: stepCountIs(6),
-        abortSignal: signal,
-        // The SDK's default is 3 attempts per call, with backoff — that error
-        // users saw literally said "Failed after 3 attempts". Three attempts on
-        // the same throttled key, times every entry in the chain, is dead time
-        // inside a 45s budget. We have our own chain: moving to a different key
-        // clears a per-key limit instantly, where retrying cannot.
-        maxRetries: 1,
-      });
+  // The binding constraint on this whole application is Groq's 8,000 tokens per
+  // MINUTE — not latency, not storage — and without this line it is invisible.
+  // `totalUsage` covers every step of the turn, not just the final call, which
+  // is the number that actually competes for the budget.
+  // `byok` records WHOSE quota this turn spent, which is the one thing the
+  // capacity numbers cannot be read without once users bring their own keys. A
+  // boolean only; never the key, never the last4.
+  console.log(
+    `[chat] tokens in=${result.totalUsage.inputTokens ?? "?"} out=${result.totalUsage.outputTokens ?? "?"}`,
+    `steps=${result.steps.length} tools=${Object.keys(tools).length}`,
+    `byok=${Boolean(callerKeys?.groq)}`,
+  );
 
-      // The binding constraint on this whole application is Groq's 8,000
-      // tokens per MINUTE — not latency, not storage — and without this line it
-      // is invisible. `totalUsage` covers every step of the turn, not just the
-      // final call, which is the number that actually competes for the budget.
-      // Phase D's per-user quotas will read the same field.
-      // `byok` records WHOSE quota this turn spent, which is the one thing the
-      // capacity numbers cannot be read without once users bring their own
-      // keys — a quiet month could be genuine headroom or could be everyone
-      // having moved off the shared pool. A boolean only; never the key, never
-      // the last4.
-      console.log(
-        `[chat] tokens in=${result.totalUsage.inputTokens ?? "?"} out=${result.totalUsage.outputTokens ?? "?"}`,
-        `steps=${result.steps.length} tools=${Object.keys(tools).length}`,
-        `byok=${Boolean(callerKeys?.groq)}`,
-      );
+  const text = result.text.trim();
+  if (text) return { text, jobs: ctx.collectedJobs };
 
-      const text = result.text.trim();
-      if (text) return { text, jobs: ctx.collectedJobs };
+  // Tracing for whether the step budget is what's actually running out — the
+  // plan raises stepCountIs(6) only if this says it is.
+  console.warn("[chat] turn produced no text", {
+    steps: result.steps.length,
+    finishReason: result.finishReason,
+    toolCalls: result.toolCalls.map((c) => c.toolName),
+  });
 
-      // Tracing for whether the step budget is what's actually running out —
-      // the plan raises stepCountIs(6) only if this says it is.
-      console.warn("[chat] turn produced no text", {
-        steps: result.steps.length,
-        finishReason: result.finishReason,
-        toolCalls: result.toolCalls.map((c) => c.toolName),
-      });
-
-      return {
-        text: await closingText({
-          model,
-          system,
-          history,
-          responseMessages: result.responseMessages,
-          toolCallCount: result.toolCalls.length,
-          collectedJobs: ctx.collectedJobs,
-          signal,
-        }),
-        jobs: ctx.collectedJobs,
-      };
-    } catch (err) {
-      lastErr = err;
-      if (isKeyRejected(err)) {
-        // Remembered by fingerprint so every OTHER model sharing this key is
-        // skipped too. Logged once per key per turn rather than once per model,
-        // and by fingerprint — never the key itself.
-        deadKeys.add(keyId);
-        console.error(
-          `[chat] provider rejected key ${keyId} — skipping every model on it for this turn. ` +
-            "This is a configuration problem: check the provider key env vars.",
-        );
-        continue;
-      }
-      // Only quota/outage-shaped failures deserve the next model. A bug in our
-      // own prompt or tools fails identically on every hop, so retrying buries
-      // it under two more attempts and then surfaces it as if the free tier ran
-      // out. Throw it now, while it still looks like what it is.
-      if (!shouldFailOver(err)) throw err;
-    }
-  }
-  throw lastErr ?? new Error("Chat turn ran out of time before any model answered.");
+  return {
+    text: await closingText({
+      model,
+      system,
+      history,
+      responseMessages: result.responseMessages,
+      toolCallCount: result.toolCalls.length,
+      collectedJobs: ctx.collectedJobs,
+      signal,
+    }),
+    jobs: ctx.collectedJobs,
+  };
 }
