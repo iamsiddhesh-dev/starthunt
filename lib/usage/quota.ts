@@ -60,6 +60,10 @@ const PRIMARY_PROVIDER: Record<UsageAction, ProviderName> = {
 // signed-in or not. What ships instead is generous enough that no one doing an
 // ordinary job search hits it, with a real number behind it as a backstop:
 //
+//   NOTE (2026-12-10): the figures below count REQUESTS. Groq also caps each
+//   model by tokens per day (200,000 on gpt-oss-120b), which runs out far
+//   sooner. Resize these limits from token use, not request counts.
+//
 //   chat_turn: total shared capacity is ~1,000 turns/day across the whole
 //   site (2 groq models x 1,000 requests/day each, ~2 requests per
 //   tool-calling turn — see chatModelChain() in lib/llm/index.ts). 150/day
