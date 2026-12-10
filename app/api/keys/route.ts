@@ -68,7 +68,7 @@ export async function PUT(req: Request) {
 
   if (!isByokProvider(body.provider)) {
     return Response.json(
-      { error: "Unknown provider. Use one of: groq, google, cerebras." },
+      { error: "Unknown provider. Use: groq." },
       { status: 400 },
     );
   }

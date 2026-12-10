@@ -8,14 +8,13 @@
 // old flow used. The model chooses WHEN to act and how to talk about it; it
 // never invents results.
 //
-// Tool calling constrains the model choice: Cerebras' endpoint rejects tool
-// definitions outright (400), and Gemini's 20-requests-per-day free tier is far
-// too small for a chat loop that fires on every message. Groq is the only
-// provider measured to handle tools reliably (2/2), so the chat chain is Groq
-// first with Gemini kept as an emergency backstop.
+// Tool calling constrains the model choice. Groq's gpt-oss models are measured
+// to handle tools reliably, so the chat chain is Groq first, with Cloudflare
+// Workers AI (the same gpt-oss-120b) as the backup. See chatModelChain().
 
 import {
   generateText,
+  hasToolCall,
   stepCountIs,
   tool,
   type LanguageModel,
@@ -27,7 +26,9 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles, runs } from "@/db/schema";
 import { chatModelChain, fallbackModel, type CallerKeys } from "@/lib/llm";
+import { withTask } from "@/lib/llm/usage";
 import { consume, quotaMessage, refund, type QuotaVerdict } from "@/lib/usage/quota";
+import { siteBusyBlocks, siteBusyMessage } from "@/lib/usage/tokens";
 import { getExcludedJobIds, listDueFollowups, markApplied } from "@/lib/applications";
 import { buildMatchProfileFromRow } from "@/lib/agent/build-profile";
 import { runMatch, type LocationPref, type TeamSizeBucket, type RankedMatch } from "@/lib/agent/match";
@@ -148,7 +149,7 @@ HOW YOU WORK
 // costs a wasted step finding out.
 const TOOL_NOTES: Record<string, string> = {
   getProfile:
-    "getProfile: check what you already know about them. call this EARLY, before asking for anything. hasProfile:false means you know NOTHING about them.",
+    "getProfile: re-read their profile. what you knew at the start of this turn is already in the context note at the top of the conversation, so call this only if something may have changed since (they just saved or uploaded something).",
   saveProfile:
     "saveProfile: store their name, a github url or a portfolio url the moment they give it. never let one go unsaved.",
   searchJobs: "searchJobs: find matching roles.",
@@ -161,7 +162,7 @@ const TOOL_NOTES: Record<string, string> = {
 // searchable profile this is ~200 tokens of instructions about a step that is
 // already done, on every single turn.
 const GETTING_STARTED = `GETTING STARTED — in this order, no skipping
-1. their NAME, first. call getProfile to check: if one is stored, use it. if not, ASK — one short line — and do not move on until you have it. never open with a name you weren't given. the moment they tell you, call saveProfile with it, or it's gone when the conversation compacts.
+1. their NAME, first. check the context note at the top: if a name is stored, use it. if not, ASK — one short line — and do not move on until you have it. never open with a name you weren't given. the moment they tell you, call saveProfile with it, or it's gone when the conversation compacts.
 2. then PROOF OF WORK. a resume is strongest — one file gives you experience and projects together — so nudge there first:
    - resume: the "+" button → "resume". pdf, docx or txt.
    - github or portfolio: they paste the url into the chat, you call saveProfile with it.
@@ -228,35 +229,59 @@ export interface ToolGate {
   hasSearched: boolean;
 }
 
+// What the model is told about the candidate: the getProfile tool's answer, and
+// since Phase 1a also the context note at the start of every turn. Giving it up
+// front saves the getProfile step a new conversation used to open with, which
+// was a whole extra model call (~2.7k input tokens, one request) per chat.
+type ProfileRow = NonNullable<Awaited<ReturnType<typeof loadProfileRow>>>;
+
+export function profileSnapshot(row: ProfileRow | null) {
+  if (!row) return { hasProfile: false as const };
+  const facts = (row.resumeFacts ?? null) as {
+    yearsOfExperience?: number;
+    location?: string | null;
+    experience?: { title: string; company: string }[];
+  } | null;
+  return {
+    hasProfile: true as const,
+    name: row.name,
+    seniority: row.seniority,
+    location: facts?.location ?? null,
+    yearsOfExperience: facts?.yearsOfExperience ?? 0,
+    skills: (row.skills ?? []).slice(0, 25),
+    projects: ((row.projects ?? []) as { name: string }[]).map((p) => p.name),
+    experience: (facts?.experience ?? []).map((e) => `${e.title} at ${e.company}`),
+    hasResume: !!row.resumePath,
+    hasGithub: !!row.github,
+    // Without an embedding the matcher cannot run (see build-profile.ts).
+    canSearch: !!row.embedding,
+  };
+}
+
+// The changing part of what the model is told, sent as the FIRST message rather
+// than inside the system prompt. Groq caches the longest identical prefix of a
+// request, and cached tokens do not count against its rate limits
+// (console.groq.com/docs/prompt-caching). The system prompt and tool
+// definitions are identical for every user in the same gate state, so keeping
+// everything that differs per user or per conversation after them lets every
+// request reuse that prefix.
+export function buildContextMessage(snapshot: ReturnType<typeof profileSnapshot>, summary?: string): string {
+  const parts = [`(context note, not written by them. their profile right now: ${JSON.stringify(snapshot)})`];
+  if (summary) {
+    parts.push(
+      `(EARLIER IN THIS CONVERSATION, summarized — treat as established fact, don't re-ask: ${summary})`,
+    );
+  }
+  return parts.join("\n");
+}
+
 export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
   const all = {
     getProfile: tool({
       description:
-        "What is already known about this candidate: name, skills, projects, experience, whether a resume or github is on file. Call before asking them for anything.",
+        "Re-read what is known about this candidate: name, skills, projects, experience, whether a resume or github is on file. The profile as it was at the start of this turn is already in the context note, so call this only if it may have changed since.",
       inputSchema: z.object({}),
-      execute: async () => {
-        const row = await loadProfileRow(ctx.userId);
-        if (!row) return { hasProfile: false as const };
-        const facts = (row.resumeFacts ?? null) as {
-          yearsOfExperience?: number;
-          location?: string | null;
-          experience?: { title: string; company: string }[];
-        } | null;
-        return {
-          hasProfile: true as const,
-          name: row.name,
-          seniority: row.seniority,
-          location: facts?.location ?? null,
-          yearsOfExperience: facts?.yearsOfExperience ?? 0,
-          skills: (row.skills ?? []).slice(0, 25),
-          projects: ((row.projects ?? []) as { name: string }[]).map((p) => p.name),
-          experience: (facts?.experience ?? []).map((e) => `${e.title} at ${e.company}`),
-          hasResume: !!row.resumePath,
-          hasGithub: !!row.github,
-          // Without an embedding the matcher cannot run (see build-profile.ts).
-          canSearch: !!row.embedding,
-        };
-      },
+      execute: async () => profileSnapshot(await loadProfileRow(ctx.userId)),
     }),
 
     saveProfile: tool({
@@ -345,6 +370,13 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         // says it in its own words, which keeps the refusal inside the
         // conversation instead of replacing the whole turn with an error
         // bubble. quotaMessage() gives it the honest line to work from.
+        // Past the site's daily soft cap, anonymous visitors stop starting
+        // searches, the most expensive thing they can do (lib/usage/tokens.ts).
+        if (await siteBusyBlocks({ isAnonymous: ctx.isAnonymous, caller: ctx.callerKeys })) {
+          console.log(`[chat] site token cap refused an anonymous search for ${ctx.userId}`);
+          return { ok: false as const, reason: siteBusyMessage() };
+        }
+
         const searchQuota = await consume(ctx.userId, "search", {
           isAnonymous: ctx.isAnonymous,
           caller: ctx.callerKeys,
@@ -540,7 +572,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
 // actually costs. That measurement has to run against the real assembly — a
 // copy of it in the script would drift and start reporting a prompt nobody
 // sends.
-export function buildSystemPrompt(tools: ToolSet, gate: ToolGate, summary?: string): string {
+export function buildSystemPrompt(tools: ToolSet, gate: ToolGate): string {
   const toolLines = Object.keys(tools)
     .map((name) => TOOL_NOTES[name])
     .filter(Boolean)
@@ -557,11 +589,7 @@ export function buildSystemPrompt(tools: ToolSet, gate: ToolGate, summary?: stri
   // 400 tokens on every turn, forever, for a conversation that moved past them.
   if (!gate.canSearch) sections.push(GETTING_STARTED);
   if (!gate.hasSearched) sections.push(QUESTIONS);
-  if (summary) {
-    sections.push(
-      `EARLIER IN THIS CONVERSATION (summarized — treat as established fact, don't re-ask):\n${summary}`,
-    );
-  }
+  // Nothing per-user or per-conversation goes in here: see buildContextMessage.
 
   return sections.join("\n\n");
 }
@@ -623,7 +651,7 @@ async function closingText(params: {
 
   if (!signal?.aborted) {
     try {
-      const forced = await generateText({
+      const forced = await withTask("closing", () => generateText({
         model,
         system,
         messages: [
@@ -637,7 +665,7 @@ async function closingText(params: {
         ],
         abortSignal: signal,
         maxRetries: 0,
-      });
+      }));
       const text = forced.text.trim();
       if (text) return text;
     } catch (err) {
@@ -698,15 +726,23 @@ export async function runChatTurn({
   // exclusively rather than falling back to the shared pool.
   const model = fallbackModel(chatModelChain(callerKeys));
 
-  const system = buildSystemPrompt(tools, { canSearch, hasSearched }, summary);
+  const system = buildSystemPrompt(tools, { canSearch, hasSearched });
+  const messages: ModelMessage[] = [
+    { role: "user", content: buildContextMessage(profileSnapshot(profileRow), summary) },
+    ...history,
+  ];
 
   const result = await generateText({
     model,
     system,
-    messages: history,
+    messages,
     tools,
-    // Enough steps to look something up, act on it, then talk about it.
-    stopWhen: stepCountIs(6),
+    // Enough steps to look something up, act on it, then talk about it. A
+    // search ENDS the turn: the cards are the answer, and the line under them
+    // is built from the results (topMatchesLine) instead of a further model
+    // step that re-sent the whole prompt plus the results (Phase 1a, about
+    // 4-6k tokens and one request per search).
+    stopWhen: [stepCountIs(6), hasToolCall("searchJobs")],
     abortSignal: signal,
     // The model does its own fallback and waiting (see tryInOrder). SDK retries
     // on top slept up to 37s on a busy model while another one sat idle.
@@ -729,6 +765,14 @@ export async function runChatTurn({
   const text = result.text.trim();
   if (text) return { text, jobs: ctx.collectedJobs };
 
+  // The turn ended on a search that found jobs: say so from the results. A
+  // search with no jobs falls through to closingText, because "nothing found"
+  // or a refused quota needs the model's own words.
+  const searched = result.steps.some((st) => st.toolCalls.some((c) => c.toolName === "searchJobs"));
+  if (searched && ctx.collectedJobs.length > 0) {
+    return { text: topMatchesLine(ctx.collectedJobs), jobs: ctx.collectedJobs };
+  }
+
   // Tracing for whether the step budget is what's actually running out — the
   // plan raises stepCountIs(6) only if this says it is.
   console.warn("[chat] turn produced no text", {
@@ -741,7 +785,7 @@ export async function runChatTurn({
     text: await closingText({
       model,
       system,
-      history,
+      history: messages,
       responseMessages: result.responseMessages,
       toolCallCount: result.toolCalls.length,
       collectedJobs: ctx.collectedJobs,

@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:measure": "node scripts/dev-measure.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -32,13 +33,13 @@
     "sweep:usage-counters": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/sweep-usage-counters.ts",
     "sweep:usage-counters:ci": "node node_modules/tsx/dist/cli.mjs scripts/sweep-usage-counters.ts",
     "redact:secrets": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/redact-secrets.ts",
-    "measure:tokens": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/measure-chat-tokens.ts",
+    "measure:tokens": "node node_modules/tsx/dist/cli.mjs scripts/measure-tokens.ts",
+    "compare:rerank": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/compare-rerank.ts",
     "probe:providers": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/probe-providers.ts",
     "measure:latency": "node node_modules/tsx/dist/cli.mjs scripts/measure-latency.ts",
     "test": "vitest run"
   },
   "dependencies": {
-    "@ai-sdk/google": "^4.0.22",
     "@ai-sdk/groq": "^4.0.13",
     "@ai-sdk/openai-compatible": "^3.0.14",
     "@supabase/ssr": "^0.12.4",
@@ -68,6 +69,7 @@
     "drizzle-kit": "^0.31.10",
     "eslint": "^9",
     "eslint-config-next": "16.2.11",
+    "gpt-tokenizer": "^4.1.2",
     "tailwindcss": "^4",
     "tsx": "^4.23.1",
     "typescript": "^5",

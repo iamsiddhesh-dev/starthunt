@@ -121,11 +121,11 @@ and each step has a pool of keys:
 
 | Task | Chain |
 |---|---|
-| `resumeExtraction` | Cerebras → Groq → Gemini |
-| `rerank` | Cerebras → Groq `gpt-oss-120b` → `gpt-oss-20b` → Gemini |
-| `hardening` | Groq → Cerebras → Gemini |
-| `draftGeneration` | Groq → Cerebras → Gemini |
-| chat (tool-calling) | Groq `gpt-oss-120b` → `gpt-oss-20b` → Gemini |
+| `resumeExtraction` | Groq `gpt-oss-120b` → Workers AI `gpt-oss-120b` |
+| `rerank` | Groq `gpt-oss-120b` → `gpt-oss-20b` → Workers AI `gpt-oss-120b` |
+| `hardening` | Groq `gpt-oss-120b` → Workers AI `gpt-oss-120b` |
+| `draftGeneration` | Groq `gpt-oss-120b` → Workers AI `gpt-oss-120b` |
+| chat (tool-calling) | Groq `gpt-oss-120b` → `gpt-oss-20b` → Workers AI `gpt-oss-120b` |
 | embeddings | Cohere `embed-v4.0` @ 1024-dim |
 
 Keys are the **inner** loop and models the outer one, which is the whole trick: a
@@ -153,7 +153,7 @@ Three more things fall out of the same pressure:
   per-task TTL — 6 h for rerank scores, 90 days for resume extraction. Multiplying
   free-tier keys across accounts is exactly what providers ban people for, so
   never re-paying for identical work is the safe lever instead.
-- **Bring your own key.** A user can paste their own Groq/Cerebras/Gemini key;
+- **Bring your own key.** A user can paste their own Groq key;
   their turns then run entirely on their quota and stop being counted. Stored
   AES-256-GCM encrypted, bound to `(user_id, provider)` as additional
   authenticated data, with only the last four characters ever displayed. When a
@@ -228,7 +228,7 @@ changelog nobody opens.
 |---|---|
 | App | Next.js 16 (App Router) · React 19 · TypeScript · Tailwind 4 |
 | Data | Supabase Postgres + pgvector · Drizzle ORM · Supabase Storage + Auth |
-| AI | Vercel AI SDK v7 · Groq · Cerebras · Google Gemini · Cohere embeddings |
+| AI | Vercel AI SDK v7 · Groq · Cloudflare Workers AI · Cohere embeddings |
 | Motion | Framer Motion, plus a hand-built canvas hero |
 | Ops | Vercel · GitHub Actions (offline embedding backfill + sweeps) |
 
@@ -272,7 +272,8 @@ Re-run it before adding any model to a chain.
   the honest gap in this repo.
 - **Free-tier capacity is the ceiling on everything.** Groq caps each model by
   tokens, per minute and per day (200,000 a day on `gpt-oss-120b`), and one
-  search is a large share of both. So the site can serve a few dozen searches a
-  day at the very most, and two people searching at once will wait or get a
-  partial result. The per-user quotas are sized by request count, not tokens, so
-  they do not yet stop one visitor from using up the day.
+  search is a large share of both. A new user's first visit (hello, resume,
+  first search) measured 25,547 tokens, so the site can serve a few dozen new
+  users a day at most. Cloudflare Workers AI takes over when Groq is full, with a
+  smaller daily allowance of its own. Each user now has a daily token budget, so
+  one visitor cannot use up the day.
