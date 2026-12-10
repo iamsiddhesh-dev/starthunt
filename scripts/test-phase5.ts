@@ -1,6 +1,6 @@
 // Phase 5 exit test (REVISED-PLAN §8): "mark one applied → it's gone from
-// the next /api/run search, and it resurfaces (somewhere visible) on its
-// follow-up date." Exercises the exact functions app/api/run/route.ts and
+// the next search, and it resurfaces (somewhere visible) on its
+// follow-up date." Exercises the exact functions lib/chat/agent.ts and
 // app/api/applications/route.ts call — same code path as the real app, just
 // invoked directly instead of over HTTP (same approach as test-phase3.ts).
 
@@ -22,7 +22,7 @@ const FIXTURE = join(process.cwd(), "tests", "fixtures", "resume.pdf");
 async function main() {
   console.log("=== Building real profile (fixture resume + GitHub) ===");
   const bytes = new Uint8Array(readFileSync(FIXTURE));
-  const { facts } = await parseResume(bytes, "pdf");
+  const { facts } = await parseResume(bytes, "pdf", "script");
   const github = await fetchGithubProfile(GITHUB_HANDLE);
   const merged = await mergeProfile({ resumeFacts: facts, github });
   const profile: MatchProfile = {
@@ -39,7 +39,7 @@ async function main() {
   };
 
   const userId = await getScriptUser();
-  const searchOpts = { roleFocus: "any", locationPref: "anywhere" as const, teamSizeBucket: "any" as const };
+  const searchOpts = { userId, roleFocus: "any", locationPref: "anywhere" as const, teamSizeBucket: "any" as const };
 
   console.log("\n=== Search #1 (baseline, no exclusions) ===");
   const before = await runMatch(profile, { ...searchOpts, maxResults: 10, verifyLinks: false, log: console.log });
@@ -83,7 +83,7 @@ async function main() {
     console.log(`OK: resurfaced, status="${dueRow.status}" (still needs a human to send the bump).`);
 
     console.log("\n=== User confirms they sent bump #1 ===");
-    await bumpSent(appId);
+    await bumpSent(userId, appId);
     const afterBump = (await listApplications(userId)).find((a) => a.id === appId)!;
     if (afterBump.status !== "followed_up_1") {
       throw new Error(`FAIL: expected status followed_up_1 after bumpSent, got "${afterBump.status}".`);

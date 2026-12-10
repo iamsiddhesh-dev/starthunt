@@ -50,7 +50,7 @@ async function main() {
 
   console.log(`\n=== Building profile from fixture + GitHub (${GITHUB_HANDLE}) ===`);
   const bytes = new Uint8Array(readFileSync(FIXTURE));
-  const { facts } = await parseResume(bytes, "pdf");
+  const { facts } = await parseResume(bytes, "pdf", "script");
   const github = await fetchGithubProfile(GITHUB_HANDLE);
   const merged = await mergeProfile({ resumeFacts: facts, github });
 
@@ -82,6 +82,7 @@ async function main() {
 
   console.log(`\n=== Running match (role='${roleFocus}', location='${locationPref}') ===`);
   const results = await runMatch(matchProfile, {
+    userId: "script",
     roleFocus,
     locationPref,
     teamSizeBucket: "any",

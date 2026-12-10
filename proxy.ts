@@ -82,8 +82,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Deliberately INCLUDES /api. The stock matcher in every Next example
-  // excludes it, but /api/chat and /api/run are exactly the routes that stream
-  // and so cannot write their own cookies — they are the ones that most need
+  // excludes it, but /api/chat is exactly the route that streams
+  // and so cannot write its own cookies — it is the one that most needs
   // the refresh to have already happened here.
   //
   // Excluded: static assets and the 3D/meme payloads under public/, which carry

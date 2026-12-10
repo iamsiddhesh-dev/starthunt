@@ -27,7 +27,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles, runs } from "@/db/schema";
 import { chatModelChain, isKeyRejected, shouldFailOver, type CallerKeys } from "@/lib/llm";
-import { consume, quotaMessage } from "@/lib/usage/quota";
+import { consume, quotaMessage, refund, type QuotaVerdict } from "@/lib/usage/quota";
 import { getExcludedJobIds, listDueFollowups, markApplied } from "@/lib/applications";
 import { buildMatchProfileFromRow } from "@/lib/agent/build-profile";
 import { runMatch, type LocationPref, type TeamSizeBucket, type RankedMatch } from "@/lib/agent/match";
@@ -196,6 +196,9 @@ export interface ToolContext {
   // re-rank runs on their key too, not just their chat — the search quota
   // exemption in lib/usage/quota.ts is only honest if that is actually true.
   callerKeys?: CallerKeys;
+  // Told about each search charged, so the route can refund it if the turn dies
+  // before the cards reach the user.
+  onSearchCharge?: (charge: QuotaVerdict) => void;
 }
 
 async function loadProfileRow(userId: string) {
@@ -355,6 +358,8 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
           };
         }
 
+        ctx.onSearchCharge?.(searchQuota);
+
         ctx.emit({ type: "status", message: "searching the job database…" });
         // Never let anything below this line throw uncaught. If it does, the
         // exception does not become a server error page — the AI SDK catches
@@ -374,6 +379,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         try {
           const excludeJobIds = await getExcludedJobIds(ctx.userId);
           results = await runMatch(matchProfile, {
+            userId: ctx.userId,
             roleFocus,
             locationPref: locationPref as LocationPref,
             teamSizeBucket: teamSizeBucket as TeamSizeBucket,
@@ -385,6 +391,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
           });
         } catch (err) {
           console.error("[chat] search failed:", err);
+          await refund(ctx.userId, "search", searchQuota);
           return {
             ok: false as const,
             reason:
@@ -593,6 +600,7 @@ export interface ChatTurnInput {
   // before the stream opens belongs in the request scope. Plaintext and
   // server-only — never emit it, never put it in a log line.
   callerKeys?: CallerKeys;
+  onSearchCharge?: (charge: QuotaVerdict) => void;
 }
 
 // The turn ran, called tools, and produced no words — the bug where a user
@@ -659,6 +667,7 @@ export async function runChatTurn({
   signal,
   isAnonymous,
   callerKeys,
+  onSearchCharge,
 }: ChatTurnInput): Promise<ChatTurnResult> {
   const ctx: ToolContext = {
     userId,
@@ -668,6 +677,7 @@ export async function runChatTurn({
     recentMemeIds,
     isAnonymous,
     callerKeys,
+    onSearchCharge,
   };
 
   // Two small indexed reads, in parallel, to decide what this turn is allowed

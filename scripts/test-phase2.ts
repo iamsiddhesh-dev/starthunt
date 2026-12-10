@@ -27,7 +27,7 @@ async function main() {
 
   const bytes = new Uint8Array(await readFile(FIXTURE_PATH));
   console.log("--- Parsing resume ---");
-  const { text, facts } = await parseResume(bytes, "pdf");
+  const { text, facts } = await parseResume(bytes, "pdf", "script");
   console.log(`Extracted ${text.length} chars of resume text.`);
   console.log(JSON.stringify(facts, null, 2));
 
