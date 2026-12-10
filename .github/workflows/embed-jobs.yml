@@ -33,13 +33,17 @@ jobs:
   embed:
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    defaults:
+      run:
+        working-directory: apps/web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       # Deliberately BEFORE the embed step, not after. The embed step runs for
       # up to EMBED_BUDGET_MIN and the job's own timeout-minutes sits just above
       # it, so anything queued behind it is the first thing cancelled on a slow
@@ -51,7 +55,7 @@ jobs:
       - name: Sweep archived conversations (30 days)
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npm run sweep:conversations:ci
+        run: pnpm run sweep:conversations:ci
       # Also before the embed step, and for the same reason. Deletes llm_cache
       # rows past their task's own TTL — 6h for rerank scores, 90d for resume
       # extraction — which nothing did until Phase D, so the table grew forever
@@ -59,13 +63,13 @@ jobs:
       - name: Sweep stale llm_cache rows (per-task TTL)
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npm run sweep:llm-cache:ci
+        run: pnpm run sweep:llm-cache:ci
       # Quota counters for days nobody reads any more. 90-day retention, so the
       # real usage record survives long enough to size the next round of limits.
       - name: Sweep old usage counters (90 days)
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npm run sweep:usage-counters:ci
+        run: pnpm run sweep:usage-counters:ci
       - name: Embed jobs (Cohere, conservatively paced)
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -78,4 +82,4 @@ jobs:
           EMBED_BATCH: "48"
           EMBED_PAUSE: "15"
           EMBED_BUDGET_MIN: "320"
-        run: npm run embed-jobs:ci
+        run: pnpm run embed-jobs:ci
