@@ -36,8 +36,9 @@ function envInt(name: string, fallback: number): number {
 }
 
 // Defaults (2026-12-10). A new user's first visit (hello, resume, one search)
-// is the number to fit; it is logged in docs/NUMBERS.md. Anonymous gets room
-// for that and some chat; signed-in gets several searches' worth. The site cap
+// measured 25,547 tokens, and a search turn alone 14,190 (docs/NUMBERS.md).
+// Anonymous gets that first visit plus about one more search; signed-in gets
+// about ten searches. The site cap
 // is about two thirds of the shared daily capacity: two Groq models at 200k
 // each plus Workers AI's ~230k.
 export function tokenLimit(isAnonymous: boolean): number {

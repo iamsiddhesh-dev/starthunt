@@ -21,6 +21,57 @@ Every number claimed about this project, with the command that reproduces it.
 | 2026-12-10 | `3715e60` | `bom1` (Mumbai) | `/api/conversations` | 60 | 206 |
 | 2026-12-10 | `3715e60` | `bom1` (Mumbai) | `/api/keys` | 71 | 367 |
 
+## Tokens per new user
+
+`npm run dev:measure`, then `npm run measure:tokens -- --live`: one new anonymous user says "hi", uploads the made-up resume in `scripts/fixtures/synthetic-resume.txt`, answers the narration turn, and asks for a search. The account is deleted at the end. Every number is the usage the provider returned for that call. Run on a separate free Groq test account, so the live site's allowance was not touched. `npm run measure:tokens` (no flag) counts the prompts offline with the gpt-oss tokenizer, for free.
+
+| Date | Commit | Stage | Calls | Input | Output | Total |
+|---|---|---|---|---|---|---|
+| 2026-12-10 | `a9c15cd` (before) | "hi" | 2 | 5,329 | 71 | 5,400 |
+| 2026-12-10 | `a9c15cd` (before) | resume upload | 2 | 3,572 | 2,986 | 6,558 |
+| 2026-12-10 | `a9c15cd` (before) | narration turn | 2 | 5,473 | 188 | 5,661 |
+| 2026-12-10 | `a9c15cd` (before) | search turn | 4 | 10,886 | 2,138 | 13,024 |
+| 2026-12-10 | `a9c15cd` (before) | **whole journey** | **10** | 25,260 | 5,383 | **30,643** |
+| 2026-12-10 | `1291d70` (after) | "hi" | 1 | 2,705 | 54 | 2,759 |
+| 2026-12-10 | `1291d70` (after) | resume upload | 2 | 2,819 | 2,773 | 5,592 |
+| 2026-12-10 | `1291d70` (after) | narration turn | 1 | 2,860 | 146 | 3,006 |
+| 2026-12-10 | `1291d70` (after) | search turn | 4 | 11,476 | 2,714 | 14,190 |
+| 2026-12-10 | `1291d70` (after) | **whole journey** | **8** | 19,860 | 5,687 | **25,547** |
+
+- One run per side, so treat stage numbers as rough. The two search turns differ in shape: before was 1 chat step, 2 re-rank batches and a closing reply (1 job shown); after was 1 chat step and 3 re-rank batches with no closing reply (4 jobs shown). The narration answers differed, so the searches did too.
+- In the after run Groq's 8,000 tokens-a-minute limit filled during the upload and the search, and Workers AI served the hardening call and one re-rank batch (6,230 tokens). Groq itself carried 19,317.
+- Cached input was 0 on every call, on both runs. See "Prompt caching" below.
+
+### Re-rank prompt: tokens and match quality
+
+`npm run compare:rerank -- --run <label>` scores 24 frozen public jobs (`scripts/fixtures/rerank-shortlist.json`) for the made-up candidate, in 3 batches of 8, one batch at a time, all on Groq `gpt-oss-120b` at low reasoning effort. `--compare <a> <b> --noise old old2` compares runs.
+
+| Date | Run | Commit | Input per batch (mean) | Output per batch (mean) |
+|---|---|---|---|---|
+| 2026-12-10 | old, old2 (6 batches) | `a9c15cd` | 2,553 | 1,436 |
+| 2026-12-10 | new (3 batches) | `1291d70` | 2,604 | 995 |
+
+| Pair | Mean score difference | Same side of 60 | Top 10 shared |
+|---|---|---|---|
+| old vs old2 (same prompt twice: the noise) | 9.7 | 21/24 | 6/10 |
+| old vs new | 7.7 | 22/24 | 7/10 |
+| old2 vs new | 7.8 | 21/24 | 8/10 |
+
+The new prompt moved scores less than running the old prompt twice does, on all three checks, and wrote 31% fewer output tokens per batch.
+
+### Providers
+
+| Date | Commit | Check | Result | How to check |
+|---|---|---|---|---|
+| 2026-12-10 | `49843fa` | Workers AI `@cf/openai/gpt-oss-120b`, production prompts and settings | resume 3/3, re-rank 3/3, tool calls 3/3 | `npm run probe:providers -- workersai` |
+| 2026-12-10 | `49843fa` | Groq requests a day, per model, on a free account | 1,000 for `gpt-oss-120b`, 1,000 for `gpt-oss-20b` | `npm run probe:providers -- --limits` |
+
+### Prompt caching
+
+| Date | Check | Result | How to check |
+|---|---|---|---|
+| 2026-12-10 | Groq cached input tokens on a free account, gpt-oss models | 0 on all 18 calls of both journeys (same system prompt sent repeatedly) | `cached` column of `npm run measure:tokens -- --live` |
+
 ## Security
 
 | Date | Commit | Metric | Value | How to check |
