@@ -52,7 +52,6 @@ export async function fetchJobs(slug: string): Promise<NormalizedJob[] | null> {
         : j.created_at
           ? new Date(j.created_at)
           : null,
-      raw: j,
     } satisfies NormalizedJob;
   });
 }

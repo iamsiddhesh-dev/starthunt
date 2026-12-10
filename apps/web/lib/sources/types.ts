@@ -22,7 +22,6 @@ export interface NormalizedJob {
   salaryMax: number | null;
   applyUrl: string | null;
   postedAt: Date | null;
-  raw: unknown;
 }
 
 // A company as we care about it for harvesting. Companies come from YC's API or

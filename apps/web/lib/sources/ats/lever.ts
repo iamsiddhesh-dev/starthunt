@@ -46,7 +46,6 @@ export async function fetchJobs(slug: string): Promise<NormalizedJob[] | null> {
       salaryMax: j.salaryRange?.max ?? null,
       applyUrl: j.applyUrl ?? j.hostedUrl ?? null,
       postedAt: j.createdAt ? new Date(j.createdAt) : null,
-      raw: j,
     } satisfies NormalizedJob;
   });
 }
