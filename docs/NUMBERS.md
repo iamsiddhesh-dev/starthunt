@@ -79,3 +79,13 @@ The new prompt moved scores less than running the old prompt twice does, on all 
 | Date | Commit | Metric | Value | How to check |
 |---|---|---|---|---|
 | 2026-12-10 | `3715e60` | Known security issues open | 4 before, 0 after | `npm test` covers the owner check, per-user cache and quota refunds; the unused route is gone from `next build` output |
+
+## Monorepo and CI (phase 1)
+
+| Date | Commit | Metric | Value | How to check |
+|---|---|---|---|---|
+| 2026-12-11 | `3b9a001` | Tests | 69 (28 in `packages/core`, 41 in `apps/web`); 43 before | `pnpm test` |
+| 2026-12-11 | `3b9a001` | `packages/core` line coverage | 100% (79/79) | `pnpm --filter @starthunt/core test` |
+| 2026-12-11 | `ea4c27a` | CI time of a pull request | `ci` 1.9 runner minutes (checks 73 s, commitlint 28 s, gitleaks 15 s), `codeql` 1.1 | `node scripts/measure-ci.mjs 48632276397` (and `48632275937`) |
+| 2026-12-11 | `3b9a001` | CI time of a push to main | `ci` 1.4 runner minutes | `node scripts/measure-ci.mjs 48633401315` |
+| 2026-12-11 | `4d6b3cb` | First-load JavaScript of `/`, gzipped | 272.7 KB without Sentry, 332.0 KB with the standard import, 273.0 KB loaded after the page | `pnpm --filter web build && pnpm --filter web measure:bundle` |
