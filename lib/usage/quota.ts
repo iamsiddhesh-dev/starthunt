@@ -43,9 +43,9 @@ export const USAGE_ACTIONS: UsageAction[] = ["chat_turn", "search"];
 const PRIMARY_PROVIDER: Record<UsageAction, ProviderName> = {
   // chatModelChain() leads with groq.
   chat_turn: "groq",
-  // TASK_ROUTES.rerank leads with cerebras; the LLM re-rank is where a search
+  // TASK_ROUTES.rerank leads with groq; the LLM re-rank is where a search
   // actually spends its tokens.
-  search: "cerebras",
+  search: "groq",
 };
 
 // Defaults, overridable without a deploy because the right numbers depend on
@@ -70,11 +70,10 @@ const PRIMARY_PROVIDER: Record<UsageAction, ProviderName> = {
 //   supports 6 fully-maxed-out signed-in users before the shared pool is
 //   even in question, against real usage today of a handful of accounts.
 //
-//   search: rerank leads with Cerebras — 2,400 requests/day, 3 requests per
-//   search (24 candidates / RERANK_BATCH_SIZE=8 in match.ts) — so ~800
-//   searches/day site-wide before Cerebras throttles and the chain falls back
-//   to groq/gemini. 20/day per signed-in user leaves that ceiling nowhere
-//   close to binding at anything under ~40 fully-active users in one day.
+//   search: rerank is 3 requests per search (24 candidates /
+//   RERANK_BATCH_SIZE=8 in match.ts) on the same two Groq models as chat, with
+//   Workers AI behind them. Tokens, not requests, run out first: see the
+//   llm_tokens budget below, added in Phase 1a.
 //
 // Anonymous stays where SCALE-PLAN put it — signing in is meant to be the
 // visible upgrade, and an anonymous cap has no account behind it to rate-limit

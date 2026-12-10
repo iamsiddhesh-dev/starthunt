@@ -34,6 +34,8 @@ import { keyringFor, touchKeys } from "@/lib/keys/store";
 import { redactApiKeys } from "@/lib/keys/redact";
 import { providersUsingCallerKeys } from "@/lib/llm";
 import { consume, quotaMessage, refund, type QuotaVerdict } from "@/lib/usage/quota";
+import { chargeTokens, tokenBudget, tokenBudgetMessage, tokenMeter } from "@/lib/usage/tokens";
+import { withUsageSink } from "@/lib/llm/usage";
 import { db } from "@/lib/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -179,6 +181,21 @@ export async function POST(req: Request) {
     );
   }
 
+  // The day's token budget (lib/usage/tokens.ts). Checked after the turn quota
+  // so a refusal here hands that turn back.
+  const budget = await tokenBudget(userId, { isAnonymous, caller: callerKeys });
+  if (!budget.allowed) {
+    await refund(userId, "chat_turn", quota);
+    console.log(`[chat] token budget refused ${userId}: ${budget.used}/${budget.limit} tokens today`);
+    return new Response(
+      JSON.stringify({ type: "error", message: tokenBudgetMessage(isAnonymous) }) + "\n",
+      { headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-cache" } },
+    );
+  }
+  // Adds up every model call this request makes on the shared keys, summary
+  // included, and charges it once the turn has settled.
+  const meter = tokenMeter();
+
   let conversationId: string;
   let priorSummary: string | undefined;
   let summaryThrough = 0;
@@ -223,7 +240,7 @@ export async function POST(req: Request) {
     const fold = pending.slice(0, pending.length - RAW_KEEP);
     history = toModelMessages(pending.slice(-RAW_KEEP));
     try {
-      const rolled = await summarizeTurns(toModelMessages(fold), priorSummary);
+      const rolled = await withUsageSink(meter.sink, () => summarizeTurns(toModelMessages(fold), priorSummary));
       summary = rolled;
       // Written only once the fold actually succeeded, and with exactly the
       // count it covers. Advancing this without a stored summary that reaches
@@ -333,7 +350,7 @@ export async function POST(req: Request) {
         }, remaining);
       });
 
-      const turn = runChatTurn({
+      const turn = withUsageSink(meter.sink, () => runChatTurn({
         history,
         emit: send,
         userId,
@@ -343,7 +360,13 @@ export async function POST(req: Request) {
         isAnonymous,
         callerKeys,
         onSearchCharge: (charge) => searchCharges.push(charge),
-      });
+      }));
+      // Charged when the turn settles, even one abandoned at the deadline: the
+      // provider counted those tokens whether or not anyone read the answer.
+      void turn.then(
+        () => chargeTokens(userId, meter.total),
+        () => chargeTokens(userId, meter.total),
+      );
       // Whichever side loses the race must not reject unhandled: past the
       // deadline the turn keeps running and will reject on the abort, long
       // after the user has already been told. Still logged — when a turn blows

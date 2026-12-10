@@ -17,6 +17,7 @@
 
 import { generateText, type ModelMessage } from "ai";
 import { chatModelChain, isKeyRejected } from "@/lib/llm";
+import { withTask } from "@/lib/llm/usage";
 
 const SUMMARIZE_PROMPT = `Condense this conversation between a job-hunting agent and a candidate into a short factual note, under 150 words. Anything you drop, the agent will ask for a second time — which reads as not listening. Capture, in this order of priority:
 1. The candidate's NAME, and whether a resume/github/linkedin/portfolio has been shared.
@@ -64,7 +65,7 @@ export async function summarizeTurns(
     if (deadKeys.has(keyId)) continue;
     try {
       // No SDK retries: a busy model is skipped for the next one, not waited on.
-      const { text } = await generateText({ model, prompt, maxRetries: 0 });
+      const { text } = await withTask("summary", () => generateText({ model, prompt, maxRetries: 0 }));
       const summary = text.trim();
       // An empty completion would otherwise be stored as the new summary and
       // silently wipe everything the thread had established. Treat it as a
