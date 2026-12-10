@@ -8,7 +8,7 @@ vi.mock("@/lib/db", () => ({ db: {} }));
 const ENV = ["GROQ_API_KEYS", "GROQ_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_API_TOKENS"];
 
 afterEach(() => {
-  for (const k of ENV) vi.unstubAllEnvs();
+  vi.unstubAllEnvs();
   vi.resetModules();
 });
 

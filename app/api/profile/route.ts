@@ -1,7 +1,10 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { profiles } from "@/db/schema";
+import { profiles, users } from "@/db/schema";
 import { getOrCreateUser } from "@/lib/user";
+import { keyringFor } from "@/lib/keys/store";
+import { withUsageSink } from "@/lib/llm/usage";
+import { chargeTokens, tokenBudget, tokenBudgetMessage, tokenMeter } from "@/lib/usage/tokens";
 import { removeFiles, uploadResume } from "@/lib/storage";
 import { parseResume, detectResumeKind } from "@/lib/profile/resume";
 import { fetchGithubProfile, parseGithubUsername } from "@/lib/profile/github";
@@ -33,6 +36,22 @@ export async function POST(req: Request) {
 
   const userId = await getOrCreateUser();
   const notes: string[] = [];
+
+  // Reading a resume is two model calls on the full text, so it counts against
+  // the day's token budget like a chat turn (lib/usage/tokens.ts).
+  const [account] = await db
+    .select({ isAnonymous: users.isAnonymous })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  const isAnonymous = account?.isAnonymous ?? true;
+  const callerKeys = await keyringFor(userId);
+  if (hasResume) {
+    const budget = await tokenBudget(userId, { isAnonymous, caller: callerKeys });
+    if (!budget.allowed) {
+      return Response.json({ error: tokenBudgetMessage(isAnonymous) }, { status: 429 });
+    }
+  }
 
   // Read BEFORE saveProfile, not after. saveProfile overwrites resumePath with
   // whatever this request carries, and the old value is the only pointer to the
@@ -69,7 +88,9 @@ export async function POST(req: Request) {
     resumePath = await uploadResume(userId, Buffer.from(bytes), extension);
     resumeFilename = file.name;
     try {
-      const parsed = await parseResume(bytes, kind, userId);
+      const meter = tokenMeter();
+      const parsed = await withUsageSink(meter.sink, () => parseResume(bytes, kind, userId));
+      await chargeTokens(userId, meter.total);
       resumeText = parsed.text;
       resumeFacts = parsed.facts;
     } catch (err) {
