@@ -7,6 +7,9 @@
 // roughly 1,500 turns a day to hand out, and without a per-user ceiling the
 // first person to open twenty tabs takes all of them.
 //
+// A charge is taken up front and handed back by refund() when the provider
+// fails, so nobody pays for an answer they never got.
+//
 // Two rules make this correct rather than decorative:
 //
 //  1. THE COUNTER LIVES IN POSTGRES. Vercel gives every request a fresh
@@ -19,7 +22,7 @@
 //     with the rolling-summary watermark. A read-then-write would let both
 //     tabs read 39, both decide they are under 40, and both write 40.
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { usageCounters } from "@/db/schema";
 import type { ProviderName, CallerKeys } from "@/lib/llm";
@@ -101,6 +104,8 @@ export interface QuotaVerdict {
   limit: number;
   /** True when the user's own key means this action was never counted. */
   exempt: boolean;
+  /** The day row this use was counted on. Set only while it can be refunded. */
+  chargedDay?: string;
 }
 
 export function limitFor(action: UsageAction, isAnonymous: boolean): number {
@@ -147,13 +152,13 @@ export async function consume(
     return { allowed: false, used: 0, limit, exempt: false };
   }
 
-  const rows = await db.execute<{ count: number }>(sql`
+  const rows = await db.execute<{ count: number; day: string }>(sql`
     INSERT INTO usage_counters (user_id, day, action, count)
     VALUES (${userId}::uuid, current_date, ${action}, 1)
     ON CONFLICT (user_id, day, action) DO UPDATE
       SET count = usage_counters.count + 1
       WHERE usage_counters.count < ${limit}
-    RETURNING count
+    RETURNING count, day::text AS day
   `);
 
   if (rows.length === 0) {
@@ -173,7 +178,35 @@ export async function consume(
     return { allowed: false, used: current?.count ?? limit, limit, exempt: false };
   }
 
-  return { allowed: true, used: Number(rows[0].count), limit, exempt: false };
+  return { allowed: true, used: Number(rows[0].count), limit, exempt: false, chargedDay: rows[0].day };
+}
+
+/**
+ * Hand back the use `verdict` charged. A no-op for a refused or exempt verdict,
+ * and for one already refunded, so two failure paths can both call it.
+ *
+ * Refunds the day that was charged, not today: a turn can span midnight. Never
+ * throws, because it only runs while something else is already failing.
+ */
+export async function refund(userId: string, action: UsageAction, verdict: QuotaVerdict): Promise<void> {
+  const day = verdict.chargedDay;
+  if (!day) return;
+  verdict.chargedDay = undefined; // before the await, so a second caller sees it
+  try {
+    await db
+      .update(usageCounters)
+      .set({ count: sql`${usageCounters.count} - 1` })
+      .where(
+        and(
+          eq(usageCounters.userId, userId),
+          eq(usageCounters.action, action),
+          eq(usageCounters.day, day),
+          gt(usageCounters.count, 0),
+        ),
+      );
+  } catch (err) {
+    console.error(`[quota] could not refund a ${action} for ${userId}:`, err);
+  }
 }
 
 /**
