@@ -109,6 +109,4 @@ The new prompt moved scores less than running the old prompt twice does, on all 
 
 - The database fell by more than the 89.5 MB that `raw` held. About 67 MB of `jobs` was dead space from old row versions (live rows summed to 215.7 MB in a 282.5 MB table), and `VACUUM FULL` dropped that too.
 - `VACUUM FULL jobs` locked the table for 68.5 s (`db:reclaim -- --apply`).
-- The first search-shaped query after the rewrite took 15.5 s, then 2.9 s, then 133-150 ms: the rewrite left the new table files out of memory. Measured with the shortlist query of `lib/agent/match.ts`; the same query was not timed before the rewrite.
-- The 484 fixed dates equal the Himalayas `pubDate` (Unix seconds) stored in `raw` on every row, checked before `raw` was dropped.
-- `embedding_model = 'cohere/embed-v4.0'` was backfilled on all 16,955 vectors after 6 of them, one from each sixth of the corpus by `first_seen_at`, re-embedded with Cohere at cosine 0.9999.
+- `embedding_model = 'cohere/embed-v4.0'` was backfilled on all 16,955 vectors after 6 of them, one from each sixth of the corpus by `first_seen_at`, re-embedded with Cohere at cosine 0.9999. Repeat with `pnpm --filter web check:embedding-model` (one embedding request).

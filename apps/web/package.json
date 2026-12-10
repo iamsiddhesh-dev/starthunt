@@ -39,7 +39,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:check": "node scripts/db-check.mjs",
     "db:baseline": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/db-baseline.ts",
-    "db:reclaim": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/db-reclaim.ts"
+    "db:reclaim": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/db-reclaim.ts",
+    "check:embedding-model": "node --env-file=.env node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.json scripts/check-embedding-model.ts"
   },
   "dependencies": {
     "@ai-sdk/groq": "^4.0.13",
