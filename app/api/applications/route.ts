@@ -1,4 +1,4 @@
-import { getOrCreateUser } from "@/lib/user";
+import { getOrCreateUser, UUID_RX } from "@/lib/user";
 import { listApplications, listDueFollowups, markApplied, bumpSent } from "@/lib/applications";
 
 // GET /api/applications           -> full tracker list (follow-ups auto-advanced)
@@ -39,6 +39,11 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   const body = (await req.json()) as { id?: string };
   if (!body.id) return Response.json({ error: "id is required." }, { status: 400 });
-  await bumpSent(body.id);
+  const userId = await getOrCreateUser();
+  // 404 rather than 403 for someone else's row: a 403 confirms the id exists.
+  // A non-uuid gets the same answer instead of a 500 from the uuid column.
+  if (!UUID_RX.test(body.id) || !(await bumpSent(userId, body.id))) {
+    return Response.json({ error: "Not found." }, { status: 404 });
+  }
   return Response.json({ ok: true });
 }

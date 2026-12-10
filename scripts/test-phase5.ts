@@ -83,7 +83,7 @@ async function main() {
     console.log(`OK: resurfaced, status="${dueRow.status}" (still needs a human to send the bump).`);
 
     console.log("\n=== User confirms they sent bump #1 ===");
-    await bumpSent(appId);
+    await bumpSent(userId, appId);
     const afterBump = (await listApplications(userId)).find((a) => a.id === appId)!;
     if (afterBump.status !== "followed_up_1") {
       throw new Error(`FAIL: expected status followed_up_1 after bumpSent, got "${afterBump.status}".`);
