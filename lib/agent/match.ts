@@ -82,6 +82,9 @@ export interface MatchProfile {
 }
 
 export interface MatchOptions {
+  // Whose search this is. The re-rank prompt carries their profile, so cached
+  // scores are only ever served back to them. Scripts pass "script".
+  userId: string;
   roleFocus: string; // 'fde' | 'full-stack' | 'ai' | 'frontend' | 'backend' | free text
   locationPref: LocationPref;
   teamSizeBucket?: TeamSizeBucket;
@@ -116,7 +119,7 @@ export interface MatchOptions {
 }
 
 export interface RankedMatch {
-  // Set by the /api/run route after it persists the run's `matches` rows, so a
+  // Set by persistRun once it has stored the run's `matches` rows, so a
   // drafts request can point at a real matches.id (Phase 6). The matcher itself
   // leaves this undefined — it doesn't persist anything.
   matchId?: string | null;
@@ -874,12 +877,12 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
         schema: rerankSchema,
         // Same profile scored against the same batch of jobs is the same
         // question — a real possibility since re-running a search minutes apart
-        // (or two people/tabs triggering the same search) reuses the exact same
-        // Stage-2 shortlist. Short TTL because the underlying job pool changes
+        // (or from a second tab) reuses the exact same Stage-2 shortlist. Short TTL because the underlying job pool changes
         // as the harvester runs and postings close — defined in lib/llm/cache.ts
         // because scripts/sweep-llm-cache.ts deletes on the same number and the
         // two must not drift apart.
         cacheTtlMs: CACHE_TTL_MS.rerank,
+        cacheScope: opts.userId,
         caller: opts.caller,
       });
     } catch (err) {

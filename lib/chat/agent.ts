@@ -374,6 +374,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         try {
           const excludeJobIds = await getExcludedJobIds(ctx.userId);
           results = await runMatch(matchProfile, {
+            userId: ctx.userId,
             roleFocus,
             locationPref: locationPref as LocationPref,
             teamSizeBucket: teamSizeBucket as TeamSizeBucket,
