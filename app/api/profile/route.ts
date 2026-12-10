@@ -69,7 +69,7 @@ export async function POST(req: Request) {
     resumePath = await uploadResume(userId, Buffer.from(bytes), extension);
     resumeFilename = file.name;
     try {
-      const parsed = await parseResume(bytes, kind);
+      const parsed = await parseResume(bytes, kind, userId);
       resumeText = parsed.text;
       resumeFacts = parsed.facts;
     } catch (err) {

@@ -114,7 +114,7 @@ ${text}
 """`;
 }
 
-export async function extractResumeFacts(text: string): Promise<ResumeFacts> {
+export async function extractResumeFacts(text: string, cacheScope: string): Promise<ResumeFacts> {
   return extractStructured({
     task: "resumeExtraction",
     prompt: buildExtractionPrompt(text),
@@ -124,6 +124,7 @@ export async function extractResumeFacts(text: string): Promise<ResumeFacts> {
     // the sweep have to share one constant or the sweep starts destroying rows
     // this call could still have used.
     cacheTtlMs: CACHE_TTL_MS.resumeExtraction,
+    cacheScope,
   });
 }
 
@@ -160,7 +161,11 @@ ${JSON.stringify(facts, null, 2)}`;
 // extraction, and it sends the largest prompt we build (full resume + full
 // prior JSON). If it fails for any reason, the un-hardened facts are still
 // perfectly usable — returning those beats failing the whole upload.
-export async function hardenResumeFacts(text: string, facts: ResumeFacts): Promise<ResumeFacts> {
+export async function hardenResumeFacts(
+  text: string,
+  facts: ResumeFacts,
+  cacheScope: string,
+): Promise<ResumeFacts> {
   try {
     return await extractStructured({
       task: "hardening",
@@ -168,6 +173,7 @@ export async function hardenResumeFacts(text: string, facts: ResumeFacts): Promi
       schema: resumeFactsSchema,
       // Same terms as extraction itself — see CACHE_TTL_MS.
       cacheTtlMs: CACHE_TTL_MS.hardening,
+      cacheScope,
     });
   } catch {
     return facts;
@@ -177,9 +183,11 @@ export async function hardenResumeFacts(text: string, facts: ResumeFacts): Promi
 export async function parseResume(
   bytes: Uint8Array,
   kind: ResumeFileKind,
+  // Whose resume this is. Cached extractions are only ever served back to them.
+  cacheScope: string,
 ): Promise<{ text: string; facts: ResumeFacts }> {
   const text = await extractResumeText(bytes, kind);
-  const rawFacts = await extractResumeFacts(text);
-  const facts = await hardenResumeFacts(text, rawFacts);
+  const rawFacts = await extractResumeFacts(text, cacheScope);
+  const facts = await hardenResumeFacts(text, rawFacts, cacheScope);
   return { text, facts };
 }

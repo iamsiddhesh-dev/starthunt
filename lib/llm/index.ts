@@ -310,8 +310,8 @@ function retryAfterMs(err: unknown): number {
 // A non-retryable error (e.g. a genuinely malformed prompt) throws at once
 // rather than burning the whole matrix.
 //
-// cacheTtlMs, when set, checks/writes a DB cache keyed on (task, sha256 of the
-// exact prompt) before/after the chain — see lib/llm/cache.ts for why this
+// cacheTtlMs, when set, checks/writes a DB cache keyed on (task, sha256 of
+// cacheScope + the exact prompt) before/after the chain — see lib/llm/cache.ts for why this
 // exists instead of more API keys. Omit it for prompts that are expected to
 // differ every call (e.g. draft generation's correction-retry loop), where a
 // cache would never hit and is pure overhead.
@@ -319,21 +319,19 @@ export async function extractStructured<S extends ZodTypeAny>(params: {
   task: LlmTask;
   prompt: string;
   schema: S;
-  cacheTtlMs?: number;
   // The caller's own provider keys, when they have brought some. Optional
   // everywhere, so the offline scripts and the harvester keep working with no
   // user in scope at all.
   //
-  // Note the cache above is deliberately NOT keyed on this. A cache row is the
-  // answer to a question — "these facts, from this resume text" — and the
-  // answer does not change depending on whose key paid for it. Partitioning by
-  // user would make a BYOK user re-pay for work already done and, worse, would
-  // stop THEIR answers from ever helping anyone else, which is the opposite of
-  // what a shared cache is for.
+  // The cache is not keyed on this: whose key paid does not change the answer.
+  // It IS keyed on cacheScope, which is whose data the question is about.
   caller?: CallerKeys;
-}): Promise<z.infer<S>> {
+} & (
+  | { cacheTtlMs: number; cacheScope: string }
+  | { cacheTtlMs?: never; cacheScope?: never }
+)): Promise<z.infer<S>> {
   if (params.cacheTtlMs) {
-    const cached = await readCache(params.task, params.prompt, params.cacheTtlMs);
+    const cached = await readCache(params.cacheScope, params.task, params.prompt, params.cacheTtlMs);
     // Re-validate through the current zod schema rather than trusting the
     // stored shape blindly — guards against a schema change since the row was
     // written.
@@ -364,7 +362,7 @@ export async function extractStructured<S extends ZodTypeAny>(params: {
           schema: params.schema,
           prompt: params.prompt,
         });
-        if (params.cacheTtlMs) await writeCache(params.task, params.prompt, object);
+        if (params.cacheTtlMs) await writeCache(params.cacheScope, params.task, params.prompt, object);
         return object as z.infer<S>;
       } catch (err) {
         lastErr = err;
