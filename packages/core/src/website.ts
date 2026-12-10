@@ -10,14 +10,23 @@
 
 export function normalizeWebsite(url: string | null | undefined): string | null {
   if (url == null) return null;
-  const rest = url
+  const stripped = url
     .trim()
     .toLowerCase()
     .replace(/^https?:\/\//, "")
     .replace(/^www\./, "")
-    .replace(/[?#][\s\S]*$/, "") // to the end, across newlines, as in Postgres
-    .replace(/\/+$/, "");
+    .replace(/[?#][\s\S]*$/, ""); // to the end, across newlines, as in Postgres
+  const rest = trimTrailingSlashes(stripped);
   return rest ? `https://${rest}` : null;
+}
+
+// A loop, not /\/+$/: on input like "a////…/b" that regex retries from every
+// slash and takes time quadratic in the length. Website values come from
+// outside sources, so that is a real slowdown, not a theoretical one.
+function trimTrailingSlashes(s: string): string {
+  let end = s.length;
+  while (end > 0 && s.charCodeAt(end - 1) === 47 /* "/" */) end--;
+  return s.slice(0, end);
 }
 
 /** The SQL twin of `normalizeWebsite`, for a column or expression `col`. */

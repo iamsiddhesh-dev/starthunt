@@ -20,6 +20,13 @@ describe("normalizeWebsite", () => {
     expect(normalizeWebsite("https://github.com/acme#readme")).toBe("https://github.com/acme");
   });
 
+  it("stays fast on a long run of slashes that does not end the string", () => {
+    const input = `a${"/".repeat(50_000)}b${"/".repeat(50_000)}`;
+    const t0 = performance.now();
+    expect(normalizeWebsite(input)).toBe(`https://a${"/".repeat(50_000)}b`);
+    expect(performance.now() - t0).toBeLessThan(200);
+  });
+
   it("returns null when there is no site", () => {
     expect(normalizeWebsite(null)).toBeNull();
     expect(normalizeWebsite(undefined)).toBeNull();
