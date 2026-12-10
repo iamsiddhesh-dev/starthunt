@@ -891,6 +891,11 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
       return { matches: [] };
     }
   });
+  // Losing some batches degrades a search; losing all of them is a provider
+  // outage. Returning [] would report "no matches" and keep the search charged.
+  if (batches.length > 0 && failedBatches === batches.length) {
+    throw new Error(`All ${batches.length} rerank batch(es) failed.`);
+  }
   log(
     `  LLM scored ${batches.length} batch(es) of up to ${RERANK_BATCH_SIZE} jobs each` +
       (failedBatches > 0 ? ` (${failedBatches} batch(es) failed and were dropped)` : ""),
