@@ -99,7 +99,8 @@ function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function buildExtractionPrompt(text: string): string {
+// Exported for scripts/measure-tokens.ts, which counts the exact prompts sent.
+export function buildExtractionPrompt(text: string): string {
   return `You are extracting structured facts from a resume's raw text. Today's date is ${todayISO()}. Rules:
 - Only report what is explicitly stated in the text below. Never infer, guess, or embellish.
 - If a field is genuinely absent or ambiguous, use null (for scalar fields) or an empty array — do not invent a plausible-sounding value.
@@ -139,7 +140,7 @@ export async function extractResumeFacts(text: string, cacheScope: string): Prom
 // with (a candidate who graduated over a year ago got flagged as a current
 // student). Runs on a separate, cheap/fast model (task "hardening") since
 // it's a bounded proofreading job, not open-ended extraction.
-function buildHardeningPrompt(text: string, facts: ResumeFacts): string {
+export function buildHardeningPrompt(text: string, facts: ResumeFacts): string {
   return `You are proofreading structured facts that were extracted from a resume, checking them against the original text. Today's date is ${todayISO()}. Fix ONLY these three problems, and leave everything else exactly as-is:
 
 1. MISCLASSIFICATION: an entry in "experience" that is actually a personal/academic project (no employer, unpaid, course work) should move to "projects" — and vice versa: a real job or internship (has an employer/company, even unpaid, even short) that was filed under "projects" should move to "experience". Recompute "yearsOfExperience" if this changes what counts as professional experience, following the same rule as before: relevant professional/technical experience only, freelance non-engineering work excluded, projects/internships-only history is 0.

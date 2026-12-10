@@ -1,0 +1,33 @@
+Aarav Mehta
+Pune, India | aarav.mehta@example.com | github.com/example-aarav | linkedin.com/in/example-aarav
+
+SUMMARY
+Backend-leaning software engineer with about two years of professional experience building APIs and data pipelines in Node.js, TypeScript and PostgreSQL. Comfortable owning a feature from schema design to deploy. Looking for an early-stage startup where I can work across the stack.
+
+EXPERIENCE
+Software Engineer, Ledgerly (fintech, 30 people) | Pune | July 2024 - Present
+- Built and maintain the reconciliation service in Node.js and TypeScript that matches 400k bank transactions a day against invoices; cut manual review time by 60%.
+- Designed the PostgreSQL schema and indexes for the payments ledger; moved slow reports to materialized views, taking the p95 report time from 9 s to 700 ms.
+- Added queue-based retries with BullMQ and Redis so failed webhook deliveries recover without on-call help.
+- Wrote the team's first integration test suite (Vitest + Testcontainers), now run on every pull request in GitHub Actions.
+
+Software Engineering Intern, Kitebase (B2B SaaS, 12 people) | Remote | January 2024 - June 2024
+- Shipped a CSV import tool in React and Express used by 200+ customer accounts.
+- Moved image processing to an AWS Lambda job, which reduced API server memory use by a third.
+
+PROJECTS
+Trailmap - open-source route planner for cyclists (Next.js, PostGIS, Mapbox)
+- Plans routes that avoid high-traffic roads using OpenStreetMap data; 300 GitHub stars.
+QueueLens - a small dashboard for inspecting BullMQ queues (TypeScript, React)
+- Shows stuck and failed jobs with one-click retry; used internally at Ledgerly.
+Hackathon: Smart India Hackathon 2023 finalist - built a crop-price alert SMS service (Python, FastAPI, Twilio).
+
+SKILLS
+Languages: TypeScript, JavaScript, Python, SQL
+Backend: Node.js, Express, NestJS, FastAPI, REST, GraphQL, BullMQ
+Data: PostgreSQL, Redis, PostGIS, Prisma, Drizzle
+Cloud and tools: AWS (Lambda, S3, RDS), Docker, GitHub Actions, Linux
+Frontend: React, Next.js, Tailwind CSS
+
+EDUCATION
+B.E. in Computer Engineering, Savitribai Phule Pune University | Pune | August 2020 - June 2024 | CGPA 8.4/10

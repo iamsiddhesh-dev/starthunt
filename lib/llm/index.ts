@@ -22,6 +22,7 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { generateObject, NoObjectGeneratedError, type LanguageModel, wrapLanguageModel } from "ai";
 import type { ZodTypeAny, z } from "zod";
 import { readCache, writeCache } from "./cache";
+import { usageMiddleware, withTask } from "./usage";
 
 // --- Multi-key pools ---------------------------------------------------------
 // Free-tier caps are PER KEY (per account), so the single highest-leverage
@@ -87,7 +88,24 @@ function keysFor(provider: ProviderName, caller?: CallerKeys): string[] {
 // once and reused across requests.
 const clientCache = new Map<string, (model: string) => LanguageModel>();
 
-function clientFor(provider: ProviderName, apiKey: string): (model: string) => LanguageModel {
+// Whether this key is the caller's own rather than one from the shared pool.
+// Recorded on every call so token use can be charged to the right budget.
+function isOwnKey(provider: ProviderName, apiKey: string, caller?: CallerKeys): boolean {
+  return caller?.[provider]?.trim() === apiKey;
+}
+
+// Every model the app uses is built here, and every one is wrapped so its token
+// use is recorded (lib/llm/usage.ts). Nothing reaches a provider unmetered.
+function clientFor(provider: ProviderName, apiKey: string, ownKey = false): (model: string) => LanguageModel {
+  const base = rawClientFor(provider, apiKey);
+  return (model: string) =>
+    wrapLanguageModel({
+      model: base(model) as ProviderModel,
+      middleware: usageMiddleware({ provider, model, ownKey }),
+    });
+}
+
+function rawClientFor(provider: ProviderName, apiKey: string): (model: string) => LanguageModel {
   const cacheKey = `${provider}:${apiKey}`;
   let client = clientCache.get(cacheKey);
   if (!client) {
@@ -428,9 +446,9 @@ export async function extractStructured<S extends ZodTypeAny>(params: {
     });
   });
 
-  const object = await tryInOrder(entries, async ({ step, apiKey }) => {
+  const object = await withTask(params.task, () => tryInOrder(entries, async ({ step, apiKey }) => {
     const result = await generateObject({
-      model: clientFor(step.provider, apiKey)(step.model),
+      model: clientFor(step.provider, apiKey, isOwnKey(step.provider, apiKey, params.caller))(step.model),
       schema: params.schema,
       prompt: params.prompt,
       providerOptions: TASK_OPTIONS[params.task],
@@ -438,7 +456,7 @@ export async function extractStructured<S extends ZodTypeAny>(params: {
       maxRetries: 0,
     });
     return result.object;
-  }, params.signal, params.task === "rerank" ? CHAT_WAIT_MS : OFFLINE_WAIT_MS);
+  }, params.signal, params.task === "rerank" ? CHAT_WAIT_MS : OFFLINE_WAIT_MS));
   if (params.cacheTtlMs) await writeCache(params.cacheScope, params.task, params.prompt, object);
   return object as z.infer<S>;
 }
@@ -506,7 +524,7 @@ export function chatModelChain(caller?: CallerKeys): ChatModelChoice[] {
   ];
   return steps.flatMap(({ provider, model }) =>
     keysFor(provider, caller).map((key) => ({
-      model: clientFor(provider, key)(model),
+      model: clientFor(provider, key, isOwnKey(provider, key, caller))(model),
       provider,
       keyId: keyFingerprint(provider, key),
     })),

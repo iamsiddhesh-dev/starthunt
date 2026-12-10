@@ -344,7 +344,7 @@ function teamSizeCondition(bucket: TeamSizeBucket | undefined): SQL | undefined 
   }
 }
 
-interface Candidate {
+export interface Candidate {
   jobId: string;
   title: string;
   description: string | null;
@@ -577,7 +577,7 @@ export function jobEmbeddingText(j: {
   return `${j.title}\n${j.companyName} — ${j.location ?? "location n/a"} — team ${j.teamSize ?? "?"}\n${desc}`;
 }
 
-interface Ranked {
+export interface Ranked {
   cand: Candidate;
   vectorScore: number;
 }
@@ -663,7 +663,9 @@ function jobsBlock(ranked: Ranked[]): string {
     .join("\n\n");
 }
 
-function rerankPrompt(profile: MatchProfile, ranked: Ranked[]): string {
+// Exported for scripts/measure-tokens.ts and scripts/compare-rerank.ts, which
+// must count and send the exact prompt production sends.
+export function rerankPrompt(profile: MatchProfile, ranked: Ranked[]): string {
   return `You are a hiring consultant working the recruiter side for ONE candidate. You are NOT a job board — rank by genuine fit, not company fame (REVISED-PLAN §10).
 
 CANDIDATE

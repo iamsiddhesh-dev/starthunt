@@ -12,6 +12,7 @@
 // through /api/profile (a file can't travel in a chat message), and its outcome
 // is narrated back into the thread so the agent can react to it next turn.
 
+import { uploadNarration } from "@/lib/chat/narration";
 import { useEffect, useRef, useState } from "react";
 import ChatThread from "./ChatThread";
 import Composer from "./Composer";
@@ -259,24 +260,7 @@ export default function ConversationPanel({
       setIsTyping(false);
       setBusy(false);
 
-      const narration = !res.ok
-        ? `(system: my ${label} upload failed — ${json.error ?? "unknown error"}. tell me what to try.)`
-        : [
-            `(system: i uploaded my ${label} and it parsed. here's what you extracted: ${json.playback ?? "profile built"})`,
-            (json.notes ?? []).length ? `(system note: ${(json.notes as string[]).join("; ")})` : "",
-            json.canSearch === false
-              ? "(system note: there still isn't enough to search on — ask for whatever is missing.)"
-              : "",
-            // Only on a REPLACEMENT, never a first upload. The distinction is
-            // made server-side, where the previous resumePath is actually
-            // known; the agent cannot infer it from the parsed text.
-            json.replacedResume
-              ? "(system note: this REPLACED a resume they already had. offer them a clean chat — don't start one yourself.)"
-              : "",
-            "react to this naturally, then keep going.",
-          ]
-            .filter(Boolean)
-            .join("\n");
+      const narration = uploadNarration(label, { ...json, ok: res.ok });
 
       await runTurn(narration, bubble);
     } catch (err) {
