@@ -5,8 +5,22 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1784801850647,
-      "tag": "0000_strange_preak",
+      "when": 1796935516063,
+      "tag": "0000_baseline",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796935709419,
+      "tag": "0001_jobs_columns_and_company_websites",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796935906110,
+      "tag": "0002_drop_jobs_raw",
       "breakpoints": true
     }
   ]

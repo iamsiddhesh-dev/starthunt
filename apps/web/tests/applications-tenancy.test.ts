@@ -3,7 +3,7 @@
 
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { applications } from "@/db/schema";
+import { applications, users } from "@/db/schema";
 import { PATCH } from "@/app/api/applications/route";
 import { db } from "@/lib/db";
 import { getOrCreateUser } from "@/lib/user";
@@ -40,6 +40,8 @@ describe("PATCH /api/applications", () => {
   let rowOfA: string;
 
   beforeEach(async () => {
+    // applications.user_id is a foreign key, so both users must exist.
+    await db.insert(users).values([{ id: USER_A }, { id: USER_B }]).onConflictDoNothing();
     rowOfA = await seedApplication(USER_A);
   });
 

@@ -13,9 +13,23 @@ import {
   unique,
   date,
   primaryKey,
+  foreignKey,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-export const users = pgTable("users", {
+// Every table here calls .enableRLS(). The anon key is public (it ships in the
+// browser bundle), so Supabase's PostgREST API can reach any table in `public`
+// that has RLS off. RLS on with no policies blocks that API completely, while
+// the app connects as `postgres`, which bypasses RLS. Tenancy is in app code.
+// tests/migrations.test.ts fails if a table is missing it.
+//
+// Constraint and index names match what is in production: some objects were
+// made by hand-written SQL before migrations were tracked, so they carry
+// Postgres default names (`*_fkey`, `*_pkey`) rather than drizzle's.
+
+export const users = pgTable(
+  "users",
+  {
   id: uuid("id").primaryKey().defaultRandom(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 
@@ -24,7 +38,7 @@ export const users = pgTable("users", {
   // first sight rather than minting a replacement. Kept as a plain uuid with no
   // .references(): auth.users lives in another schema that Drizzle does not
   // model here, and a real FK would couple our migrations to Supabase's.
-  authUserId: uuid("auth_user_id").unique(),
+  authUserId: uuid("auth_user_id"),
 
   // Mirrored off the Google identity at sign-in so the UI can render an account
   // menu without a round trip to the auth server on every paint.
@@ -36,7 +50,9 @@ export const users = pgTable("users", {
   // visitor starts anonymous — that is the whole gate design.
   isAnonymous: boolean("is_anonymous").notNull().default(true),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
-});
+  },
+  (t) => [uniqueIndex("users_auth_user_id_unique").on(t.authUserId)],
+).enableRLS();
 
 export const profiles = pgTable("profiles", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -56,13 +72,17 @@ export const profiles = pgTable("profiles", {
   skills: text("skills").array(),
   projects: jsonb("projects"),
   seniority: text("seniority"),
-  embedding: vector("embedding", { dimensions: 1024 }), // Voyage voyage-4 (was Gemini 3072)
-});
+  embedding: vector("embedding", { dimensions: 1024 }), // Cohere embed-v4.0, input type "query"
+}).enableRLS();
 
-export const companies = pgTable("companies", {
+export const companies = pgTable(
+  "companies",
+  {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   slug: text("slug"),
+  // Always written through normalizeWebsite (@starthunt/core), and unique, so
+  // two sources spelling one site differently can't make two companies.
   website: text("website"),
   source: text("source").notNull(), // 'yc' | 'curated'
 
@@ -75,7 +95,11 @@ export const companies = pgTable("companies", {
   atsSlug: text("ats_slug"),
   atsCheckedAt: timestamp("ats_checked_at", { withTimezone: true }),
   atsStatus: text("ats_status"), // 'found' | 'not_found' | 'error'
-});
+  },
+  // A unique index, not a constraint: NULL websites (Himalayas companies) are
+  // allowed many times, and ON CONFLICT (website) still works against it.
+  (t) => [uniqueIndex("companies_website_unique").on(t.website)],
+).enableRLS();
 
 export const jobs = pgTable(
   "jobs",
@@ -99,11 +123,24 @@ export const jobs = pgTable(
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
     isActive: boolean("is_active").notNull().default(true),
 
-    embedding: vector("embedding", { dimensions: 1024 }), // Voyage voyage-4 (was Gemini 3072)
-    raw: jsonb("raw"),
+    embedding: vector("embedding", { dimensions: 1024 }), // Cohere embed-v4.0, input type "document"
+    // Which model made `embedding`, e.g. 'cohere/embed-v4.0'. Vectors from two
+    // models can't be compared, so a search must only use rows whose model
+    // matches the one that embedded the profile. Written by scripts/embed-jobs.ts.
+    embeddingModel: text("embedding_model"),
+    embeddedAt: timestamp("embedded_at", { withTimezone: true }),
+
+    // Filters worked out once when a job is harvested, instead of on every
+    // search (@starthunt/core gates). NULL means not computed yet.
+    requiredYears: integer("required_years"),
+    requiresEnrollment: boolean("requires_enrollment"),
+
+    // Result of the last apply-link check: 'ok' | 'dead' | 'unknown'.
+    linkStatus: text("link_status"),
+    linkCheckedAt: timestamp("link_checked_at", { withTimezone: true }),
   },
   (table) => [unique().on(table.source, table.externalId)],
-);
+).enableRLS();
 
 export const runs = pgTable("runs", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -112,7 +149,7 @@ export const runs = pgTable("runs", {
   roleFocus: text("role_focus"),
   filters: jsonb("filters"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}).enableRLS();
 
 export const matches = pgTable("matches", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -128,7 +165,7 @@ export const matches = pgTable("matches", {
   standoutProject: text("standout_project"), // nullable extra project worth mentioning
   gaps: text("gaps").array(),
   rationale: text("rationale"),
-});
+}).enableRLS();
 
 // Result cache for lib/llm's extractStructured, keyed on (task, hash of the
 // exact prompt sent). Free-tier keys can't be multiplied across accounts
@@ -143,9 +180,17 @@ export const llmCache = pgTable(
     promptHash: text("prompt_hash").notNull(),
     result: jsonb("result").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    // Whose data the cached answer is about, when that is a user. The user is
+    // also folded into prompt_hash (that is what keeps the cache per user);
+    // this copy exists so "delete my data" can find the rows. No foreign key,
+    // so merging an anonymous user into a Google one never fails on it.
+    userId: uuid("user_id"),
   },
-  (t) => [unique("llm_cache_task_hash_unique").on(t.task, t.promptHash)],
-);
+  (t) => [
+    unique("llm_cache_task_hash_unique").on(t.task, t.promptHash),
+    index("llm_cache_user_id_idx").on(t.userId),
+  ],
+).enableRLS();
 
 export const applications = pgTable("applications", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -161,7 +206,7 @@ export const applications = pgTable("applications", {
   appliedAt: timestamp("applied_at", { withTimezone: true }),
   nextFollowupAt: timestamp("next_followup_at", { withTimezone: true }),
   notes: text("notes"),
-});
+}).enableRLS();
 
 // One chat thread. Before Phase B the transcript lived in a useRef on the
 // client and was replayed to a stateless /api/chat, so a refresh destroyed it.
@@ -169,7 +214,7 @@ export const conversations = pgTable(
   "conversations",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id").notNull().references(() => users.id),
+    userId: uuid("user_id").notNull(),
     // The first user message, trimmed. Only for listing threads.
     title: text("title"),
 
@@ -187,16 +232,17 @@ export const conversations = pgTable(
     // and hard-deleted by a sweep after 30 days.
     archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
-  (t) => [index("conversations_user_updated_idx").on(t.userId, t.updatedAt.desc())],
-);
+  (t) => [
+    index("conversations_user_updated_idx").on(t.userId, t.updatedAt.desc().nullsFirst()),
+    foreignKey({ name: "conversations_user_id_fkey", columns: [t.userId], foreignColumns: [users.id] }),
+  ],
+).enableRLS();
 
 export const messages = pgTable(
   "messages",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    conversationId: uuid("conversation_id")
-      .notNull()
-      .references(() => conversations.id, { onDelete: "cascade" }),
+    conversationId: uuid("conversation_id").notNull(),
 
     // Insertion order, and the only ordering these rows may be read in.
     // conversations.summaryThrough counts from the start of the thread, so it
@@ -220,8 +266,15 @@ export const messages = pgTable(
 
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("messages_conversation_ordinal_idx").on(t.conversationId, t.ordinal)],
-);
+  (t) => [
+    index("messages_conversation_ordinal_idx").on(t.conversationId, t.ordinal),
+    foreignKey({
+      name: "messages_conversation_id_fkey",
+      columns: [t.conversationId],
+      foreignColumns: [conversations.id],
+    }).onDelete("cascade"),
+  ],
+).enableRLS();
 
 // A provider API key a user brought themselves (SCALE-PLAN Phase D.1). Their
 // turns then run on their own free-tier quota instead of competing for the
@@ -243,9 +296,7 @@ export const userApiKeys = pgTable(
   "user_api_keys",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id),
+    userId: uuid("user_id").notNull(),
     // One of lib/llm's ProviderName values. Text rather than an enum to match
     // the rest of this schema, validated at the route.
     provider: text("provider").notNull(),
@@ -267,8 +318,11 @@ export const userApiKeys = pgTable(
   },
   // One key per provider per user: re-submitting replaces rather than
   // accumulating, so there is never an ambiguous "which of their keys".
-  (t) => [unique("user_api_keys_user_provider_unique").on(t.userId, t.provider)],
-);
+  (t) => [
+    uniqueIndex("user_api_keys_user_provider_unique").on(t.userId, t.provider),
+    foreignKey({ name: "user_api_keys_user_id_fkey", columns: [t.userId], foreignColumns: [users.id] }),
+  ],
+).enableRLS();
 
 // Per-user, per-day action counts (SCALE-PLAN Phase D.2). What stops one
 // enthusiastic visitor draining the shared free-tier pool for everyone else.
@@ -285,9 +339,7 @@ export const userApiKeys = pgTable(
 export const usageCounters = pgTable(
   "usage_counters",
   {
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id),
+    userId: uuid("user_id").notNull(),
     day: date("day").notNull(),
     action: text("action").notNull(), // 'chat_turn' | 'search'
     count: integer("count").notNull().default(0),
@@ -295,8 +347,13 @@ export const usageCounters = pgTable(
   // Composite primary key, which is also the only way this table is ever read
   // or written. It is what makes the check-and-increment a single atomic
   // INSERT ... ON CONFLICT — see lib/usage/quota.ts for why that matters.
-  (t) => [primaryKey({ columns: [t.userId, t.day, t.action] })],
-);
+  (t) => [
+    primaryKey({ name: "usage_counters_pkey", columns: [t.userId, t.day, t.action] }),
+    foreignKey({ name: "usage_counters_user_id_fkey", columns: [t.userId], foreignColumns: [users.id] }),
+    // The nightly sweep deletes old days by `day` alone.
+    index("usage_counters_day_idx").on(t.day),
+  ],
+).enableRLS();
 
 export const drafts = pgTable("drafts", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -304,4 +361,4 @@ export const drafts = pgTable("drafts", {
   kind: text("kind").notNull(), // 'email' | 'linkedin'
   subject: text("subject"),
   body: text("body"),
-});
+}).enableRLS();
