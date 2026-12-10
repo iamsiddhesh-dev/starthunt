@@ -33,6 +33,7 @@
 // chatModelChain by hand, not an automatic promotion.
 
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { createWorkersAi } from "../lib/llm/workers-ai";
 import { createGroq } from "@ai-sdk/groq";
 import { generateObject, generateText, stepCountIs, tool, type LanguageModel } from "ai";
 import { z } from "zod";
@@ -71,6 +72,8 @@ const CANDIDATES: Candidate[] = [
     envVar: "CLOUDFLARE_API_TOKEN",
     baseURL: `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID ?? "MISSING_ACCOUNT_ID"}/ai/v1`,
     models: ["@cf/openai/gpt-oss-120b"],
+    // The same client the app uses, with its two request fixes (lib/llm/workers-ai.ts).
+    client: (apiKey) => createWorkersAi(apiKey),
     console: "dash.cloudflare.com → AI → Workers AI → Use REST API (free, no card)",
   },
   // Not a candidate — this is the harness calibrating itself, and it is only

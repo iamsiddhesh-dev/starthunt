@@ -19,7 +19,7 @@
 
 import { createHash } from "node:crypto";
 import { createGroq } from "@ai-sdk/groq";
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { createWorkersAi } from "./workers-ai";
 import { generateObject, NoObjectGeneratedError, type LanguageModel, wrapLanguageModel } from "ai";
 import type { ZodTypeAny, z } from "zod";
 import { readCache, writeCache } from "./cache";
@@ -114,16 +114,8 @@ function rawClientFor(provider: ProviderName, apiKey: string): (model: string) =
     if (provider === "groq") {
       client = createGroq({ apiKey });
     } else if (provider === "workersai") {
-      // Workers AI's OpenAI-compatible endpoint. supportsStructuredOutputs is
-      // REQUIRED: without it the compat provider downgrades to
-      // `response_format: json_object` and only describes the schema in the
-      // prompt, which models fail to follow on our real schemas.
-      client = createOpenAICompatible({
-        name: "workersai",
-        baseURL: `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID?.trim()}/ai/v1`,
-        apiKey,
-        supportsStructuredOutputs: true,
-      });
+      // See lib/llm/workers-ai.ts for the two request fixes it needs.
+      client = createWorkersAi(apiKey);
     } else {
       throw new Error(`Unknown provider: ${provider satisfies never}`);
     }
