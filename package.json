@@ -33,7 +33,8 @@
     "sweep:usage-counters:ci": "node node_modules/tsx/dist/cli.mjs scripts/sweep-usage-counters.ts",
     "redact:secrets": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/redact-secrets.ts",
     "measure:tokens": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/measure-chat-tokens.ts",
-    "probe:providers": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/probe-providers.ts"
+    "probe:providers": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/probe-providers.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.22",
@@ -56,6 +57,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/postcss": "^4",
     "@types/adm-zip": "^0.5.8",
     "@types/node": "^20",

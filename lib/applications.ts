@@ -130,24 +130,30 @@ export async function getExcludedJobIds(userId: string): Promise<string[]> {
 // surfaced (due) row. applied -> followed_up_1 (next due: day 14),
 // followed_up_1 -> followed_up_2 (next due: the dead-check grace date).
 // Calling it again on a followed_up_2 row closes it out as replied.
-export async function bumpSent(id: string): Promise<void> {
-  const [row] = await db.select().from(applications).where(eq(applications.id, id)).limit(1);
-  if (!row) throw new Error(`No application with id ${id}`);
+//
+// `id` arrives from a request body, so every statement is scoped to the owner.
+// Returns false for a row that is missing OR someone else's, and the caller
+// cannot tell which.
+export async function bumpSent(userId: string, id: string): Promise<boolean> {
+  const owned = and(eq(applications.id, id), eq(applications.userId, userId));
+  const [row] = await db.select().from(applications).where(owned).limit(1);
+  if (!row) return false;
   const appliedAt = row.appliedAt ?? new Date();
 
   if (row.status === "applied") {
     await db
       .update(applications)
       .set({ status: "followed_up_1", nextFollowupAt: addDays(appliedAt, BUMP_2_DAYS) })
-      .where(eq(applications.id, id));
+      .where(owned);
   } else if (row.status === "followed_up_1") {
     await db
       .update(applications)
       .set({ status: "followed_up_2", nextFollowupAt: addDays(appliedAt, DEAD_CHECK_DAYS) })
-      .where(eq(applications.id, id));
+      .where(owned);
   } else if (row.status === "followed_up_2") {
-    await db.update(applications).set({ status: "replied", nextFollowupAt: null }).where(eq(applications.id, id));
+    await db.update(applications).set({ status: "replied", nextFollowupAt: null }).where(owned);
   }
+  return true;
 }
 
 // The only automatic status change: a bump #2 window (followed_up_2) that
