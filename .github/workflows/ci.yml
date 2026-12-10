@@ -38,6 +38,8 @@ jobs:
         run: pnpm turbo typecheck lint test build
       - name: Token counts (offline smoke test of the real prompts)
         run: pnpm --filter web measure:tokens
+      - name: Schema and migrations agree (no database needed)
+        run: pnpm --filter web db:check
 
   commitlint:
     if: github.event_name == 'pull_request'
