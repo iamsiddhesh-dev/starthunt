@@ -9,25 +9,31 @@
 //       candidate is the made-up one in scripts/fixtures/synthetic-facts.json.
 //   npm run compare:rerank -- --run <label>
 //       Scores the frozen shortlist with THIS checkout's prompt and schema,
-//       exactly as production batches it (8 per call, low reasoning effort, no
-//       cache), and writes .next/rerank-<label>.json. Run it once on the old
-//       code (a worktree) and once on the new.
-//   npm run compare:rerank -- --compare <labelA> <labelB>
-//       Prints the three checks below and PASS or FAIL. Free.
+//       with production's batches (8 per call, low reasoning effort, no
+//       cache), one batch at a time so Groq gpt-oss-120b serves all of
+//       them, and writes .next/rerank-<label>.json. Run it twice on the old
+//       code (labels old and old2: the noise pair) and once on the new. Blank
+//       other providers' keys for the run so no batch falls back to them.
+//       About 11k tokens a run.
+//   npm run compare:rerank -- --compare <old> <new> --noise <old> <old2>
+//       Free. Compares two runs on three checks, and passes if the new prompt
+//       moved the scores no more than running the OLD prompt twice does:
+//         - mean |score difference| per job
+//         - jobs on the same side of the 60 cut
+//         - jobs shared in the top 10
+//       Each check passes if (old vs new) is at least as good as (old vs old2).
+//       Without --noise it only prints the three numbers.
 //
-// Pass if all hold, using the noise measured on 2026-12-10 (two runs of the
-// same prompt differed by 13.3 points a job on average; gpt-oss-20b put 22 of
-// 24 jobs on the same side of the 60 cut as 120b):
-//   - mean |score difference| <= 13.3
-//   - >= 22 of 24 jobs on the same side of 60
-//   - >= 8 of the top 10 in common
-// One run per side is itself noisy; if a result is borderline, run the new side
-// again rather than reading much into one number.
+// Why a noise pair and not fixed numbers: on 2026-12-10 the old prompt scored
+// twice (gpt-oss-120b, low effort) differed by 9.7 points a job, agreed on the
+// 60 cut for 21/24 jobs and shared 6 of its top 10. Fixed bars of 13.3 / 22 /
+// 8 failed the old prompt against ITSELF, so they could not judge a change.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";
 import { extractStructured } from "@/lib/llm";
+import { withUsageSink } from "@/lib/llm/usage";
 import { rerankPrompt, rerankSchema, type Candidate, type MatchProfile, type Ranked } from "@/lib/agent/match";
 import type { ResumeFacts } from "@/lib/profile/resume";
 
@@ -35,7 +41,6 @@ const FIXTURES = join(process.cwd(), "scripts", "fixtures");
 const SHORTLIST = join(FIXTURES, "rerank-shortlist.json");
 const out = (label: string) => join(process.cwd(), ".next", `rerank-${label}.json`);
 
-const NOISE = 13.3;
 const BATCH = 8;
 
 function profile(): MatchProfile {
@@ -79,44 +84,61 @@ async function run(label: string) {
   const batches: Candidate[][] = [];
   for (let i = 0; i < jobs.length; i += BATCH) batches.push(jobs.slice(i, i + BATCH));
 
-  // Two in flight, like production (RERANK_CONCURRENCY in match.ts).
-  let next = 0;
-  const worker = async () => {
-    while (next < batches.length) {
-      const batch = batches[next++];
-      const ranked: Ranked[] = batch.map((cand) => ({ cand, vectorScore: 0 }));
-      const result = await extractStructured({ task: "rerank", prompt: rerankPrompt(p, ranked), schema: rerankSchema });
-      for (const m of result.matches) {
-        const job = batch[m.jobIndex - 1];
-        if (job) scores[job.jobId] = m.score;
-      }
+  // One batch at a time with a pause, so every batch fits inside Groq's 8k
+  // tokens-a-minute limit and is served by the SAME model (gpt-oss-120b) on
+  // both sides. In production two run at once and a busy minute can push a
+  // batch to 20b; letting that happen here would compare models, not prompts.
+  // The model that served each batch is printed, so a mixed run is visible.
+  const gapMs = Number(process.env.RERANK_GAP_MS ?? 65_000);
+  for (const [i, batch] of batches.entries()) {
+    if (i > 0) await new Promise((r) => setTimeout(r, gapMs));
+    const ranked: Ranked[] = batch.map((cand) => ({ cand, vectorScore: 0 }));
+    const served: string[] = [];
+    const result = await withUsageSink(
+      (u) => served.push(`${u.provider}/${u.model} in ${u.input} out ${u.output}`),
+      () => extractStructured({ task: "rerank", prompt: rerankPrompt(p, ranked), schema: rerankSchema }),
+    );
+    console.log(`batch ${i + 1}/${batches.length}: ${served.join(", ")}`);
+    for (const m of result.matches) {
+      const job = batch[m.jobIndex - 1];
+      if (job) scores[job.jobId] = m.score;
     }
-  };
-  await Promise.all([worker(), worker()]);
+  }
 
   const missing = jobs.filter((j) => scores[j.jobId] === undefined).length;
   writeFileSync(out(label), JSON.stringify(scores, null, 2));
   console.log(`scored ${jobs.length - missing}/${jobs.length} jobs -> ${out(label)}`);
 }
 
-function compare(a: string, b: string) {
+type Stats = { meanDiff: number; sameSide: number; overlap: number; n: number };
+
+function stats(a: string, b: string): Stats {
   const A = JSON.parse(readFileSync(out(a), "utf8")) as Record<string, number>;
   const B = JSON.parse(readFileSync(out(b), "utf8")) as Record<string, number>;
   const ids = Object.keys(A).filter((id) => id in B);
   const meanDiff = ids.reduce((s, id) => s + Math.abs(A[id] - B[id]), 0) / ids.length;
   const sameSide = ids.filter((id) => A[id] >= 60 === B[id] >= 60).length;
-  const top = (S: Record<string, number>) =>
-    new Set([...ids].sort((x, y) => S[y] - S[x]).slice(0, 10));
+  const top = (S: Record<string, number>) => new Set([...ids].sort((x, y) => S[y] - S[x]).slice(0, 10));
   const topA = top(A);
   const overlap = [...top(B)].filter((id) => topA.has(id)).length;
+  return { meanDiff, sameSide, overlap, n: ids.length };
+}
 
+function compare(a: string, b: string, noise?: [string, string]) {
+  const s = stats(a, b);
+  const line = (x: Stats) =>
+    `mean |difference| ${x.meanDiff.toFixed(1)}, same side of 60 ${x.sameSide}/${x.n}, top-10 shared ${x.overlap}/10`;
+  console.log(`${a} vs ${b}: ${line(s)}`);
+  if (!noise) return;
+  const n = stats(noise[0], noise[1]);
+  console.log(`${noise[0]} vs ${noise[1]} (noise): ${line(n)}`);
   const checks = [
-    [`mean |difference| ${meanDiff.toFixed(1)} <= ${NOISE}`, meanDiff <= NOISE],
-    [`same side of 60: ${sameSide}/${ids.length} (need >= ${ids.length - 2})`, sameSide >= ids.length - 2],
-    [`top-10 overlap: ${overlap}/10 (need >= 8)`, overlap >= 8],
+    ["mean |difference|", s.meanDiff <= n.meanDiff],
+    ["same side of 60", s.sameSide >= n.sameSide],
+    ["top-10 shared", s.overlap >= n.overlap],
   ] as const;
   for (const [text, ok] of checks) console.log(`${ok ? "ok  " : "FAIL"} ${text}`);
-  console.log(`\n${a} vs ${b}: ${checks.every(([, ok]) => ok) ? "PASS" : "FAIL"} (${ids.length} jobs compared)`);
+  console.log(`\n${checks.every(([, ok]) => ok) ? "PASS" : "FAIL"}: the change moved scores ${checks.every(([, ok]) => ok) ? "no more than" : "more than"} the model's own noise`);
 }
 
 const args = process.argv.slice(2);
@@ -125,8 +147,14 @@ const task = args.includes("--freeze")
   : args.includes("--run")
     ? run(args[args.indexOf("--run") + 1] ?? "new")
     : args.includes("--compare")
-      ? Promise.resolve(compare(args[args.indexOf("--compare") + 1], args[args.indexOf("--compare") + 2]))
-      : Promise.reject(new Error("Use --freeze, --run <label> or --compare <a> <b>."));
+      ? Promise.resolve(
+          compare(
+            args[args.indexOf("--compare") + 1],
+            args[args.indexOf("--compare") + 2],
+            args.includes("--noise") ? [args[args.indexOf("--noise") + 1], args[args.indexOf("--noise") + 2]] : undefined,
+          ),
+        )
+      : Promise.reject(new Error("Use --freeze, --run <label> or --compare <a> <b> [--noise <c> <d>]."));
 
 task
   .then(() => process.exit(0))
