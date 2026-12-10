@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Dependencies allowed to run install scripts (pnpm blocks them by default;
+# npm ran these). All three fetch or check a native binary.
+allowBuilds:
+  esbuild: true
+  sharp: true
+  unrs-resolver: true

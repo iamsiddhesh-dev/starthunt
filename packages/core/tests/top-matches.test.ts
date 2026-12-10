@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { topMatchesLine } from "@/lib/chat/top-matches";
+import { topMatchesLine } from "../src";
 
 const job = (title: string, company: string) => ({ title, company });
 

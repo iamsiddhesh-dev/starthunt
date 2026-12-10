@@ -1,5 +1,8 @@
 # startHunt
 
+[![ci](https://github.com/iamsiddhesh-dev/starthunt/actions/workflows/ci.yml/badge.svg)](https://github.com/iamsiddhesh-dev/starthunt/actions/workflows/ci.yml)
+[![codeql](https://github.com/iamsiddhesh-dev/starthunt/actions/workflows/codeql.yml/badge.svg)](https://github.com/iamsiddhesh-dev/starthunt/actions/workflows/codeql.yml)
+
 **A conversational job-hunting agent for startup roles.** You talk to it like a
 friend who happens to be a great recruiter; it reads your resume and GitHub,
 searches a live corpus of startup openings harvested straight from company
@@ -115,7 +118,7 @@ auto-pausing after 7 days idle.
 
 This is most of the engineering, so it gets stated rather than hidden.
 
-**Every LLM call goes through one choke point** (`lib/llm/`). Callers name a
+**Every LLM call goes through one choke point** (`apps/web/lib/llm/`). Callers name a
 *task*, never a model. Each task has an ordered chain of provider/model steps,
 and each step has a pool of keys:
 
@@ -230,24 +233,39 @@ changelog nobody opens.
 | Data | Supabase Postgres + pgvector · Drizzle ORM · Supabase Storage + Auth |
 | AI | Vercel AI SDK v7 · Groq · Cloudflare Workers AI · Cohere embeddings |
 | Motion | Framer Motion, plus a hand-built canvas hero |
-| Ops | Vercel · GitHub Actions (offline embedding backfill + sweeps) |
+| Repo | pnpm workspaces · Turborepo · Vitest |
+| Ops | Vercel · GitHub Actions (CI, offline embedding backfill, sweeps) · Sentry |
+
+## Repository layout
+
+| Folder | What is in it |
+|---|---|
+| `apps/web` | The Next.js app: UI, API routes, database schema, scripts |
+| `packages/core` | Pure matching and quota logic, with no database or model calls, tested on its own |
+| `packages/config` | Shared TypeScript and ESLint settings |
+
+Every pull request runs typecheck, lint, tests and a production build, checks
+the commit messages, scans for secrets and runs CodeQL.
 
 ## Running it locally
 
+Needs Node 22 and pnpm (`corepack enable` gets the pinned version).
+
 ```bash
-npm install
-cp .env.example .env    # every var is documented inline, including free-tier limits
-npm run dev
+pnpm install
+cp apps/web/.env.example apps/web/.env   # every var is documented inline, including free-tier limits
+pnpm dev
+pnpm typecheck && pnpm lint && pnpm test
 ```
 
-`.env.example` is worth reading on its own — it records the measured free-tier
+`apps/web/.env.example` is worth reading on its own — it records the measured free-tier
 limit of each provider and which Supabase project settings must be switched on
 (neither of which fails loudly when they aren't).
 
 ```bash
-npm run harvest       # pull companies + jobs from YC/accelerators/ATSes
-npm run embed-jobs    # backfill job embeddings (idempotent, resumable)
-npm run probe:providers -- groq   # verify a model against the REAL schemas
+pnpm --filter web harvest       # pull companies + jobs from YC/accelerators/ATSes
+pnpm --filter web embed-jobs    # backfill job embeddings (idempotent, resumable)
+pnpm --filter web probe:providers groq   # verify a model against the REAL schemas
 ```
 
 `probe:providers` exists because a toy schema proves nothing: a model that passes

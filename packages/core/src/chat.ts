@@ -2,7 +2,7 @@
 // because the search has just spent the minute's tokens. Built from the results
 // alone, so it costs nothing and cannot fail.
 
-import type { RankedMatch } from "@/lib/agent/match";
+import type { RankedMatch } from "./types";
 
 /** `jobs` are best first, as runMatch returns them. */
 export function topMatchesLine(jobs: Pick<RankedMatch, "title" | "company">[]): string {

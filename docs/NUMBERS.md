@@ -2,6 +2,8 @@
 
 Every number claimed about this project, with the command that reproduces it.
 
+Rows dated before 2026-12-11 were measured when the app was at the repository root. Since the move to `apps/web`, an `npm run <script>` below is `pnpm --filter web <script>`, and `scripts/` means `apps/web/scripts/`.
+
 ## Latency of the read endpoints
 
 `npm run measure:latency`: 50 sequential requests per path from a client in India, one anonymous account, time to the last byte. The database is in Mumbai.
