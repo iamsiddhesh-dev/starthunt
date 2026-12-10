@@ -66,6 +66,12 @@ describe("tryInOrder", () => {
     await expect(tryInOrder(entries, call)).rejects.toThrow("429");
   });
 
+  it("does not treat an unpaid provider as busy", async () => {
+    const { calls, call } = scripted({ big: [apiError(402)], small: [apiError(400)] });
+    await expect(tryInOrder(entries, call)).rejects.toThrow("400");
+    expect(calls).toEqual(["big", "small"]);
+  });
+
   it("skips every entry that shares a rejected key", async () => {
     const { calls, call } = scripted({ big: [apiError(401)], backup: ["ok"] });
     expect(await tryInOrder(entries, call)).toBe("ok");

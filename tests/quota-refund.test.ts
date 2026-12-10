@@ -91,7 +91,7 @@ describe("chat turn quota", () => {
     // The reply after the search is what usually fails, and it must not turn a
     // successful search into an error on screen.
     expect(text).not.toContain('"type":"error"');
-    expect(text).toContain("1 roles up there");
+    expect(text).toContain("Engineer at Acme");
   });
 
   it("charges nothing for a thread that is not theirs", async () => {
