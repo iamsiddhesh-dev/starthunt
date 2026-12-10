@@ -122,24 +122,29 @@ and each step has a pool of keys:
 | Task | Chain |
 |---|---|
 | `resumeExtraction` | Cerebras → Groq → Gemini |
-| `rerank` | Cerebras → Groq → Gemini |
+| `rerank` | Cerebras → Groq `gpt-oss-120b` → `gpt-oss-20b` → Gemini |
 | `hardening` | Groq → Cerebras → Gemini |
 | `draftGeneration` | Groq → Cerebras → Gemini |
-| chat (tool-calling) | Groq `gpt-oss-120b` → `gpt-oss-20b` → `qwen3.6-27b` → Gemini |
+| chat (tool-calling) | Groq `gpt-oss-120b` → `gpt-oss-20b` → Gemini |
 | embeddings | Cohere `embed-v4.0` @ 1024-dim |
 
 Keys are the **inner** loop and models the outer one, which is the whole trick: a
 rate limit is per key, so when key #1 is throttled, key #2 on another account
 answers immediately — far better than degrading to a weaker model.
 
+**A busy model is left, not waited on.** Each call tries the next entry at once,
+and only when every one is busy does it wait for the shortest delay a provider
+asked for. In chat this happens call by call, so switching model halfway through a
+turn does not run the job search a second time.
+
 **Groq's free-tier token limit is per *model*, not per key and not per family.**
 Measured off the `x-ratelimit` headers: spending 2,977 tokens on `gpt-oss-120b`
-moved its remaining-tokens down by exactly that, while `gpt-oss-20b` and
-`qwen3.6-27b` both moved by 0. Each carries its own 8,000 TPM.
+moved its remaining-tokens down by exactly that, while the other models moved by
+0. Each carries its own 8,000 TPM.
 
 That reframes the app's binding constraint. "8,000 tokens/minute, about one chat
-turn per minute for the entire application" is the ceiling of *one model*. Three
-of them on the same key and the same account is **24,000 TPM — 3× the chat
+turn per minute for the entire application" is the ceiling of *one model*. Two
+of them on the same key and the same account is **16,000 TPM — twice the
 capacity, with no new provider, no new account, and nobody's credit card.**
 
 Three more things fall out of the same pressure:
@@ -265,6 +270,8 @@ Re-run it before adding any model to a chain.
   quality comes from. There is no offline eval set scoring the re-rank against
   labelled ground truth yet, so "it ranks well" is a judgment, not a measurement —
   the honest gap in this repo.
-- **Free-tier capacity is the ceiling on everything.** Roughly 1,500 chat turns
-  and ~800 searches a day site-wide before the chains start falling back. The
-  quotas exist so one enthusiastic visitor can't drain that for everyone else.
+- **Free-tier capacity is the ceiling on everything.** Roughly 1,000 chat turns
+  a day site-wide, and a tighter limit per minute: one search spends about a
+  minute's token allowance on both models, so two people searching at once will
+  wait or get a partial result. The quotas exist so one enthusiastic visitor
+  can't drain that for everyone else.

@@ -63,7 +63,8 @@ export async function summarizeTurns(
   for (const { model, keyId } of chain) {
     if (deadKeys.has(keyId)) continue;
     try {
-      const { text } = await generateText({ model, prompt });
+      // No SDK retries: a busy model is skipped for the next one, not waited on.
+      const { text } = await generateText({ model, prompt, maxRetries: 0 });
       const summary = text.trim();
       // An empty completion would otherwise be stored as the new summary and
       // silently wipe everything the thread had established. Treat it as a

@@ -85,17 +85,17 @@ const CANDIDATES: Candidate[] = [
   // already the workhorse and speaks the OpenAI-compatible API too, so it is
   // the one provider where the right answers are known in advance:
   //   openai/gpt-oss-120b        — in production for all four tasks. Must PASS.
-  //   qwen/qwen3.6-27b           — documented in lib/llm/index.ts as unable to
-  //                                hold json_schema. Must FAIL structured
-  //                                output while still passing tool calling.
-  // If those two ever come out the same way, this harness has stopped
-  // measuring what it claims to and nothing it says about a new provider can
-  // be trusted.
+  //                                If it does not, the harness is wrong and
+  //                                nothing it says about a new provider can be
+  //                                trusted.
+  //   openai/gpt-oss-20b         — the chat and rerank backup. Passes rerank
+  //                                and tools; has failed 1 of 3 on the resume
+  //                                schema, which is why it is not used there.
   {
     provider: "groq",
     envVar: "GROQ_API_KEY",
     baseURL: "https://api.groq.com/openai/v1",
-    models: ["openai/gpt-oss-120b", "qwen/qwen3.6-27b"],
+    models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
     console: "console.groq.com — already configured; calibration only",
     // The adapter lib/llm actually uses for groq, so the calibration reproduces
     // production rather than a compat-layer artifact.

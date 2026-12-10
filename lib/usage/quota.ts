@@ -1,10 +1,10 @@
 // Per-user daily quotas on the shared provider pool (SCALE-PLAN Phase D.2).
 //
 // The problem this solves is not abuse, it is arithmetic. The shared Groq
-// account carries 24,000 tokens/minute and 1,000 requests/day per model across
-// three chat-capable models, and a tool-calling turn costs the full payload on
-// every step — a live turn logged `in=4598 steps=2`. So the whole site has
-// roughly 1,500 turns a day to hand out, and without a per-user ceiling the
+// account carries 8,000 tokens/minute and 1,000 requests/day for each of two
+// chat-capable models, and a tool-calling turn costs the full payload on every
+// step — a live turn logged `in=4598 steps=2`. So the whole site has roughly
+// 1,000 turns a day to hand out, and without a per-user ceiling the
 // first person to open twenty tabs takes all of them.
 //
 // A charge is taken up front and handed back by refund() when the provider
@@ -60,10 +60,10 @@ const PRIMARY_PROVIDER: Record<UsageAction, ProviderName> = {
 // signed-in or not. What ships instead is generous enough that no one doing an
 // ordinary job search hits it, with a real number behind it as a backstop:
 //
-//   chat_turn: total shared capacity is ~1,500 turns/day across the whole
-//   site (3 groq models x 1,000 requests/day each, ~2 requests per
+//   chat_turn: total shared capacity is ~1,000 turns/day across the whole
+//   site (2 groq models x 1,000 requests/day each, ~2 requests per
 //   tool-calling turn — see chatModelChain() in lib/llm/index.ts). 150/day
-//   supports 10 fully-maxed-out signed-in users before the shared pool is
+//   supports 6 fully-maxed-out signed-in users before the shared pool is
 //   even in question, against real usage today of a handful of accounts.
 //
 //   search: rerank leads with Cerebras — 2,400 requests/day, 3 requests per
