@@ -8,6 +8,7 @@
 // wrong, and never leaks a provider name, a model id, a quota number or a link.
 
 import { looksLikeQuotaOrServerError } from "@/lib/llm";
+import { reportError } from "@/lib/report";
 
 export type ChatFailure = "quota" | "timeout" | "unknown";
 
@@ -40,5 +41,6 @@ const COPY: Record<ChatFailure, string> = {
 export function agentErrorMessage(err: unknown, context: string): string {
   const failure = classifyChatFailure(err);
   console.error(`[chat] ${context} (${failure}):`, err);
+  reportError(err, context);
   return COPY[failure];
 }

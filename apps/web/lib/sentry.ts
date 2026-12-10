@@ -5,6 +5,16 @@
 // user data is off: an error report is the error, its stack and the route.
 
 import type { BrowserOptions } from "@sentry/nextjs";
+import { redactApiKeys } from "@/lib/keys/redact";
+
+// Where an error message starts quoting data: Drizzle appends the query's
+// values, and the AI SDK appends what the model received or wrote.
+const QUOTED_DATA = /\s*(params|Value|Text|Response):[\s\S]*$/;
+
+/** An error message that is safe to send out. */
+export function scrubMessage(message: string): string {
+  return redactApiKeys(message.replace(QUOTED_DATA, "")).slice(0, 300);
+}
 
 export const sentryOptions = {
   // No DSN (CI, a fresh clone) means nothing is sent.
@@ -20,5 +30,15 @@ export const sentryOptions = {
     genAI: { inputs: false, outputs: false },
     databaseQueryData: false,
     stackFrameVariables: false,
+  },
+  // Console lines are kept as breadcrumbs by default, and ours print whole
+  // errors, query values included.
+  beforeBreadcrumb: (breadcrumb) => (breadcrumb.category === "console" ? null : breadcrumb),
+  beforeSend: (event) => {
+    if (event.message) event.message = scrubMessage(event.message);
+    for (const exception of event.exception?.values ?? []) {
+      if (exception.value) exception.value = scrubMessage(exception.value);
+    }
+    return event;
   },
 } satisfies BrowserOptions;

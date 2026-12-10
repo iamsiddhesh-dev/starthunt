@@ -22,6 +22,7 @@ import { db } from "@/lib/db";
 import { usageCounters } from "@/db/schema";
 import type { CallerKeys } from "@/lib/llm";
 import type { LlmCallUsage } from "@/lib/llm/usage";
+import { reportError } from "@/lib/report";
 
 export const TOKEN_ACTION = "llm_tokens";
 
@@ -105,6 +106,7 @@ export async function chargeTokens(userId: string, tokens: number): Promise<void
     `);
   } catch (err) {
     console.error(`[tokens] could not charge ${tokens} tokens to ${userId}:`, err);
+    reportError(err, "token charge");
   }
 }
 

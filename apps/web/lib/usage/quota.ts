@@ -27,6 +27,7 @@ import { nonNegativeIntOr } from "@starthunt/core";
 import { db } from "@/lib/db";
 import { usageCounters } from "@/db/schema";
 import type { ProviderName, CallerKeys } from "@/lib/llm";
+import { reportError } from "@/lib/report";
 
 export type UsageAction = "chat_turn" | "search";
 export const USAGE_ACTIONS: UsageAction[] = ["chat_turn", "search"];
@@ -205,6 +206,7 @@ export async function refund(userId: string, action: UsageAction, verdict: Quota
       );
   } catch (err) {
     console.error(`[quota] could not refund a ${action} for ${userId}:`, err);
+    reportError(err, "quota refund");
   }
 }
 

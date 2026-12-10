@@ -37,6 +37,7 @@ import { pickMeme, MEME_MOODS } from "@/lib/memes";
 import { topMatchesLine } from "@/lib/chat/top-matches";
 import { fetchGithubProfile, parseGithubUsername } from "@/lib/profile/github";
 import { saveProfile as saveProfileRow } from "@/lib/profile/save";
+import { reportError } from "@/lib/report";
 
 export interface AgentEvent {
   type: "status" | "jobs" | "text" | "error" | "meme";
@@ -424,6 +425,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
           });
         } catch (err) {
           console.error("[chat] search failed:", err);
+          reportError(err, "search");
           await refund(ctx.userId, "search", searchQuota);
           return {
             ok: false as const,
@@ -672,6 +674,7 @@ async function closingText(params: {
       // One extra completion is a nicety, not a requirement — a failure here
       // must not lose a turn whose tools already did the real work.
       console.error("[chat] forced closing completion failed:", err);
+      reportError(err, "closing reply");
     }
   }
 
