@@ -356,7 +356,9 @@ export async function tryInOrder<E extends { keyId: string }, T>(
           console.error(`[llm] backup model failed, skipping:`, (err as Error).message);
           continue;
         }
-        if (!gone) busy = true;
+        // A 402 is a provider we no longer pay for, not a busy one: it says
+        // nothing about whether a later error is a bug.
+        if (!gone && (err as { statusCode?: number })?.statusCode !== 402) busy = true;
         lastErr = err;
         soonest = Math.min(soonest, retryAfterMs(err) ?? Infinity);
       }
