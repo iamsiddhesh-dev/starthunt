@@ -23,12 +23,21 @@ if (!url) throw new Error("Set DATABASE_URL_SESSION: VACUUM FULL needs the sessi
 const sql = postgres(url, { prepare: false, max: 1 });
 const mb = (b: unknown) => Number(b) / 1024 / 1024;
 
+// The new copy holds only the live columns of live rows. They are summed one by
+// one: a whole-row value (`pg_column_size(j.*)`) is built from the stored row,
+// which still carries the bytes of dropped columns, so it would count `raw`.
+// Plus 32 bytes a row for the row header and line pointer, plus the indexes.
 async function sizes() {
-  const [r] = await sql`
+  const cols = await sql`
+    select attname from pg_attribute
+     where attrelid = 'jobs'::regclass and attnum > 0 and not attisdropped`;
+  // Column names come from the catalog, not from input, so quoting them is enough.
+  const perRow = cols.map((c) => `coalesce(pg_column_size("${c.attname}"), 0)`).join(" + ");
+  const [r] = await sql.unsafe(`
     select pg_database_size(current_database()) as db,
            pg_total_relation_size('jobs') as jobs,
-           (select coalesce(sum(pg_column_size(j.*)), 0) from jobs j) as live_rows,
-           pg_indexes_size('jobs') as idx`;
+           (select coalesce(sum(${perRow} + 32), 0) from jobs) as live_rows,
+           pg_indexes_size('jobs') as idx`);
   return { db: mb(r.db), jobs: mb(r.jobs), estimate: mb(r.live_rows) + mb(r.idx) };
 }
 
