@@ -23,14 +23,14 @@
 //        feasibility and hiring-signal strength -> every job that scores above
 //        a threshold is returned (not a fixed top-N) with leadProof/gaps/
 //        rationale.
-//   4. Link liveness      — HEAD-check the final apply URLs and drop any that
-//        have gone dead since the last harvest (catches same-day closures).
+//   4. Link liveness      — HEAD-check the apply URLs the harvester has not
+//        confirmed in the last day, and drop the dead ones.
 //
 // All LLM/embedding traffic goes through lib/llm (the one choke point).
 
 import { db } from "@/lib/db";
 import { jobs, companies } from "@/db/schema";
-import { and, eq, or, ilike, sql, notInArray, isNotNull, type SQL } from "drizzle-orm";
+import { and, eq, or, ilike, sql, notInArray, isNotNull, isNull, lte, type SQL } from "drizzle-orm";
 import { extractStructured, type CallerKeys } from "@/lib/llm";
 import { CACHE_TTL_MS } from "@/lib/llm/cache";
 import {
@@ -308,12 +308,17 @@ const IMPLAUSIBLE_POSTED_BEFORE = "1990-01-01";
 // numbers are here for whoever writes that plan: 90 days costs -0.6% mean
 // cosine, 30 days costs -5.5%.
 
+// The two JD gates the harvester precomputes (@starthunt/core gates). A row it
+// has not reached has NULLs here, passes, and is gated in JS like before.
+export type JdGateValues = { maxYears: number; isCurrentStudent: boolean };
+
 // The rule filter's WHERE clause, shared so the shortlist query and anything
 // that needs to count against the same population cannot drift apart.
 function matchConditions(
   opts: MatchOptions,
   dropSeniorTitles: boolean,
   profileLocation: string | null,
+  gates?: JdGateValues,
 ): SQL[] {
   // Skip the title filter entirely for an "any" role search (show all job types).
   const roleCond = isAnyRole(opts.roleFocus)
@@ -334,6 +339,12 @@ function matchConditions(
     roleCond,
     locationCondition(opts.locationPref, profileLocation),
     teamSizeCondition(opts.teamSizeBucket),
+    // The same opening from a second source, and links the harvester found closed.
+    isNull(jobs.duplicateOf),
+    sql`${jobs.linkStatus} is distinct from 'dead'`,
+    gates && or(isNull(jobs.requiredYears), lte(jobs.requiredYears, gates.maxYears)),
+    // `is not true` keeps NULL, which `<> true` would drop.
+    gates && !gates.isCurrentStudent ? sql`${jobs.requiresEnrollment} is not true` : undefined,
   ];
   if (dropSeniorTitles) {
     // Bound, like the two above. A constant today; the point is that no
@@ -400,7 +411,8 @@ export async function shortlistByVector(
   profileLocation: string | null,
   profileEmbedding: number[],
   limit: number,
-): Promise<Ranked[]> {
+  gates?: JdGateValues,
+): Promise<(Ranked & { linkFresh: boolean })[]> {
   // pgvector's text input form. Sent as a bound parameter, so ~20 KB goes UP
   // per search — the direction that is not metered.
   const vec = sql`${`[${profileEmbedding.join(",")}]`}::vector`;
@@ -422,16 +434,19 @@ export async function shortlistByVector(
       companyName: companies.name,
       teamSize: companies.teamSize,
       ycBatch: companies.ycBatch,
+      // Seen on its board, or checked, within a day: no need to ask again.
+      linkFresh: sql<boolean>`coalesce(${jobs.linkStatus} = 'ok' and ${jobs.linkCheckedAt} > now() - interval '24 hours', false)`,
       distance,
     })
     .from(jobs)
     .innerJoin(companies, eq(jobs.companyId, companies.id))
-    .where(and(...matchConditions(opts, dropSeniorTitles, profileLocation)))
+    .where(and(...matchConditions(opts, dropSeniorTitles, profileLocation, gates)))
     .orderBy(distance)
     .limit(limit);
 
-  return rows.map(({ distance: d, ...cand }) => ({
+  return rows.map(({ distance: d, linkFresh, ...cand }) => ({
     cand: cand as Candidate,
+    linkFresh,
     // `<=>` is cosine DISTANCE (1 - similarity). Everything downstream — the
     // log line, the rerank prompt, `RankedMatch.vectorScore` — speaks
     // similarity, which is also what the JS `cosine()` returned.
@@ -465,10 +480,15 @@ async function linkIsDead(url: string): Promise<boolean> {
   }
 }
 
-async function verifyApplyLinks(matches: RankedMatch[], log: (m: string) => void): Promise<RankedMatch[]> {
+async function verifyApplyLinks(
+  matches: RankedMatch[],
+  fresh: Set<string>,
+  log: (m: string) => void,
+): Promise<RankedMatch[]> {
   const flags = await mapLimit(matches, 8, async (m) =>
-    m.applyUrl ? await linkIsDead(m.applyUrl) : false,
+    m.applyUrl && !fresh.has(m.jobId) ? await linkIsDead(m.applyUrl) : false,
   );
+  log(`  ${matches.filter((m) => m.applyUrl && !fresh.has(m.jobId)).length} of ${matches.length} link(s) needed a live check`);
   const kept = matches.filter((_, i) => !flags[i]);
   const dropped = matches.length - kept.length;
   if (dropped > 0) log(`  dropped ${dropped} result(s) with dead apply links`);
@@ -505,6 +525,8 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
   };
   const gate = (rows: Ranked[]) => applyJdGates(rows, maxYears, profile.isCurrentStudent, seeker);
 
+  const jdGates = { maxYears, isCurrentStudent: profile.isCurrentStudent };
+
   log("Stages 1+2 — rule filter and vector rank (SQL)");
   let shortlist = await shortlistByVector(
     opts,
@@ -512,6 +534,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
     profile.location,
     profile.embedding,
     window,
+    jdGates,
   );
   let { kept, yearsDropped, enrollmentDropped, ineligible } = gate(shortlist);
 
@@ -529,6 +552,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
       profile.location,
       profile.embedding,
       widened,
+      jdGates,
     );
     ({ kept, yearsDropped, enrollmentDropped, ineligible } = gate(shortlist));
   }
@@ -587,7 +611,8 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
 
   if (opts.verifyLinks ?? true) {
     log("Stage 4 — apply-link liveness check");
-    out = await verifyApplyLinks(out, log);
+    const fresh = new Set(shortlist.filter((r) => r.linkFresh).map((r) => r.cand.jobId));
+    out = await verifyApplyLinks(out, fresh, log);
   }
   return out;
 }
