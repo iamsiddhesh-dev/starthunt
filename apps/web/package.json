@@ -42,6 +42,7 @@
     "db:reclaim": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/db-reclaim.ts",
     "eval:freeze": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/eval-freeze.ts",
     "eval:review": "node node_modules/tsx/dist/cli.mjs scripts/eval-review.ts",
+    "eval:ranking": "node --env-file-if-exists=.env node_modules/tsx/dist/cli.mjs scripts/eval-ranking.ts",
     "check:embedding-model": "node --env-file=.env node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.json scripts/check-embedding-model.ts"
   },
   "dependencies": {
