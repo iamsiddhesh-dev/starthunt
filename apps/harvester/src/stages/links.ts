@@ -1,5 +1,6 @@
-// Checks apply links that no board vouched for this week: rows of boards that
-// did not answer. The feed's links are left alone: himalayas.app answers 403 to
+// Checks apply links that no board vouched for in this run: rows of boards that
+// did not answer, so a job that closed is hidden before its week is up. Runs
+// after expiry, so it never asks about a row that is about to go. The feed's links are left alone: himalayas.app answers 403 to
 // every automated request, so asking tells us nothing.
 
 import { and, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
@@ -9,7 +10,9 @@ import { mapLimit } from "@starthunt/core";
 import { withDbRetry } from "../retry";
 import { checkLink, type LinkStatus } from "../soft404";
 
-const DAY = 86_400_000;
+// A board that answered stamped its rows minutes ago. Anything older than this
+// was not vouched for.
+const STALE_AFTER = 12 * 3_600_000;
 
 /** At most `perHost` calls to one host at a time. */
 export function hostLimiter(perHost: number) {
@@ -45,7 +48,7 @@ export async function sweepLinks(
           ne(jobs.source, "himalayas"),
           isNull(jobs.duplicateOf),
           isNotNull(jobs.applyUrl),
-          or(isNull(jobs.linkCheckedAt), lt(jobs.linkCheckedAt, new Date(now.getTime() - 7 * DAY))),
+          or(isNull(jobs.linkCheckedAt), lt(jobs.linkCheckedAt, new Date(now.getTime() - STALE_AFTER))),
         ),
       )
       .orderBy(sql`${jobs.linkCheckedAt} asc nulls first`)

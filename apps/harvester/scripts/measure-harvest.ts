@@ -39,7 +39,11 @@ async function main() {
   console.log(`gates precomputed      ${pct(j.computed, j.active)}`);
   console.log(`embedded               ${pct(j.embedded, j.active - j.duplicates)}`);
   console.log(`duplicates             ${j.duplicates} (${pct(j.duplicates, j.active)})`);
-  console.log(`dead links             ${j.dead} of ${j.checked} with a result (${pct(j.dead, j.checked)})`);
+  console.log(`dead links, active     ${j.dead} of ${j.checked} with a result (${pct(j.dead, j.checked)})`);
+  const sum = (k: "linksChecked" | "linksDead") => runs.reduce((n, r) => n + r[k], 0);
+  console.log(
+    `dead links, swept      ${sum("linksDead")} of ${sum("linksChecked")} unvouched links checked (${pct(sum("linksDead"), sum("linksChecked"))})`,
+  );
   console.log(`run time, minutes      ${time ? `median ${time.median.toFixed(1)}, max ${time.max.toFixed(1)}` : "n/a"}`);
   console.log(`days in a row          ${consecutiveDays(days)}`);
   process.exit(0);

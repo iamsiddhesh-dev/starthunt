@@ -2,9 +2,9 @@
 //   1. companies   refresh the company list (YC, accelerators)
 //   2. boards      pull each company's job board
 //   3. himalayas   pull the remote-jobs feed
-//   4. dedupe      hide the feed's copy of a job already on a board
-//   5. links       check apply links no board vouched for this week
-//   6. expire      retire rows nobody has listed for a while
+//   4. expire      retire rows nobody has listed for a while
+//   5. links       check apply links no board vouched for in this run
+//   6. dedupe      hide the feed's copy of a job already on a board
 //
 //   pnpm --filter harvester harvest
 //   pnpm --filter harvester harvest -- --limit 50     only 50 companies
@@ -36,7 +36,7 @@ import { harvestHimalayas } from "./stages/himalayas";
 import { sweepLinks } from "./stages/links";
 import { runStatus, tooManyFailed } from "./status";
 
-const STAGES = ["companies", "boards", "himalayas", "dedupe", "links", "expire"] as const;
+const STAGES = ["companies", "boards", "himalayas", "expire", "links", "dedupe"] as const;
 type Stage = (typeof STAGES)[number];
 
 function arg(name: string): string | undefined {
@@ -118,9 +118,14 @@ async function main() {
     totals.jobsNew = (totals.jobsNew ?? 0) + s.inserted;
   });
 
-  await stage("dedupe", async () => {
-    totals.duplicates = await markDuplicates(db);
-    console.log(`  ${totals.duplicates} duplicates hidden`);
+  await stage("expire", async () => {
+    // After an outage everything looks unseen, which is not the jobs' doing.
+    if (partialRun || tooManyFailed(failed, attempted)) {
+      console.log("  not run");
+      return;
+    }
+    totals.jobsExpired = await expireStale(db);
+    console.log(`  ${totals.jobsExpired} expired`);
   });
 
   await stage("links", async () => {
@@ -130,14 +135,9 @@ async function main() {
     console.log(`  ${s.checked} checked, ${s.dead} dead`);
   });
 
-  await stage("expire", async () => {
-    // After an outage everything looks unseen, which is not the jobs' doing.
-    if (partialRun || tooManyFailed(failed, attempted)) {
-      console.log("  not run");
-      return;
-    }
-    totals.jobsExpired = await expireStale(db);
-    console.log(`  ${totals.jobsExpired} expired`);
+  await stage("dedupe", async () => {
+    totals.duplicates = await markDuplicates(db);
+    console.log(`  ${totals.duplicates} duplicates hidden`);
   });
 
   const status = runStatus({

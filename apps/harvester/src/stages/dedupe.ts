@@ -10,6 +10,7 @@ import { withDbRetry } from "../retry";
 const original = sql`(
   select o.id from jobs o
    where o.dedupe_key = jobs.dedupe_key and o.is_active and o.source <> 'himalayas'
+     and o.link_status is distinct from 'dead'
    order by o.first_seen_at, o.id
    limit 1
 )`;

@@ -187,8 +187,11 @@ describe("feed, dedupe, links and expiry", () => {
     expect(other.duplicateOf).toBeNull();
     expect(dup.linkStatus).toBeNull();
 
-    // Once the board closes the job, the feed's copy is the only one left.
-    await db.update(jobs).set({ isActive: false }).where(eq(jobs.id, board.id));
+    // Once the board's link is dead, or the job closed, the feed's copy is the
+    // only one left.
+    await db.update(jobs).set({ linkStatus: "dead" }).where(eq(jobs.id, board.id));
+    expect(await markDuplicates(db)).toBe(0);
+    await db.update(jobs).set({ linkStatus: "ok", isActive: false }).where(eq(jobs.id, board.id));
     expect(await markDuplicates(db)).toBe(0);
   });
 
@@ -197,7 +200,7 @@ describe("feed, dedupe, links and expiry", () => {
   });
 
   it("checks only board links nobody vouched for lately", async () => {
-    await harvestBoards(db, await targetsFor("Acme"), deps({ acme: [job("a1")] }), { now: daysAgo(8) });
+    await harvestBoards(db, await targetsFor("Acme"), deps({ acme: [job("a1")] }), { now: daysAgo(1) });
     await harvestBoards(db, await targetsFor("Beta"), deps({ beta: [job("b1")] }), { now: NOW });
     await harvestHimalayas(db, [entry("Other", "h1")], NOW);
     const check = vi.fn(async () => "dead" as const);
