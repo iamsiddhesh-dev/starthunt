@@ -2,6 +2,7 @@
 export * from "./async";
 export * from "./chat";
 export * from "./eval";
+export * from "./eligibility";
 export * from "./gates";
 export * from "./limits";
 export * from "./options";
