@@ -15,6 +15,7 @@ import {
   primaryKey,
   foreignKey,
   uniqueIndex,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 // Every table here calls .enableRLS(). The anon key is public (it ships in the
@@ -131,16 +132,48 @@ export const jobs = pgTable(
     embeddedAt: timestamp("embedded_at", { withTimezone: true }),
 
     // Filters worked out once when a job is harvested, instead of on every
-    // search (@starthunt/core gates). NULL means not computed yet.
+    // search (@starthunt/core gates). NULL means not computed yet; 0 in
+    // requiredYears means the description states no requirement.
     requiredYears: integer("required_years"),
     requiresEnrollment: boolean("requires_enrollment"),
 
     // Result of the last apply-link check: 'ok' | 'dead' | 'unknown'.
     linkStatus: text("link_status"),
     linkCheckedAt: timestamp("link_checked_at", { withTimezone: true }),
+
+    // Company + title, normalized (@starthunt/core dedupeKey), to spot one
+    // opening listed by two sources. `duplicateOf` points at the row that is
+    // shown; a search skips rows that have it set.
+    dedupeKey: text("dedupe_key"),
+    duplicateOf: uuid("duplicate_of").references((): AnyPgColumn => jobs.id, { onDelete: "set null" }),
   },
-  (table) => [unique().on(table.source, table.externalId)],
+  (table) => [
+    unique().on(table.source, table.externalId),
+    index("jobs_dedupe_key_idx").on(table.dedupeKey),
+  ],
 ).enableRLS();
+
+// One row per harvest, written by apps/harvester. A row left at 'running' is a
+// run that was killed before it could finish.
+export const harvestRuns = pgTable("harvest_runs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+  status: text("status").notNull().default("running"), // 'running' | 'ok' | 'partial' | 'failed'
+  gitSha: text("git_sha"),
+  companiesTotal: integer("companies_total").notNull().default(0),
+  companiesOk: integer("companies_ok").notNull().default(0),
+  companiesFailed: integer("companies_failed").notNull().default(0),
+  companiesSkipped: integer("companies_skipped").notNull().default(0),
+  jobsSeen: integer("jobs_seen").notNull().default(0),
+  jobsNew: integer("jobs_new").notNull().default(0),
+  jobsClosed: integer("jobs_closed").notNull().default(0),
+  jobsExpired: integer("jobs_expired").notNull().default(0),
+  duplicates: integer("duplicates").notNull().default(0),
+  linksChecked: integer("links_checked").notNull().default(0),
+  linksDead: integer("links_dead").notNull().default(0),
+  error: text("error"),
+}).enableRLS();
 
 export const runs = pgTable("runs", {
   id: uuid("id").primaryKey().defaultRandom(),
