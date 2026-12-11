@@ -92,7 +92,7 @@ The new prompt moved scores less than running the old prompt twice does, on all 
 
 ## Database and migrations
 
-`pnpm --filter web measure:db` prints every number below (read-only). Before: 2026-12-10 20:15 UTC at `33a569b`. After: 2026-12-10 21:05 UTC, once migrations 0001 and 0002 and `db:reclaim` had run.
+`pnpm --filter @starthunt/db measure:db` prints every number below (read-only). Before: 2026-12-10 20:15 UTC at `33a569b`. After: 2026-12-10 21:05 UTC, once migrations 0001 and 0002 and `db:reclaim` had run.
 
 | Metric | Before | After | How to check |
 |---|---|---|---|
@@ -104,7 +104,7 @@ The new prompt moved scores less than running the old prompt twice does, on all 
 | Company websites colliding once normalized | 9 groups (9 extra rows) | 0 | `measure:db` |
 | Company websites not in normalized form | 4,233 of 6,442 | 0 of 6,433 | `measure:db` |
 | Public tables with RLS off | 0 of 13 | 0 of 13 | `measure:db`; `tests/migrations.test.ts` |
-| Live schema vs migrations rebuilt in PGlite | n/a | no differences (13 tables, 122 columns, 28 constraints, 22 indexes) | `pnpm --filter web db:fingerprint` |
+| Live schema vs migrations rebuilt in PGlite | n/a | no differences (13 tables, 122 columns, 28 constraints, 22 indexes) | `pnpm --filter @starthunt/db db:fingerprint` |
 | Tests | 69 | 93 (34 in `packages/core`, 59 in `apps/web`) | `pnpm test` |
 
 - The database fell by more than the 89.5 MB that `raw` held. About 67 MB of `jobs` was dead space from old row versions (live rows summed to 215.7 MB in a 282.5 MB table), and `VACUUM FULL` dropped that too.
@@ -162,3 +162,51 @@ Score cut-offs applied to the `gated` and `gated2` answers, per candidate:
 | 50 (current) | 0.388 | 0.662 | 0.70 | 9.3 | 6.4 | 1.1 |
 | 40 | 0.425 | 0.719 | 0.81 | 10.8 | 6.8 | 1.9 |
 | none | 0.450 | 0.745 | 0.87 | 12.8 | 7.0 | 3.3 |
+
+## Harvester
+
+All 2026-12-11, run from a laptop against production. `pnpm --filter harvester measure:harvest` prints the run and corpus numbers from the `harvest_runs` and `jobs` tables (read-only). The first full run was a catch-up: the list had last been refreshed in August.
+
+| Metric | First run | Second run | How to check |
+|---|---|---|---|
+| Companies harvested | 3,614 of 3,638 (6 failed, 18 skipped) | 862 of 862 (2,772 skipped: no board, checked lately) | `measure:harvest` |
+| Run time | 37.9 min | 5.7 min | `measure:harvest` |
+| New jobs / closed / expired | 11,593 / 9,268 / 1,958 | 261 / 4 / 0 | `measure:harvest` |
+
+| Metric | Before | After both runs | How to check |
+|---|---|---|---|
+| Active jobs | 15,752 | 16,401 | `measure:harvest` |
+| Companies with a known board | 746 | 862 | `measure:harvest` |
+| Active jobs with the years and student gates precomputed | 0% | 100% | `measure:harvest` |
+| Workable jobs marked remote | 0 of 1,131 | 303 of 450 | `measure:harvest` |
+| Greenhouse descriptions holding escaped markup | 6,898 of 6,898 | 0 of 6,764 | `measure:harvest` |
+| Duplicates hidden | not tracked | 15 (0.1% of active) | `measure:harvest` |
+| Unconfirmed apply links found dead | not checked | 665 of 1,474 (45.1%) | `measure:harvest` |
+| Database size, before the new jobs were embedded | 174.2 MB | 240.0 MB | `pnpm --filter @starthunt/db measure:db` |
+
+- **Cleanup of closed jobs** (`pnpm --filter harvester harvest -- --stage prune`, 24 s): 12,391 jobs emptied. Closed jobs still holding text or a vector went from 12,448 rows (90.6 MB) to 57 rows (0.4 MB), all within the 14 days or pointed to by a match or application. Active jobs stayed at 16,401. The database size did not drop (279.8 MB before, 282.6 MB after, with the embedder running): the space is reused, not returned.
+- Embedding after the catch-up run: 11,628 jobs in one `embed-jobs` run. Coverage of active, non-duplicate jobs went from 28.0% to 98.5% (`measure:harvest`). 251 jobs added after that run drew up its list wait for the next one.
+- Tests: 183 (73 in `packages/core`, 67 in `apps/web`, 41 in `apps/harvester`, 2 in `apps/cron`), by `pnpm test`.
+- "Before" for the two bug rows was read from the database just before the first run.
+- Not measured yet: new jobs per normal day, and days in a row. Both need a week of daily runs.
+
+**Is the link checker right?** `pnpm --filter harvester check:links` samples stored jobs per board type and compares the checker's verdict with whether the board lists the job (random sample, so counts vary a little):
+
+| | read ok | read dead | unknown |
+|---|---|---|---|
+| Still listed by the board | 74 | 1 | 0 |
+| No longer listed | 8 | 66 | 1 |
+
+The one listed job read as dead really was a dead link: the company had switched its hosted job page off.
+
+**What the columns save a search** (`pnpm --filter web measure:search`, 4 golden profiles, a few hours after a harvest):
+
+| Profile | Jobs in the 150 shortlist that pass every gate: before → now | Live link checks for the top 24: before → now |
+|---|---|---|
+| backend-junior | 48 → 67 | 24 → 0 |
+| student-frontend | 45 → 45 | 24 → 0 |
+| ml-data | 35 → 42 | 24 → 0 |
+| fullstack-devops | 126 → 139 | 24 → 1 |
+
+- A search checks only the results that pass the score bar, so 24 is the most it could have made.
+- "Now" depends on the harvest being under a day old. The second, wider query ran for no profile, before or now.

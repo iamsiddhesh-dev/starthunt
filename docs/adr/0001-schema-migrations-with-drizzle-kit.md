@@ -1,7 +1,7 @@
 # 0001: Schema changes go through drizzle-kit migrations, from a production baseline
 
 - **Status:** accepted, 2026-12-11
-- **Where:** `apps/web/db/`, `apps/web/drizzle.config.ts`, `apps/web/scripts/db-*.ts`
+- **Where:** `packages/db/` (schema, migrations, config and the `db:*` scripts)
 
 ## Context
 

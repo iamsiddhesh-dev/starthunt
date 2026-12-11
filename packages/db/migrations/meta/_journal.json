@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796935516063,
+      "tag": "0000_baseline",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796935709419,
+      "tag": "0001_jobs_columns_and_company_websites",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796935906110,
+      "tag": "0002_drop_jobs_raw",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796998116339,
+      "tag": "0003_harvest_dedupe_and_runs",
+      "breakpoints": true
+    }
+  ]
+}

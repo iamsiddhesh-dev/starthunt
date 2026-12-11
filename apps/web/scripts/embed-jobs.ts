@@ -33,11 +33,14 @@ const BUDGET_MS = process.env.EMBED_BUDGET_MIN ? Number(process.env.EMBED_BUDGET
 const startedAt = Date.now();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// A duplicate is never shown, so it is not worth quota.
+const needsEmbedding = and(eq(jobs.isActive, true), isNull(jobs.embedding), isNull(jobs.duplicateOf));
+
 async function main() {
   const [{ remaining }] = await db
     .select({ remaining: sql<number>`count(*)::int` })
     .from(jobs)
-    .where(and(eq(jobs.isActive, true), isNull(jobs.embedding)));
+    .where(needsEmbedding);
   console.log(`jobs still needing an embedding: ${remaining}`);
 
   const limit = Math.min(remaining, MAX);
@@ -61,7 +64,7 @@ async function main() {
     })
     .from(jobs)
     .innerJoin(companies, eq(jobs.companyId, companies.id))
-    .where(and(eq(jobs.isActive, true), isNull(jobs.embedding)))
+    .where(needsEmbedding)
     .orderBy(
       sql`(case when ${jobs.title} ~* 'engineer|developer|software' then 0 else 1 end)`,
       sql`(case when ${jobs.isRemote} = true or ${jobs.location} ~* 'india|remote|world ?wide|anywhere' then 0 else 1 end)`,
@@ -132,7 +135,7 @@ async function main() {
   const [{ left }] = await db
     .select({ left: sql<number>`count(*)::int` })
     .from(jobs)
-    .where(and(eq(jobs.isActive, true), isNull(jobs.embedding)));
+    .where(needsEmbedding);
   if (rateLimited) {
     console.log(`hit the Cohere rate limit — ${done} embedded this run; ${left} remaining, resumes next run.`);
   } else {

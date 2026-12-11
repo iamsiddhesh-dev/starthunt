@@ -19,7 +19,7 @@
 import { db } from "@/lib/db";
 import { applications, companies, jobs } from "@/db/schema";
 import { eq, isNull, and, ilike } from "drizzle-orm";
-import { UA } from "@/lib/sources/http";
+import { UA } from "@starthunt/core";
 
 const STOPWORDS = new Set([
   "full",

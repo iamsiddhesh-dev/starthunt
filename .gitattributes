@@ -1,2 +1,2 @@
 # Migration files are hashed byte for byte; keep them identical on every OS.
-apps/web/db/migrations/** text eol=lf
+packages/db/migrations/** text eol=lf

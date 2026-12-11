@@ -1,0 +1,14 @@
+// Starts the daily harvest. GitHub's own `schedule:` is switched off after 60
+// days without a commit, which is how the last scheduled harvest stopped.
+// Secrets (wrangler secret put): GITHUB_TOKEN, HEARTBEAT_URL (optional).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "starthunt-cron",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  // 01:00 UTC, 06:30 in India.
+  "triggers": { "crons": ["0 1 * * *"] },
+  "vars": { "REPO": "iamsiddhesh-dev/starthunt", "WORKFLOW": "harvest.yml", "REF": "main" },
+  "observability": { "enabled": true }
+}
