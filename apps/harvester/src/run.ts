@@ -38,7 +38,7 @@ import { expireStale } from "./stages/expire";
 import { harvestHimalayas } from "./stages/himalayas";
 import { sweepLinks } from "./stages/links";
 import { pruneClosed } from "./stages/prune";
-import { runStatus, tooManyFailed } from "./status";
+import { canExpire, runStatus, tooManyFailed } from "./status";
 
 const STAGES = ["companies", "boards", "himalayas", "expire", "links", "dedupe", "prune"] as const;
 type Stage = (typeof STAGES)[number];
@@ -127,7 +127,7 @@ async function main() {
 
   await stage("expire", async () => {
     // After an outage everything looks unseen, which is not the jobs' doing.
-    if (partialRun || tooManyFailed(failed, attempted)) {
+    if (partialRun || !canExpire(failed, attempted)) {
       console.log("  not run");
       return;
     }

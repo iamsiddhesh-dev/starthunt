@@ -9,6 +9,14 @@ export function tooManyFailed(failed: number, attempted: number): boolean {
   return attempted > 0 && failed / attempted > MAX_FAILED_SHARE;
 }
 
+/**
+ * Whether "not listed lately" can be blamed on the job. Not when no board was
+ * read (an earlier stage failed) or when too many companies failed.
+ */
+export function canExpire(failed: number, attempted: number): boolean {
+  return attempted > 0 && !tooManyFailed(failed, attempted);
+}
+
 export function runStatus(r: {
   stageErrors: number;
   sourceErrors: number;
