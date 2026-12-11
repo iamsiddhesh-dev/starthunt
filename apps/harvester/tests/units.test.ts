@@ -3,7 +3,7 @@ import { atsPlan, notFoundTtlDays } from "../src/ats-cache";
 import { isTransient, withDbRetry } from "../src/retry";
 import { classifyLink } from "../src/soft404";
 import { hostLimiter } from "../src/stages/links";
-import { runStatus } from "../src/status";
+import { canExpire, runStatus } from "../src/status";
 
 const wrapped = Object.assign(new Error("Failed query"), {
   cause: Object.assign(new Error("getaddrinfo"), { code: "ENOTFOUND" }),
@@ -96,6 +96,14 @@ describe("runStatus", () => {
     expect(runStatus({ ...base, failed: 26 })).toBe("failed");
     expect(runStatus({ ...base, sourceErrors: 1 })).toBe("partial");
     expect(runStatus({ ...base, stageErrors: 1 })).toBe("failed");
+  });
+});
+
+describe("canExpire", () => {
+  it("is false when no board was read, or too many failed", () => {
+    expect(canExpire(0, 0)).toBe(false);
+    expect(canExpire(26, 100)).toBe(false);
+    expect(canExpire(25, 100)).toBe(true);
   });
 });
 
