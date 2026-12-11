@@ -1,4 +1,5 @@
 import { drizzle } from "drizzle-orm/postgres-js";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import postgres from "postgres";
 import * as schema from "./schema";
 
@@ -14,3 +15,6 @@ export function createDb(url: string, options: { max?: number } = {}) {
 }
 
 export type Db = ReturnType<typeof createDb>;
+
+/** Any Drizzle Postgres client with our schema: the app's, or PGlite in tests. */
+export type AnyDb = PgDatabase<PgQueryResultHKT, typeof schema>;
