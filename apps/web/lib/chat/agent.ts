@@ -344,7 +344,9 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         locationPref: z
           .enum(["local", "remote", "anywhere"])
           .describe(
-            "'local' = their own country (from their profile) plus remote; 'remote' = remote only; 'anywhere' = no location filter",
+            // "anywhere" also offers office jobs abroad, so it must not be what
+            // "India or remote" or no preference turns into.
+            "'local' = their own country (from their profile) plus remote roles. the default: use it for '<their country> or remote' and when they state no preference. 'remote' = remote only. 'anywhere' = ONLY if they say they will relocate or want office jobs in other countries.",
           ),
         teamSizeBucket: z
           .enum(["lt10", "10-50", "50-200", "any"])
