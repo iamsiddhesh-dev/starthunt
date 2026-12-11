@@ -184,6 +184,7 @@ All 2026-12-11, run from a laptop against production. `pnpm --filter harvester m
 | Unconfirmed apply links found dead | not checked | 665 of 1,474 (45.1%) | `measure:harvest` |
 | Database size, before the new jobs were embedded | 174.2 MB | 240.0 MB | `pnpm --filter @starthunt/db measure:db` |
 
+- **Cleanup of closed jobs** (`pnpm --filter harvester harvest -- --stage prune`, 24 s): 12,391 jobs emptied. Closed jobs still holding text or a vector went from 12,448 rows (90.6 MB) to 57 rows (0.4 MB), all within the 14 days or pointed to by a match or application. Active jobs stayed at 16,401. The database size did not drop (279.8 MB before, 282.6 MB after, with the embedder running): the space is reused, not returned.
 - "Before" for the two bug rows was read from the database just before the first run.
 - Not measured yet: new jobs per normal day, and days in a row. Both need a week of daily runs.
 
