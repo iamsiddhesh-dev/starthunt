@@ -1,4 +1,5 @@
-// Better Stack alerts when a ping is late, or at once when `/fail` is called.
+// A heartbeat monitor (Healthchecks.io) alerts when a ping is late, or at once
+// when `<url>/fail` is called. Better Stack Uptime uses the same two addresses.
 
 export async function pingHeartbeat(url: string | undefined, ok: boolean): Promise<void> {
   if (!url) return;

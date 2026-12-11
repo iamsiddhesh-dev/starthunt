@@ -146,7 +146,7 @@ so a posting is a req from the company's own system.
 
 A Cloudflare cron Worker starts it once a day in GitHub Actions
 ([why not a GitHub schedule](docs/adr/0003-harvest-in-github-actions-via-cloudflare-cron.md)),
-and a Better Stack heartbeat alerts when a run fails or does not happen.
+and a heartbeat monitor ([Healthchecks.io](docs/learn/healthchecks.md)) alerts when a run fails or does not happen.
 
 - **Rate limits are waited out,** and are never read as "this company has no board".
 - **One company cannot stop a run:** each has its own error boundary and time limit.

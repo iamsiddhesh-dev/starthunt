@@ -15,7 +15,7 @@
 // ping the heartbeat, and does not expire. It prunes only when asked by name.
 //
 // Env: HARVEST_MAX_PAGES (YC pages, 300), HARVEST_CONCURRENCY (16),
-// HARVEST_HIMALAYAS_PAGES (20 jobs each, 25), BETTERSTACK_HEARTBEAT_URL,
+// HARVEST_HIMALAYAS_PAGES (20 jobs each, 25), HEARTBEAT_URL,
 // SENTRY_DSN, HARVEST_FORCE_FAIL=1 to test the alert.
 
 import * as Sentry from "@sentry/node";
@@ -176,7 +176,7 @@ async function main() {
 }
 
 async function finish(ok: boolean) {
-  if (!partialRun) await pingHeartbeat(process.env.BETTERSTACK_HEARTBEAT_URL, ok);
+  if (!partialRun) await pingHeartbeat(process.env.HEARTBEAT_URL, ok);
   await Sentry.flush(5000);
   process.exit(ok ? 0 : 1);
 }

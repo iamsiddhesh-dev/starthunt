@@ -1,6 +1,6 @@
 # Runbook: the harvest failed or did not run
 
-Better Stack alerts for one of two reasons: a run reported `failed`, or no ping arrived.
+The heartbeat monitor (Healthchecks.io) alerts for one of two reasons: a run reported `failed`, or no ping arrived.
 
 ## Find out which
 
