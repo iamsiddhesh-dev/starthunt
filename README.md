@@ -142,12 +142,13 @@ so a posting is a req from the company's own system.
 
 | Company sources | ATS adapters | Also |
 |---|---|---|
-| Y Combinator · Speedrun · curated accelerators | Greenhouse · Lever · Ashby · Workable · Recruitee | Himalayas (remote) |
+| Y Combinator · curated accelerators | Greenhouse · Lever · Ashby · Workable · Recruitee | Himalayas (remote) |
 
 A Cloudflare cron Worker starts it once a day in GitHub Actions
 ([why not a GitHub schedule](docs/adr/0003-harvest-in-github-actions-via-cloudflare-cron.md)),
 and a Better Stack heartbeat alerts when a run fails or does not happen.
 
+- **Rate limits are waited out,** and are never read as "this company has no board".
 - **One company cannot stop a run:** each has its own error boundary and time limit.
 - **The board a company uses is remembered,** so most runs ask once per company.
 - **Filters are computed once:** years required and student-only are columns that

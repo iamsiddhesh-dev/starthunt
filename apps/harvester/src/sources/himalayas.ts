@@ -81,7 +81,7 @@ function toEntry(j: HimalayasJob): HimalayasEntry | null {
 export async function fetchHimalayas(pages = 15): Promise<HimalayasEntry[]> {
   const offsets = Array.from({ length: pages }, (_, i) => i * 20);
   const results = await mapLimit(offsets, 6, async (offset) => {
-    const data = (await fetchJson(url(offset))) as
+    const data = (await fetchJson(url(offset)).catch(() => null)) as
       | { jobs?: HimalayasJob[] }
       | null;
     return Array.isArray(data?.jobs) ? data!.jobs : [];

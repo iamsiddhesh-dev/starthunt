@@ -1,4 +1,4 @@
-import { fetchJson, mapLimit } from "./http";
+import { fetchJson } from "./http";
 import type { SourceCompany } from "./types";
 
 // YC's public company API. ~244 pages x 25 ≈ 6,100 companies. IMPORTANT: the
@@ -20,6 +20,7 @@ interface YcCompany {
 
 interface YcPage {
   companies?: YcCompany[];
+  totalPages?: number;
 }
 
 function pageUrl(page: number): string {
@@ -39,49 +40,37 @@ function toSourceCompany(c: YcCompany): SourceCompany {
   };
 }
 
-// A transient network blip can make an entire concurrent batch of pages come
-// back null even mid-list — that happened on a real run (stopped at page ~73
-// of ~244). Retry each page a couple of times before treating it as empty, and
-// require two consecutive fully-empty *batches* (not just one) before
-// concluding we've reached the end of the list.
-async function fetchPage(page: number, attempts = 3): Promise<YcCompany[]> {
+// A page that fails after three tries is reported as missing, not as empty.
+async function fetchPage(page: number, attempts = 3): Promise<YcPage | null> {
   for (let i = 0; i < attempts; i++) {
-    const data = (await fetchJson(pageUrl(page))) as YcPage | null;
-    if (data?.companies) return data.companies;
+    try {
+      const data = (await fetchJson(pageUrl(page))) as YcPage | null;
+      if (data?.companies) return data;
+    } catch (err) {
+      if (i === attempts - 1) console.error(`  yc page ${page}: ${(err as Error).message}`);
+    }
   }
-  return [];
+  return null;
 }
 
-// Fetch every YC company. Pages are fetched in concurrent batches; maxPages is
-// a safety cap well above the real page count (~244 as of writing).
-export async function fetchYcCompanies(
-  { concurrency = 8, batchSize = 24, maxPages = 300 } = {},
-): Promise<SourceCompany[]> {
-  const all: SourceCompany[] = [];
-  let start = 1;
-  let consecutiveEmptyBatches = 0;
+/** Above this share of pages missing, the list is not to be trusted. */
+const MAX_MISSING = 0.05;
 
-  while (start <= maxPages) {
-    const pages = Array.from(
-      { length: Math.min(batchSize, maxPages - start + 1) },
-      (_, i) => start + i,
-    );
-    const results = await mapLimit(pages, concurrency, (p) => fetchPage(p));
+// Every YC company, one page at a time: the API answered 429 to most requests
+// at eight in flight, and to none one at a time. About 260 pages.
+export async function fetchYcCompanies({ maxPages = 300 } = {}): Promise<SourceCompany[]> {
+  const first = await fetchPage(1);
+  if (!first) throw new Error("the first page did not load");
+  const pages = Math.min(first.totalPages ?? maxPages, maxPages);
 
-    const batchCompanies = results.flat();
-    if (batchCompanies.length === 0) {
-      consecutiveEmptyBatches++;
-      if (consecutiveEmptyBatches >= 2) break;
-      start += pages.length;
-      continue;
-    }
-    consecutiveEmptyBatches = 0;
-
-    for (const c of batchCompanies) {
-      if (c.name) all.push(toSourceCompany(c));
-    }
-    start += pages.length;
+  const all = [...(first.companies ?? [])];
+  let missing = 0;
+  for (let page = 2; page <= pages; page++) {
+    const data = await fetchPage(page);
+    if (data) all.push(...(data.companies ?? []));
+    else missing++;
   }
+  if (missing > pages * MAX_MISSING) throw new Error(`${missing} of ${pages} pages did not load`);
 
-  return all;
+  return all.filter((c) => c.name).map(toSourceCompany);
 }

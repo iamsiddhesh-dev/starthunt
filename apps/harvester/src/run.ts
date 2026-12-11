@@ -1,5 +1,5 @@
 // The daily harvest (.github/workflows/harvest.yml):
-//   1. companies   refresh the company list (YC, accelerators, a16z Speedrun)
+//   1. companies   refresh the company list (YC, accelerators)
 //   2. boards      pull each company's job board
 //   3. himalayas   pull the remote-jobs feed
 //   4. dedupe      hide the feed's copy of a job already on a board
@@ -25,8 +25,8 @@ import { withDbRetry } from "./retry";
 import { acceleratorCompanies } from "./sources/accelerators";
 import { fetchJobs } from "./sources/ats";
 import { fetchHimalayas } from "./sources/himalayas";
+import { rateLimits } from "./sources/http";
 import { resolveAts } from "./sources/resolve-ats";
-import { fetchSpeedrunCompanies } from "./sources/speedrun";
 import { fetchYcCompanies } from "./sources/yc";
 import { harvestBoards } from "./stages/boards";
 import { harvestCompanies, type Target } from "./stages/companies";
@@ -85,7 +85,6 @@ async function main() {
     const got = await harvestCompanies(db, [
       { name: "yc", load: async () => (await fetchYcCompanies({ maxPages })).filter((c) => c.website) },
       { name: "accelerators", load: async () => acceleratorCompanies() },
-      { name: "speedrun", load: () => fetchSpeedrunCompanies() },
     ]);
     targets = got.targets;
     sourceErrors = got.sourceErrors;
@@ -98,6 +97,7 @@ async function main() {
     });
     console.log(`  ${s.ok} ok, ${s.failed} failed, ${s.skipped} skipped (no board, checked lately)`);
     console.log(`  ${s.seen} jobs seen, ${s.inserted} new, ${s.closed} closed`);
+    console.log(`  ${rateLimits.hit} requests were rate limited`);
     failed = s.failed;
     attempted = s.total - s.skipped;
     Object.assign(totals, {

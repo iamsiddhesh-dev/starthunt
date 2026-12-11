@@ -30,6 +30,7 @@ export interface SourceCompany {
   name: string;
   slug: string | null;
   website: string | null;
+  // "speedrun" is on rows stored before a16z Speedrun's API went away.
   source: "yc" | "curated" | "speedrun";
   ycBatch: string | null;
   teamSize: number | null;
