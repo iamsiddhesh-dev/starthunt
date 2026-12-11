@@ -1,0 +1,74 @@
+# The daily harvest. Started by the Cloudflare cron Worker in apps/cron, or by
+# hand with "Run workflow". It has no `schedule:` of its own on purpose: GitHub
+# turns those off after 60 days without a commit.
+#
+# Repository secrets: DATABASE_URL (transaction pooler), COHERE_API_KEY,
+# BETTERSTACK_HEARTBEAT_URL, and optionally SENTRY_DSN.
+#
+# When it fails: docs/runbooks/harvest-failed.md
+
+name: harvest
+
+on:
+  workflow_dispatch:
+    inputs:
+      force_fail:
+        description: Fail on purpose, to test the alert
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harvest
+  cancel-in-progress: false # two harvests would close each other's jobs
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "harvester..."
+      # A run that dies before it can ping still alerts: Better Stack expects a
+      # ping a day.
+      - name: Harvest
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BETTERSTACK_HEARTBEAT_URL: ${{ secrets.BETTERSTACK_HEARTBEAT_URL }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          HARVEST_FORCE_FAIL: ${{ inputs.force_fail && '1' || '' }}
+        run: pnpm --filter harvester harvest:ci
+
+  # New jobs are only searchable once embedded. Runs even after a failed harvest,
+  # which may still have added some.
+  embed:
+    needs: harvest
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    concurrency:
+      group: embed-jobs # shared with embed-jobs.yml: one embedder at a time
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "web..."
+      - name: Embed new jobs
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
+          EMBED_BATCH: "48"
+          EMBED_PAUSE: "15"
+          EMBED_BUDGET_MIN: "55"
+        run: pnpm --filter web embed-jobs:ci

@@ -3,8 +3,9 @@ packages:
   - packages/*
 
 # Dependencies allowed to run install scripts (pnpm blocks them by default;
-# npm ran these). All three fetch or check a native binary.
+# npm ran these). Each fetches or checks a native binary.
 allowBuilds:
   esbuild: true
   sharp: true
   unrs-resolver: true
+  workerd: true
