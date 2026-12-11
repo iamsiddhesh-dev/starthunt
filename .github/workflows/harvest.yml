@@ -3,7 +3,7 @@
 # turns those off after 60 days without a commit.
 #
 # Repository secrets: DATABASE_URL (transaction pooler), COHERE_API_KEY,
-# BETTERSTACK_HEARTBEAT_URL, and optionally SENTRY_DSN.
+# HEARTBEAT_URL (a Healthchecks.io ping URL), and optionally SENTRY_DSN.
 #
 # When it fails: docs/runbooks/harvest-failed.md
 
@@ -36,12 +36,12 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile --filter "harvester..."
-      # A run that dies before it can ping still alerts: Better Stack expects a
+      # A run that dies before it can ping still alerts: the heartbeat monitor expects a
       # ping a day.
       - name: Harvest
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          BETTERSTACK_HEARTBEAT_URL: ${{ secrets.BETTERSTACK_HEARTBEAT_URL }}
+          HEARTBEAT_URL: ${{ secrets.HEARTBEAT_URL }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           HARVEST_FORCE_FAIL: ${{ inputs.force_fail && '1' || '' }}
         run: pnpm --filter harvester harvest:ci

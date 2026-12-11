@@ -10,7 +10,7 @@ The job list was refreshed by hand. The script had been run twice, and the secon
 
 - **The work runs in GitHub Actions** (`.github/workflows/harvest.yml`). It is free for public repositories, has no CPU or request cap that matters here, and keeps logs.
 - **A Cloudflare cron Worker starts it** (`apps/cron`), by calling `workflow_dispatch`. GitHub switches off `schedule:` triggers after 60 days without a commit, and this project is expected to sit untouched for longer than that.
-- **Better Stack expects one ping a day** and alerts when it is missing or when `/fail` is called.
+- **A heartbeat monitor expects one ping a day** and alerts when it is missing or when `<url>/fail` is called. The first choice was Better Stack; its sign-up asked for a card, and the project runs on free tiers with no card, so it is Healthchecks.io. The harvester only needs a URL, so the provider can change without a code change.
 - **One company cannot stop a run.** Each is isolated with a 90 s limit; database writes retry on connection errors; a run is `failed` only if a whole stage threw or more than 25% of companies failed.
 - **Gates and link status are worked out here**, once, so a search reads columns instead of parsing descriptions and calling job boards.
 
