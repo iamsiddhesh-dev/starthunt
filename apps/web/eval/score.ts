@@ -34,11 +34,16 @@ export function byVector(pool: Pool, model: string): Ranked[] {
     .sort((a, b) => b.vectorScore - a.vectorScore);
 }
 
-/** The same, minus the jobs the JD gates drop: what the re-rank is handed. */
-export function gated(profile: GoldenProfile, pool: Pool, model: string): Ranked[] {
+/** The same, minus the jobs the JD gates drop: what the re-rank is handed.
+ *  `place` adds the language, office and region gates. */
+export function gated(profile: GoldenProfile, pool: Pool, model: string, place = true): Ranked[] {
   const { yearsOfExperience, isCurrentStudent } = profile.resumeFacts;
   const { maxYears, topK } = resolveMatchOptions(yearsOfExperience, {});
-  return applyJdGates(byVector(pool, model), maxYears, isCurrentStudent).kept.slice(0, topK);
+  const match = matchProfileFor(profile);
+  const seeker = place
+    ? { location: match.location, languages: match.languages ?? [], searchPref: profile.search.locationPref }
+    : undefined;
+  return applyJdGates(byVector(pool, model), maxYears, isCurrentStudent, seeker).kept.slice(0, topK);
 }
 
 /** What a search would show for a saved run: the jobs over the bar, best first. */
@@ -83,11 +88,11 @@ export function scoreVector(
   pools: Pool[],
   labels: Label[],
   model: string,
-  withGates: boolean,
+  gates: "none" | "jd" | "jd+place",
 ): Scored[] {
   return profiles.map((profile) => {
     const pool = pools.find((p) => p.profileId === profile.id)!;
-    const ranked = withGates ? gated(profile, pool, model) : byVector(pool, model);
+    const ranked = gates === "none" ? byVector(pool, model) : gated(profile, pool, model, gates === "jd+place");
     return {
       profileId: profile.id,
       score: scoreRanking(

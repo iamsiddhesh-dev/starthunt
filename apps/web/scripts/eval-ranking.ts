@@ -119,8 +119,9 @@ async function main() {
   const after = (flag: string) => args.slice(args.indexOf(flag) + 1);
 
   if (args.includes("--vector")) {
-    print("vector similarity only", scoreVector(profiles, pools, labels, EMBEDDING, false));
-    print("vector similarity + JD gates", scoreVector(profiles, pools, labels, EMBEDDING, true));
+    print("vector similarity only", scoreVector(profiles, pools, labels, EMBEDDING, "none"));
+    print("vector similarity + JD gates", scoreVector(profiles, pools, labels, EMBEDDING, "jd"));
+    print("vector similarity + JD and place gates", scoreVector(profiles, pools, labels, EMBEDDING, "jd+place"));
   } else if (args.includes("--replay")) {
     const runs: { label: string; scored: Scored[] }[] = [];
     for (const label of after("--replay")) {
