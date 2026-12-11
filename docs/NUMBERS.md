@@ -151,11 +151,12 @@ Under the current bar of 50:
 | Time inside model calls per live run | 23 to 42 s |
 | Good jobs (grade 2 or 3) scored but hidden by the 70/60 cut-off | 8 and 13 of 28 (`gated2`, `gated`) |
 
-Score cut-offs applied to the `gated` and `gated2` answers, per candidate (60 scores the same as 70/60 at 10 places but shows 1 more good job):
+Score cut-offs applied to the `gated` and `gated2` answers, per candidate:
 
 | Cut-off | precision@10 | nDCG@10 | recall@10 | Jobs shown | Good | Grade 0 |
 |---|---|---|---|---|---|---|
 | 70, or 60 if under 5 clear 70 (before) | 0.350 | 0.602 | 0.59 | 6.5 | 4.4 | 0.8 |
+| 60 | 0.350 | 0.602 | 0.59 | 7.6 | 5.4 | 0.9 |
 | 50 (current) | 0.388 | 0.662 | 0.70 | 9.3 | 6.4 | 1.1 |
 | 40 | 0.425 | 0.719 | 0.81 | 10.8 | 6.8 | 1.9 |
 | none | 0.450 | 0.745 | 0.87 | 12.8 | 7.0 | 3.3 |
