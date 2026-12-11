@@ -101,6 +101,7 @@ describe("ineligibleReason", () => {
     expect(regionsOf("NYC Office")).toEqual(["us"]);
     expect(regionsOf("Singapore")).toEqual(["elsewhere"]);
     expect(regionsOf("APAC")).toEqual([]);
+    expect(regionsOf("Iasi Office")).toEqual(["europe"]);
     expect(regionsOf(null)).toEqual([]);
   });
 });

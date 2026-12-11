@@ -93,13 +93,13 @@ type Region = "india" | "us" | "canada" | "europe" | "latam" | "elsewhere";
 const REGION_RX: Record<Region, RegExp> = {
   india:
     /\bindia\b|bangalore|bengaluru|\bpune\b|mumbai|delhi|hyderabad|gurgaon|gurugram|noida|chennai|kolkata|ahmedabad|jaipur|\(in\)/i,
-  us: /\busa?\b|united states|\bu\.s\.|north america|\bn?amer\b|\bnyc\b|, (?:ca|ny|tx|wa|ma|co|il|ga|ut)\b|oregon|texas|california|new york|san francisco|austin|boston|seattle|santa clara/i,
+  us: /\busa?\b|united states|\bu\.s\.|north america|\bn?amer\b|\bnyc\b|, (?:ca|ny|tx|wa|ma|co|il|ga|ut)\b|oregon|texas|florida|carolina|houston|boulder|california|new york|san francisco|austin|boston|seattle|santa clara/i,
   canada: /\bcanada\b|toronto|vancouver|montreal|ontario/i,
   europe:
-    /europe|\bemea\b|\beu\b|united kingdom|\buk\b|london|ireland|germany|berlin|france|paris|spain|barcelona|portugal|lisbon|netherlands|amsterdam|poland|italy|romania|bulgaria|sweden|switzerland|zurich|lausanne|dublin|madrid|warsaw|krakow|poznań/i,
+    /europe|\bemea\b|\beu\b|united kingdom|\buk\b|london|ireland|germany|berlin|france|paris|spain|barcelona|portugal|lisbon|netherlands|amsterdam|poland|italy|romania|bulgaria|sweden|switzerland|zurich|lausanne|dublin|madrid|warsaw|krakow|poznań|bucharest|\biasi\b|belgrade|serbia/i,
   latam: /latam|latin america|brazil|são paulo|argentina|buenos aires|mexico|colombia|chile/i,
   elsewhere:
-    /singapore|philippines|australia|new zealand|japan|tokyo|korea|china|hong kong|taiwan|pakistan|vietnam|indonesia|thailand|dubai|united arab emirates|cairo|egypt|israel|nigeria|kenya|south africa/i,
+    /singapore|philippines|australia|new zealand|japan|tokyo|korea|china|hong kong|taiwan|pakistan|vietnam|indonesia|thailand|dubai|united arab emirates|cairo|egypt|israel|nigeria|kenya|south africa|shanghai|chengdu|turkey|istanbul|tel aviv/i,
 };
 
 const ANYWHERE_RX = /world ?wide|anywhere(?! in the (?:us|united states))|globally/i;
