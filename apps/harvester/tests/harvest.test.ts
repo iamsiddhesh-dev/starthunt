@@ -118,15 +118,21 @@ describe("boards", () => {
     const stats = await harvestBoards(
       db,
       again,
-      { resolve, fetch: async () => [job("a1", { title: "Engineer II" }), job("a1", { title: "Engineer II" })] },
+      {
+        resolve,
+        fetch: async () => [
+          job("a1", { title: "Engineer II", description: "New text." }),
+          job("a1", { title: "Engineer II", description: "New text." }),
+        ],
+      },
       { now: NOW },
     );
 
     expect(resolve).not.toHaveBeenCalled();
     expect(stats).toMatchObject({ seen: 1, inserted: 0, closed: 1 });
-    expect((await rows()).map((r) => [r.title, r.isActive])).toEqual([
-      ["Engineer II", true],
-      ["Software Engineer", false],
+    expect((await rows()).map((r) => [r.title, r.description, r.isActive])).toEqual([
+      ["Engineer II", "New text.", true],
+      ["Software Engineer", "We want 3+ years of experience.", false],
     ]);
   });
 

@@ -82,6 +82,11 @@ function jobRow(companyId: string, companyName: string, j: NormalizedJob, now: D
 
 const excluded = (column: { name: string }) => sql.raw(`excluded."${column.name}"`);
 
+// Writing an unchanged description back would store its out-of-line copy again,
+// every day, for every job. Handing back the old value keeps the one there is.
+const newDescription = sql`case when ${jobs.description} is distinct from excluded."description"
+  then excluded."description" else ${jobs.description} end`;
+
 /**
  * Upserts one company's jobs. `listedLinks` marks the apply links as checked,
  * which is true for a company's own board and not for an aggregator's feed.
@@ -106,7 +111,7 @@ export async function upsertJobs(
           target: [jobs.source, jobs.externalId],
           set: {
             title: excluded(jobs.title),
-            description: excluded(jobs.description),
+            description: newDescription,
             location: excluded(jobs.location),
             isRemote: excluded(jobs.isRemote),
             employmentType: excluded(jobs.employmentType),
