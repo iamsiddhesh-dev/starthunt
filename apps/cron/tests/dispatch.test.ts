@@ -22,6 +22,6 @@ describe("dispatchHarvest", () => {
     );
     vi.stubGlobal("fetch", fetch);
     await expect(dispatchHarvest(env)).rejects.toThrow("401");
-    expect(fetch.mock.calls[1][0]).toBe("https://hb.test/x/fail");
+    expect(String(fetch.mock.calls[1][0])).toBe("https://hb.test/x/fail");
   });
 });

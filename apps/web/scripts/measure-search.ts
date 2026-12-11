@@ -8,7 +8,7 @@
 
 import { applyJdGates, resolveMatchOptions, type Ranked } from "@starthunt/core";
 import { embeddingTextFor, loadProfiles, matchProfileFor } from "../eval/golden";
-import { shortlistByVector } from "@/lib/agent/match";
+import { shortlistByVector, type MatchOptions } from "@/lib/agent/match";
 import { embedTexts } from "@/lib/llm";
 
 async function main() {
@@ -18,7 +18,7 @@ async function main() {
   console.log("profile             window  passed gates: before  now   second query: before  now   live link checks in the top 24: before  now");
   for (const [i, p] of profiles.entries()) {
     const profile = matchProfileFor(p);
-    const opts = { userId: "script", ...p.search };
+    const opts: MatchOptions = { userId: "script", ...p.search };
     const { window, topK, maxYears, dropSeniorTitles } = resolveMatchOptions(profile.yearsExperience, opts);
     const seeker = { location: profile.location, languages: profile.languages ?? [], searchPref: opts.locationPref };
 

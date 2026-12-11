@@ -9,6 +9,8 @@ export type Env = {
   REF: string;
 };
 
+const withSlash = (url: string) => (url.endsWith("/") ? url : `${url}/`);
+
 export async function dispatchHarvest(env: Env): Promise<void> {
   const res = await fetch(`https://api.github.com/repos/${env.REPO}/actions/workflows/${env.WORKFLOW}/dispatches`, {
     method: "POST",
@@ -22,7 +24,8 @@ export async function dispatchHarvest(env: Env): Promise<void> {
   });
   if (res.ok) return;
 
-  if (env.HEARTBEAT_URL) await fetch(`${env.HEARTBEAT_URL.replace(/\/+$/, "")}/fail`).catch(() => {});
+  // `new URL` copes with a trailing slash, with no regular expression over input.
+  if (env.HEARTBEAT_URL) await fetch(new URL("fail", withSlash(env.HEARTBEAT_URL))).catch(() => {});
   throw new Error(`GitHub answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
 }
 
