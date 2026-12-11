@@ -110,3 +110,41 @@ The new prompt moved scores less than running the old prompt twice does, on all 
 - The database fell by more than the 89.5 MB that `raw` held. About 67 MB of `jobs` was dead space from old row versions (live rows summed to 215.7 MB in a 282.5 MB table), and `VACUUM FULL` dropped that too.
 - `VACUUM FULL jobs` locked the table for 68.5 s (`db:reclaim -- --apply`).
 - `embedding_model = 'cohere/embed-v4.0'` was backfilled on all 16,955 vectors after 6 of them, one from each sixth of the corpus by `first_seen_at`, re-embedded with Cohere at cosine 0.9999. Repeat with `pnpm --filter web check:embedding-model` (one embedding request).
+
+## Ranking eval
+
+4 made-up candidates, 24 frozen jobs each, 96 grades (`apps/web/eval/`). All runs 2026-12-11 on a test Groq key, `openai/gpt-oss-120b` at low effort. Method and limits: `docs/adr/0002-ranking-eval.md`. Every figure is the mean over the 4 candidates.
+
+Commands, from the repo root:
+
+- Vector rows (offline): `pnpm --filter web eval:ranking -- --vector`
+- Re-rank rows (offline, from the saved runs): `pnpm --filter web eval:ranking -- --replay <run> <run>`
+- Score gap between runs (offline): `pnpm --filter web eval:ranking -- --compare <run> <run>`
+- A new live run: `pnpm --filter web eval:ranking -- --run <label>`, with `--layout interleaved` and `--no-place-gates` as needed
+
+| Setup | precision@10 | nDCG@10 | recall@10 | Runs |
+|---|---|---|---|---|
+| Vector order | 0.275 | 0.437 | 0.38 | offline |
+| + years and student gates | 0.325 | 0.528 | 0.50 | offline |
+| + language, office and region gates | 0.425 | 0.811 | 0.86 | offline |
+| Re-rank, contiguous batches, no new gates (as before) | 0.300 (0.300, 0.300) | 0.504 (0.516, 0.492) | 0.39 | `base`, `base2` |
+| Re-rank, contiguous batches, new gates | 0.350 (0.350, 0.350) | 0.602 (0.608, 0.596) | 0.59 | `gated`, `gated2` |
+| Re-rank, interleaved batches, no new gates | 0.338 (0.275, 0.400) | 0.561 (0.467, 0.656) | 0.62 | `inter`, `inter2` |
+
+| Metric | Value |
+|---|---|
+| Score gap per job, same setup run twice | 9.2 (`base`), 9.2 (`inter`), 10.4 (`gated`) points |
+| Score gap per job, contiguous against interleaved batches | 11.5 to 14.5 points over 4 pairs |
+| Tokens per live run of 12 calls | 42,485 to 43,754 |
+| Tokens per live run with the new gates (8 calls) | 26,627 and 26,707 |
+| Time inside model calls per live run | 23 to 42 s |
+| Good jobs (grade 2 or 3) scored but hidden by the 70/60 cut-off | 8 and 13 of 28 (`gated2`, `gated`) |
+
+Score cut-offs applied to the `gated` and `gated2` answers, per candidate:
+
+| Cut-off | precision@10 | nDCG@10 | recall@10 | Jobs shown | Good | Grade 0 |
+|---|---|---|---|---|---|---|
+| 70, or 60 if under 5 clear 70 (current) | 0.350 | 0.602 | 0.59 | 6.5 | 4.4 | 0.8 |
+| 50 | 0.388 | 0.662 | 0.70 | 9.3 | 6.4 | 1.1 |
+| 40 | 0.425 | 0.719 | 0.81 | 10.8 | 6.8 | 1.9 |
+| none | 0.450 | 0.745 | 0.87 | 12.8 | 7.0 | 3.3 |
