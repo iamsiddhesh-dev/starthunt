@@ -1,6 +1,7 @@
 // The numbers one search runs with, once the caller's overrides are applied.
 
 import { seniorityDefaults } from "./gates";
+import type { BatchLayout } from "./rerank";
 
 export interface MatchOptionOverrides {
   minScore?: number; // default 70
@@ -31,6 +32,9 @@ export function resolveMatchOptions(yearsExperience: number, opts: MatchOptionOv
     minResultsBeforeFallback: opts.minResultsBeforeFallback ?? 5,
     // A search can't return more jobs than were scored.
     maxResults: Math.min(opts.maxResults ?? topK, topK),
+    // Each batch is scored on its own, so a job's score leans on its neighbours.
+    // Dealing the ranks round-robin keeps that from lining up with vector rank.
+    layout: "interleaved" as BatchLayout,
     maxYears: opts.maxYearsRequired ?? seniority.maxYears,
     dropSeniorTitles: opts.dropSeniorTitles ?? seniority.dropSeniorTitles,
   };

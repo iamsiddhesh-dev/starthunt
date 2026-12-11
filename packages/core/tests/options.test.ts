@@ -10,6 +10,7 @@ describe("resolveMatchOptions", () => {
       minScoreFallback: 60,
       minResultsBeforeFallback: 5,
       maxResults: 24,
+      layout: "interleaved",
       maxYears: 3,
       dropSeniorTitles: false,
     });
