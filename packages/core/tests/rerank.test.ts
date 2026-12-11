@@ -4,7 +4,9 @@ import {
   JOB_DESC_CHARS,
   RERANK_BATCH_SIZE,
   chunk,
+  layoutBatches,
   mapBatchScores,
+  rerankAndSelect,
   rerankPrompt,
   rerankSchema,
   selectByThreshold,
@@ -103,7 +105,7 @@ describe("mapBatchScores", () => {
     cand: { ...jobs[0], jobId: `job-${i}` },
     vectorScore: i,
   }));
-  const batches = chunk(many, RERANK_BATCH_SIZE);
+  const batches = layoutBatches(many.length);
 
   it("offsets each batch's indices and returns best first", () => {
     const out = mapBatchScores(batches, [{ matches: [answer(2, 50)] }, { matches: [answer(1, 90)] }], many);
@@ -144,5 +146,81 @@ describe("selectByThreshold", () => {
     const r = selectByThreshold(scored(99, 98, 97, 96, 95, 94), rules);
     expect(r.results).toHaveLength(4);
     expect(r.matched).toBe(6);
+  });
+});
+
+describe("mapBatchScores ties", () => {
+  it("keeps the vector order between equal scores, whatever batch they came from", () => {
+    const three: Ranked[] = [0.9, 0.8, 0.7].map((vectorScore, i) => ({
+      cand: { ...jobs[0], jobId: `job-${i}` },
+      vectorScore,
+    }));
+    const out = mapBatchScores(
+      [[2], [0, 1]],
+      [{ matches: [answer(1, 80)] }, { matches: [answer(2, 80), answer(1, 80)] }],
+      three,
+    );
+    expect(out.map((m) => m.jobId)).toEqual(["job-0", "job-1", "job-2"]);
+  });
+});
+
+describe("rerankAndSelect", () => {
+  const many: Ranked[] = Array.from({ length: 3 * RERANK_BATCH_SIZE }, (_, i) => ({
+    cand: { ...jobs[0], jobId: `job-${i}` },
+    vectorScore: 1 - i / 100,
+  }));
+  const run = { ...rules, maxResults: many.length, concurrency: 2 };
+  const all = (score: number) => ({
+    matches: Array.from({ length: RERANK_BATCH_SIZE }, (_, i) => answer(i + 1, score)),
+  });
+
+  it("scores every job in three calls", async () => {
+    const prompts: string[] = [];
+    const out = await rerankAndSelect(
+      profile,
+      many,
+      async (prompt) => {
+        prompts.push(prompt);
+        return all(80);
+      },
+      run,
+    );
+    expect(prompts).toHaveLength(3);
+    expect(out.scored).toHaveLength(24);
+    expect(out).toMatchObject({ batches: 3, failedBatches: 0, matched: 24, usedThreshold: 70 });
+  });
+
+  it("drops a failed batch and keeps the other two", async () => {
+    const errors: number[] = [];
+    const out = await rerankAndSelect(
+      profile,
+      many,
+      async (_, batchIdx) => {
+        if (batchIdx === 1) throw new Error("429");
+        return all(80);
+      },
+      { ...run, onBatchError: (_, batchIdx) => errors.push(batchIdx) },
+    );
+    expect(out.scored).toHaveLength(16);
+    expect(out.failedBatches).toBe(1);
+    expect(errors).toEqual([1]);
+  });
+
+  it("throws when every batch fails, rather than reporting no matches", async () => {
+    await expect(
+      rerankAndSelect(
+        profile,
+        many,
+        async () => {
+          throw new Error("down");
+        },
+        run,
+      ),
+    ).rejects.toThrow("All 3 rerank batch(es) failed.");
+  });
+
+  it("leaves out a job the model did not score", async () => {
+    const out = await rerankAndSelect(profile, many.slice(0, 2), async () => ({ matches: [answer(2, 90)] }), run);
+    expect(out.scored.map((m) => m.jobId)).toEqual(["job-1"]);
   });
 });

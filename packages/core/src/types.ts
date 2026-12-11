@@ -32,7 +32,7 @@ export interface MatchProfile {
   // in summaryText) so the LLM re-rank can weigh it as heavily as projects —
   // see the leadProof logic below, which prioritizes this over projects.
   experience: MatchExperience[];
-  embedding: number[]; // 1024-dim (Voyage voyage-4), from profiles.embedding
+  embedding: number[]; // 1024-dim (Cohere embed-v4.0), from profiles.embedding
   // Rich free-text the LLM re-rank reads (resume summary + experience). Kept
   // separate from `embedding` so the LLM sees prose, not a vector.
   summaryText: string;

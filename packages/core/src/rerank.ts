@@ -2,6 +2,7 @@
 // with its answer. The model call itself stays in the app.
 
 import { z } from "zod";
+import { mapLimit } from "./async";
 import { stripHtml } from "./text";
 import type { MatchProfile, RankedMatch, Ranked } from "./types";
 
@@ -147,25 +148,29 @@ ${jobsBlock(ranked)}`;
 export type RerankResult = z.infer<typeof rerankSchema>;
 
 /**
+ * Which positions of `ranked` go into which model call. Each batch is scored on
+ * its own, so who shares a batch can sway a score.
+ */
+export function layoutBatches(count: number, size: number = RERANK_BATCH_SIZE): number[][] {
+  return chunk(
+    Array.from({ length: count }, (_, i) => i),
+    size,
+  );
+}
+
+/**
  * Maps each batch's 1-based indices back onto the overall `ranked` array,
  * dropping any out-of-range or duplicate index the model might hallucinate.
- * `results[i]` answers `batches[i]`. Returned best first.
+ * `layout[i]` lists the positions of `ranked` that `results[i]` answers.
+ * Returned best first; equal scores keep the vector order.
  */
-export function mapBatchScores(
-  batches: Ranked[][],
-  results: RerankResult[],
-  ranked: Ranked[],
-): RankedMatch[] {
+export function mapBatchScores(layout: number[][], results: RerankResult[], ranked: Ranked[]): RankedMatch[] {
   const seen = new Set<number>();
   const scored: RankedMatch[] = [];
   results.forEach(({ matches }, batchIdx) => {
-    const offset = batchIdx * RERANK_BATCH_SIZE;
-    const batchLen = batches[batchIdx].length;
     for (const m of matches) {
-      const localIdx = m.jobIndex - 1;
-      if (localIdx < 0 || localIdx >= batchLen) continue;
-      const idx = offset + localIdx;
-      if (seen.has(idx)) continue;
+      const idx = layout[batchIdx][m.jobIndex - 1];
+      if (idx === undefined || seen.has(idx)) continue;
       seen.add(idx);
       const c = ranked[idx].cand;
       scored.push({
@@ -189,7 +194,7 @@ export function mapBatchScores(
       });
     }
   });
-  return scored.sort((a, b) => b.score - a.score);
+  return scored.sort((a, b) => b.score - a.score || b.vectorScore - a.vectorScore);
 }
 
 /**
@@ -208,4 +213,51 @@ export function selectByThreshold(
     usedThreshold = opts.minScoreFallback;
   }
   return { results: out.slice(0, opts.maxResults), matched: out.length, usedThreshold };
+}
+
+export interface RerankOptions {
+  minScore: number;
+  minScoreFallback: number;
+  minResultsBeforeFallback: number;
+  maxResults: number;
+  concurrency: number; // batches in flight at once
+  onBatchError?: (err: unknown, batchIdx: number) => void;
+}
+
+/**
+ * The whole re-rank: split into batches, score each, merge, select. The model
+ * call is passed in, so production and the ranking eval run this same code.
+ *
+ * A batch that fails is dropped and the others still count. When every batch
+ * fails it throws: an empty list would read as "no matches" for what is a
+ * provider outage.
+ */
+export async function rerankAndSelect(
+  profile: MatchProfile,
+  ranked: Ranked[],
+  scoreBatch: (prompt: string, batchIdx: number) => Promise<RerankResult>,
+  opts: RerankOptions,
+) {
+  const layout = layoutBatches(ranked.length);
+  let failedBatches = 0;
+  const results = await mapLimit(layout, opts.concurrency, async (positions, batchIdx) => {
+    try {
+      return await scoreBatch(
+        rerankPrompt(
+          profile,
+          positions.map((i) => ranked[i]),
+        ),
+        batchIdx,
+      );
+    } catch (err) {
+      failedBatches++;
+      opts.onBatchError?.(err, batchIdx);
+      return { matches: [] };
+    }
+  });
+  if (layout.length > 0 && failedBatches === layout.length) {
+    throw new Error(`All ${layout.length} rerank batch(es) failed.`);
+  }
+  const scored = mapBatchScores(layout, results, ranked);
+  return { ...selectByThreshold(scored, opts), scored, batches: layout.length, failedBatches };
 }

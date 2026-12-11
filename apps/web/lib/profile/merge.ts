@@ -4,6 +4,7 @@
 // they can correct it before matching runs on a wrong understanding
 // (REVISED-PLAN.md §7 step 3).
 
+import { profileEmbeddingText } from "@starthunt/core";
 import { embedTexts } from "@/lib/llm";
 import type { ResumeFacts } from "./resume";
 import type { GithubProfile } from "./github";
@@ -56,22 +57,14 @@ export async function mergeProfile(input: {
   const name = resumeFacts?.name ?? github?.name ?? null;
   const seniority = resumeFacts?.seniority ?? null;
 
-  const summaryParts: string[] = [];
-  if (name) summaryParts.push(`Name: ${name}`);
-  if (skills.size) summaryParts.push(`Skills: ${[...skills].join(", ")}`);
-  if (projects.length) {
-    summaryParts.push(
-      "Projects:\n" +
-        projects.map((p) => `- ${p.name}: ${p.description} (${p.technologies.join(", ")})`).join("\n"),
-    );
-  }
-  for (const e of resumeFacts?.experience ?? []) {
-    summaryParts.push(`Experience: ${e.title} at ${e.company}${e.duration ? ` (${e.duration})` : ""} — ${e.summary}`);
-  }
-  if (linkedinText) summaryParts.push(`LinkedIn export text:\n${linkedinText}`);
-  if (portfolioUrl) summaryParts.push(`Portfolio: ${portfolioUrl}`);
-
-  const embeddingSource = summaryParts.join("\n\n") || "empty profile";
+  const embeddingSource = profileEmbeddingText({
+    name,
+    skills: [...skills],
+    projects,
+    experience: resumeFacts?.experience ?? [],
+    linkedinText,
+    portfolioUrl,
+  });
   // The profile is matched AGAINST the job corpus, so embed it as a "query"
   // (Voyage's asymmetric-retrieval guidance); jobs are embedded as "document".
   const [embedding] = await embedTexts([embeddingSource], "query");
