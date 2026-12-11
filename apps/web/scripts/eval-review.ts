@@ -41,6 +41,13 @@ const english = JSON.parse(readFileSync(join(EVAL_DIR, "golden", "english.json")
   { title: string; summary: string[] }
 >;
 
+// Remote, hybrid or on-site as the posting itself says it. The job boards' remote
+// flag is not enough: it is often true for hybrid roles.
+const workMode = JSON.parse(readFileSync(join(EVAL_DIR, "golden", "workmode.json"), "utf8")) as Record<
+  string,
+  { mode: "Remote" | "Hybrid" | "On-site" | "Not stated"; detail: string }
+>;
+
 const labels = new Map(loadLabels().map((l) => [`${l.profileId} ${l.jobId}`, l]));
 const pools = loadPools();
 const data = loadProfiles().map((p) => ({
@@ -53,7 +60,8 @@ const data = loadProfiles().map((p) => ({
       jobId: j.jobId,
       title: j.title,
       company: j.companyName,
-      location: `${j.location ?? "no location"}${j.isRemote ? " (flagged remote)" : ""}`,
+      location: j.location ?? "no location",
+      work: workMode[j.jobId] ?? { mode: "Not stated", detail: "" },
       text: readable(j.description),
       english: english[j.jobId] ?? null,
       url: j.applyUrl,
@@ -137,7 +145,9 @@ function render() {
     select.value = current(p, j).grade;
     card.append(
       el("h3", { textContent: (i + 1) + ". " + j.title + " @ " + j.company }),
-      el("div", { textContent: j.location }),
+      el("div", {},
+        el("strong", { textContent: j.work.mode }),
+        document.createTextNode(" (" + j.work.detail + ") · " + j.location)),
       ...(j.url && /^https?:/.test(j.url) ? [el("a", { href: j.url, target: "_blank", rel: "noreferrer", textContent: "apply page" })] : []),
       ...(j.english
         ? [
