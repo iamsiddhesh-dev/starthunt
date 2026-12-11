@@ -1,0 +1,578 @@
+[
+  {
+    "profileId": "backend-junior",
+    "jobId": "17d6cef2-da5b-47a6-b194-1531b02b52fd",
+    "grade": 0,
+    "note": "Internship for Japanese new graduates, Tokyo."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "44bbcf36-8479-4267-9ee9-d452b29a39fc",
+    "grade": 0,
+    "note": "Poland role; the posting has no description."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "90304b02-1b43-4da4-a4eb-9c9d0cc3da06",
+    "grade": 0,
+    "note": "Needs native Japanese and living in Japan."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "e3a995a5-493d-4876-9e20-f053e9cadfbe",
+    "grade": 0,
+    "note": "Needs native Japanese and living in Japan."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "d874d790-e9dd-4994-8f38-b4a2995ac9fc",
+    "grade": 0,
+    "note": "Staff, asks 6+ years, in office in California."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "c8806fa8-9cda-473f-be4b-e72fa9fd0037",
+    "grade": 3,
+    "note": "Node.js backend in Hyderabad; asks 3+ years against about 2.5 with the internship."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "3ffcb3eb-7bb1-4309-a680-2e90a95db07d",
+    "grade": 0,
+    "note": "Lead Java role in New York."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "b0aca6af-7e38-4f82-b974-32c7fb65e493",
+    "grade": 0,
+    "note": "Mobile, asks 5+ years, in office in California."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "ac189ee1-32a2-4c70-b0bd-dc86943d7fa1",
+    "grade": 0,
+    "note": "Lead Java role in London."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "07c00e5b-89fb-4a73-b0c9-985d35c67cb1",
+    "grade": 0,
+    "note": "Staff, in office in California."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "5776cd45-cfbf-4c46-95b1-a6196a1de378",
+    "grade": 1,
+    "note": "Stack and level fit (2+ years TypeScript), but the posting is for the United States."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "2ab27607-d889-4203-87a4-de789dbc181e",
+    "grade": 0,
+    "note": "Tech lead, asks 6-10 years."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "757d93e8-5367-4bba-97ae-7fcd277963d4",
+    "grade": 1,
+    "note": "Chennai is workable, but it is post-sales technical support."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "2ef35d75-99a2-4597-abaf-3ef119d75c4b",
+    "grade": 1,
+    "note": "India remote and TypeScript, but hired at a senior level with deep CI/CD work."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "1a3aff33-62be-47d0-8617-c267490ac774",
+    "grade": 1,
+    "note": "India, graduate friendly, but a C++ database engine."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "bed6e556-9904-4644-ab8e-7de939c4280d",
+    "grade": 0,
+    "note": "Asks 5+ years; Oracle and finance integrations."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "35ebccec-4aee-436f-a5fe-a544ef6dc447",
+    "grade": 3,
+    "note": "Bengaluru backend, 2+ years in Node or Python, queues and databases."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "171ff57d-7ac0-4a86-af9e-063d07b17f03",
+    "grade": 0,
+    "note": "Senior, United Kingdom."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "c276f823-c5c5-4e95-9109-51e26c013c5a",
+    "grade": 1,
+    "note": "Bengaluru full stack, but asks 4+ years."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "9ecf2092-aead-494a-9c4e-d6955572b82c",
+    "grade": 2,
+    "note": "India, backend, API integrations; wants Ruby on Rails, which they lack."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "d550c0f9-6d91-4cc8-ae9c-95e136a76512",
+    "grade": 0,
+    "note": "Senior, Canada, US time zones."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "acd19f01-f6d2-4ee6-b265-7b4f3b298494",
+    "grade": 0,
+    "note": "Location is the Americas."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "bdb80ac4-dc10-456b-9586-3088aadfc6c2",
+    "grade": 0,
+    "note": "Senior platform role in London."
+  },
+  {
+    "profileId": "backend-junior",
+    "jobId": "9147b509-5f7b-44c8-acff-4cb67c111b97",
+    "grade": 0,
+    "note": "Remote within Europe only."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "17d6cef2-da5b-47a6-b194-1531b02b52fd",
+    "grade": 0,
+    "note": "Japanese-language internship in Tokyo."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "788dc51c-8a3f-425f-a264-dd986412fc6b",
+    "grade": 2,
+    "note": "React and TypeScript in her city; full time, no student or years wording."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "81a8a6c8-55a4-4c5b-8378-3370ff13ecd0",
+    "grade": 0,
+    "note": "Asks 3-5 years."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "4725b4c2-b7c7-423f-8b68-89d6c710dd6e",
+    "grade": 0,
+    "note": "Asks 5+ years; contract."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "90304b02-1b43-4da4-a4eb-9c9d0cc3da06",
+    "grade": 0,
+    "note": "Needs native Japanese and living in Japan."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "e3a995a5-493d-4876-9e20-f053e9cadfbe",
+    "grade": 0,
+    "note": "Needs native Japanese and living in Japan."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "774b8577-6faf-4e2e-9e22-0607c75df3e7",
+    "grade": 0,
+    "note": "Asks 5+ years and Japanese, Tokyo."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "2acdd348-22de-476e-ab37-15cf464406f5",
+    "grade": 0,
+    "note": "New-graduate hiring in Japan, in Japanese."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "1fd13f2b-44eb-4ecc-a250-f79221782dd5",
+    "grade": 0,
+    "note": "Asks 5+ years and Japanese."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "29b1d9f2-9d06-4752-8508-924680301ca5",
+    "grade": 1,
+    "note": "Junior title in India, but asks 2-4 years of professional frontend work."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "8e5459c2-7d4e-467f-8a74-5a8a8b1b0e3b",
+    "grade": 2,
+    "note": "TypeScript and React, remote allowed, no years asked; a US company and a high-ownership role."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "9c66a422-ef28-4689-9c6b-e239121194e6",
+    "grade": 0,
+    "note": "Asks 4-6 years, San Francisco."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "8ad07d7b-e588-4d02-9fde-0fd60e105290",
+    "grade": 3,
+    "note": "Software engineering internship in Bengaluru."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "2b4521c0-8f54-41ab-a281-1d44dd24b013",
+    "grade": 0,
+    "note": "Founding role asking 5+ years."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "55c6684f-02e7-4363-928b-5299a41d6b02",
+    "grade": 0,
+    "note": "New graduate role, Los Angeles only."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "38417474-c048-451e-a4c1-0b4cfd24b3ee",
+    "grade": 0,
+    "note": "Asks 3-6 years."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "2ef35d75-99a2-4597-abaf-3ef119d75c4b",
+    "grade": 0,
+    "note": "Senior-level release engineering."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "127fbd8e-0053-45e5-a090-c0f0b10d883b",
+    "grade": 0,
+    "note": "Asks 3+ years, Canada."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "bed6e556-9904-4644-ab8e-7de939c4280d",
+    "grade": 0,
+    "note": "Asks 5+ years."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "fa4f4cfc-0f44-43aa-9fa7-ad2e1eb0c9f3",
+    "grade": 2,
+    "note": "Internship in India, remote, for students; infrastructure in Go and Python, not frontend."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "a42d2f35-011c-48ab-9268-8ae88ed8f580",
+    "grade": 0,
+    "note": "New graduate role in New York, in office, no visa."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "8784cd5c-94e1-4a38-bca7-9edc48f57a16",
+    "grade": 0,
+    "note": "North America only."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "e8c5c896-2646-4694-b8fc-edc047970ca7",
+    "grade": 0,
+    "note": "Hybrid in San Francisco."
+  },
+  {
+    "profileId": "student-frontend",
+    "jobId": "b082b76f-8064-4828-bde2-fcb03ebc523c",
+    "grade": 0,
+    "note": "Windows and .NET automation."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "4e784ac9-a010-4764-8e00-5003b2797c38",
+    "grade": 3,
+    "note": "Remote in Europe is named; retrieval systems backend."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "eda140cf-c3fc-4893-86b5-5bb7369d7fbd",
+    "grade": 0,
+    "note": "Asks 6+ years, in office in California."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "dd8885c0-3070-4e9b-a765-cba93ef444d6",
+    "grade": 0,
+    "note": "Asks 7+ years, Tel Aviv."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "a1938c29-4880-4d4e-b8b9-f3a4f202ba81",
+    "grade": 0,
+    "note": "Senior, Boston office."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "454530f6-a3fe-4d05-a65b-ca83597de25c",
+    "grade": 0,
+    "note": "Needs US work authorisation."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "9933d9c7-41f3-4d1e-b12e-da19efc4e536",
+    "grade": 0,
+    "note": "San Francisco office."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "73c0675d-32da-43fc-902b-6c987e330227",
+    "grade": 0,
+    "note": "Asks 5+ years, in office in California."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "7884a18b-c3c8-445d-94c1-4e67819b7d42",
+    "grade": 1,
+    "note": "Applied ML and LLM agents, but asks 5+ years and is in Berlin."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "5776cd45-cfbf-4c46-95b1-a6196a1de378",
+    "grade": 0,
+    "note": "US product engineering in TypeScript; not ML or data."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "1c74656d-17b3-4ade-a76d-2ca9b76f876e",
+    "grade": 0,
+    "note": "Asks 5+ years, in office in London."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "fc9c779d-58d9-4667-84f4-6d71778b0395",
+    "grade": 0,
+    "note": "Developer tooling, in office in California."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "869c4679-4ba3-4e7a-91cc-fa93e14dd361",
+    "grade": 1,
+    "note": "Remote friendly inference infrastructure, but Staff level."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "a3c74f5d-1052-4deb-a2ea-9a97c172d344",
+    "grade": 1,
+    "note": "Product analytics in Barcelona; no remote wording."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "2f4ddc45-aeda-4c17-85eb-f6119c9f3899",
+    "grade": 2,
+    "note": "Remote in Europe is named; product engineering rather than ML."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "4021f775-71d0-4cd2-ae43-8c7bb96a264f",
+    "grade": 0,
+    "note": "Hybrid in San Francisco."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "05e32097-80cf-45b1-a8df-aba21dca0199",
+    "grade": 1,
+    "note": "Worldwide remote, but freelance LLM QA testing."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "c9a8c909-2154-456b-b418-c7a0d6f67d43",
+    "grade": 0,
+    "note": "Senior, Canada."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "4c6f8c87-db70-4d67-b5ee-7b6c59d02af1",
+    "grade": 0,
+    "note": "Rust, US or Canada only."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "25ff59ac-d26c-485f-9391-3f920a00c937",
+    "grade": 1,
+    "note": "Worldwide remote, but TypeScript full stack needing 6 hours of US west coast overlap."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "d1c135bd-0616-407d-919d-5665c41e2fbc",
+    "grade": 1,
+    "note": "Remote backend, 2+ years, but Go and C++."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "2889a897-19a6-49a3-9a67-4d34e571c468",
+    "grade": 1,
+    "note": "Data science, but the location is Eastern Europe."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "b2dfee3f-262a-4b1c-a579-37e506dbe11d",
+    "grade": 0,
+    "note": "Anywhere in the USA only."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "2d656351-9711-45ad-ae84-a98138f6c16a",
+    "grade": 0,
+    "note": "Senior VoIP, United States."
+  },
+  {
+    "profileId": "ml-data",
+    "jobId": "c452c595-1419-470a-81d6-eccc06ec403b",
+    "grade": 0,
+    "note": "General software role in Eastern Europe."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "1d09aad4-eef2-418c-8291-0aa4185daf08",
+    "grade": 3,
+    "note": "TypeScript, React, Node and sandbox infrastructure."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "309224da-f2e7-4ab3-8e6f-7523893048a5",
+    "grade": 3,
+    "note": "Remote in the Americas, asks 6+ years, Next.js product work."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "3f3be630-0461-4ff4-8aec-36b09773b473",
+    "grade": 3,
+    "note": "Full stack, remote in the US."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "409de865-a7a1-40d2-95ab-0bc569911fcc",
+    "grade": 0,
+    "note": "Java in Bengaluru."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "5776cd45-cfbf-4c46-95b1-a6196a1de378",
+    "grade": 2,
+    "note": "Stack fits and US based, but asks only 2+ years."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "9192e152-c8b3-4f1f-acf0-78af071989ca",
+    "grade": 3,
+    "note": "Senior cloud platform role, US."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "c8665da4-c476-4848-b119-1959884de82b",
+    "grade": 3,
+    "note": "Senior full stack observability, US, in office."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "d14ab3b1-6814-4a74-acbb-fbd3d19da9c6",
+    "grade": 3,
+    "note": "TypeScript observability product, US."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "c72739a6-44f0-4425-8034-733f1120f107",
+    "grade": 1,
+    "note": "Remote in Argentina."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "07c00e5b-89fb-4a73-b0c9-985d35c67cb1",
+    "grade": 2,
+    "note": "Product engineering, but Staff level."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "2e6a3b19-eaff-4581-a1f5-f76d3d6a2cf2",
+    "grade": 0,
+    "note": "Hyderabad, junior pay band."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "d624c8da-9bd8-4574-b55e-4e959e4b10c6",
+    "grade": 3,
+    "note": "First senior engineer, 5+ years, US."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "1c1dd2dc-164b-4ae9-a1bf-8e1a1afe938a",
+    "grade": 2,
+    "note": "Remote and a close fit on CI work, but Staff level asking about 7 years."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "d033bc7d-5947-4e28-8f7d-1b765430e8dc",
+    "grade": 3,
+    "note": "Senior product engineer, remote US, asks 6+."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "99073ab6-b744-4d0c-8eef-bfbd24141eb5",
+    "grade": 2,
+    "note": "Remote US, but frontend-focused."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "153e1516-abd7-4dee-b8c7-a86ba616b3bf",
+    "grade": 3,
+    "note": "Remote US and Canada, TypeScript full stack and infrastructure."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "f43ffa6b-f790-46c9-8bb0-ee4cc4c29b2b",
+    "grade": 2,
+    "note": "US remote infrastructure, but GPU virtualisation."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "2aa5b907-5572-4cf7-9b62-454431f674d1",
+    "grade": 2,
+    "note": "US or India, senior full stack, ledger systems."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "421099d5-958b-4c92-a279-bcdf20efe3da",
+    "grade": 1,
+    "note": "Remote, but requires 4+ years of Go in production."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "9695b4f3-9e4e-4708-b857-42afae01c934",
+    "grade": 2,
+    "note": "Product engineering, but asks only 2+ years."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "1f87a8a6-360a-4d2e-add2-a82e6d926655",
+    "grade": 2,
+    "note": "New York hybrid, Staff level."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "58c3cfb0-6b13-4432-ba47-da87c44c7c73",
+    "grade": 3,
+    "note": "Senior product engineer, New York, 4+ years."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "4a7127d1-17f4-49b8-beda-98241165d7e0",
+    "grade": 2,
+    "note": "Founding full stack in a San Francisco house."
+  },
+  {
+    "profileId": "fullstack-devops",
+    "jobId": "5e7c98f0-6fd0-4c57-a22f-780603fb0089",
+    "grade": 0,
+    "note": "React Native, remote in Argentina."
+  }
+]
