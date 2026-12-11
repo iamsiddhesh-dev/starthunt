@@ -34,7 +34,8 @@ profile (resume + GitHub + LinkedIn text)
    ▼
 2. JD GATES ── in JS, because they aren't expressible in SQL
       "N+ years" requirement scan · active-enrollment detection
-   │  drops ~37% of the pool
+      required language · office days elsewhere · region limits
+   │  drops jobs this person cannot take, before any tokens are spent
    ▼
 3. LLM RE-RANK ── batches of 8, concurrency 2
       true-capability overlap · requirement fit · location feasibility
@@ -43,14 +44,49 @@ profile (resume + GitHub + LinkedIn text)
 4. LINK LIVENESS ── HEAD-check every apply URL, drop same-day closures
    │
    ▼
-every role scoring ≥70 (not a fixed top-N)
+every role scoring ≥50 (not a fixed top-N)
 ```
 
-**Selection is threshold-based, not top-N.** Everything scoring ≥70 comes back,
-however many that is, relaxed once to 60 if the result would be too sparse to be
-useful, capped at 40. If the corpus genuinely has three good matches for you, you
-get three — padding the list to ten with roles that don't fit is the failure mode
-this avoids.
+**Selection is threshold-based, not top-N.** Everything scoring ≥50 comes back,
+however many that is, out of the 24 jobs scored. If the corpus has three good
+matches for you, you get three. The bar was 70, relaxed to 60, until the eval
+below showed it was hiding about half of the good jobs.
+
+### Does it rank well?
+
+Measured against 96 hand-checked grades: 4 made-up candidates, 24 real postings
+each (`apps/web/eval/`). precision@10 is how many of 10 slots hold a job worth
+applying to; nDCG@10 also rewards putting the better job higher.
+
+| Setup | precision@10 | nDCG@10 |
+|---|---|---|
+| Vector similarity only | 0.275 | 0.437 |
+| Re-rank as it first shipped (bar 70/60, no language or place gates) | 0.300 | 0.504 |
+| With the language, office and region gates | 0.350 | 0.602 |
+| With the gates and a bar of 50 | 0.388 | 0.662 |
+| Vector order plus all gates, no re-rank | 0.425 | 0.811 |
+
+What it says, including the part that is not flattering:
+
+- **The gates did most of the work**, and they cost no tokens.
+- **The re-rank has not beaten similarity order on this set.** Its value so far is
+  the written reason and gaps on each card. Four candidates is too few to remove
+  it on, so it stays and the question is open.
+- **The re-rank is noisy**: the same job scored twice differs by about 10 points.
+- precision@10 looks low partly because three of the four candidates have only 2
+  to 4 good jobs in their pool.
+- The gates were written while looking at these grades, so expect them to do
+  worse on new jobs.
+
+```bash
+pnpm --filter web eval:ranking -- --vector                  # offline, free
+pnpm --filter web eval:ranking -- --replay gated gated2     # offline, from saved model answers
+pnpm --filter web eval:ranking -- --cutoffs gated gated2    # offline, other score bars
+pnpm --filter web eval:ranking -- --run mylabel             # live, about 30-45k tokens
+```
+
+Every number and its command is in [docs/NUMBERS.md](docs/NUMBERS.md); why the
+set is built this way is in [docs/adr/0002-ranking-eval.md](docs/adr/0002-ranking-eval.md).
 
 ### Stage 1 is one query on purpose
 
@@ -295,10 +331,10 @@ Re-run it before adding any model to a chain.
   top 24 — a real change to what the matcher returns, so it's a knob rather than a
   default. The costs are measured and recorded: 90 days is −0.6% mean cosine, 30
   days is −5.5%.
-- **Ranking quality inherits from one LLM call.** Stage 3 is where every result's
-  quality comes from. There is no offline eval set scoring the re-rank against
-  labelled ground truth yet, so "it ranks well" is a judgment, not a measurement —
-  the honest gap in this repo.
+- **The ranking eval is small.** 4 candidates and 96 grades, drafted by a model
+  and checked by one person. It can catch a large change, not a small one.
+- **The place and language gates read plain wording.** An office job that never
+  says so gets through, and a place not on the list is not recognised.
 - **Free-tier capacity is the ceiling on everything.** Groq caps each model by
   tokens, per minute and per day (200,000 a day on `gpt-oss-120b`), and one
   search is a large share of both. A new user's first visit (hello, resume,
