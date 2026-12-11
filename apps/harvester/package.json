@@ -9,6 +9,7 @@
     "harvest": "node --env-file=../web/.env node_modules/tsx/dist/cli.mjs src/run.ts",
     "harvest:ci": "node node_modules/tsx/dist/cli.mjs src/run.ts",
     "backfill:gates": "node --env-file=../web/.env node_modules/tsx/dist/cli.mjs scripts/backfill-gates.ts",
+    "check:links": "node --env-file=../web/.env node_modules/tsx/dist/cli.mjs scripts/check-link-verdicts.ts",
     "measure:harvest": "node --env-file=../web/.env node_modules/tsx/dist/cli.mjs scripts/measure-harvest.ts"
   },
   "dependencies": {

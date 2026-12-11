@@ -4,7 +4,7 @@
 
 import { desc, sql } from "drizzle-orm";
 import { createDb } from "@starthunt/db";
-import { harvestRuns, jobs } from "@starthunt/db/schema";
+import { companies, harvestRuns, jobs } from "@starthunt/db/schema";
 import { consecutiveDays, runMinutes } from "../src/metrics";
 
 const db = createDb(process.env.DATABASE_URL!);
@@ -32,6 +32,26 @@ async function main() {
       embedded: sql<number>`count(*) filter (where is_active and duplicate_of is null and embedding is not null)::int`,
     })
     .from(jobs);
+
+  const sources = await db
+    .select({
+      source: jobs.source,
+      active: sql<number>`count(*)::int`,
+      remote: sql<number>`count(*) filter (where is_remote)::int`,
+      escaped: sql<number>`count(*) filter (where description like '%&lt;%')::int`,
+    })
+    .from(jobs)
+    .where(sql`is_active`)
+    .groupBy(jobs.source)
+    .orderBy(jobs.source);
+  console.log("\nsource       active  remote  escaped markup");
+  for (const s of sources) {
+    console.log(`${s.source.padEnd(11)} ${String(s.active).padStart(7)} ${String(s.remote).padStart(7)} ${String(s.escaped).padStart(15)}`);
+  }
+  const [{ boards }] = await db
+    .select({ boards: sql<number>`count(*) filter (where ats_status = 'found')::int` })
+    .from(companies);
+  console.log(`companies with a board ${boards}`);
 
   const time = runMinutes(runs);
   const days = runs.map((r) => ({ startedAt: r.startedAt, finishedAt: r.finishedAt, status: r.status }));
