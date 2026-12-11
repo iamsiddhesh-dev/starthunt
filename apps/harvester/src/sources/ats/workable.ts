@@ -9,7 +9,7 @@ interface WorkableJob {
   title?: string;
   description?: string;
   location?: { city?: string; region?: string; country?: string };
-  remote?: boolean;
+  telecommuting?: boolean;
   type?: string;
   url?: string;
   application_url?: string;
@@ -42,7 +42,7 @@ export async function fetchJobs(slug: string): Promise<NormalizedJob[] | null> {
       title: j.title ?? "",
       description: j.description ?? null,
       location: loc,
-      isRemote: j.remote ?? /remote/i.test(loc ?? ""),
+      isRemote: j.telecommuting ?? /remote/i.test(loc ?? ""),
       employmentType: j.type ?? null,
       salaryMin: null,
       salaryMax: null,

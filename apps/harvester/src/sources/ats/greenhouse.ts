@@ -10,6 +10,7 @@ interface GreenhouseJob {
   title?: string;
   location?: { name?: string };
   absolute_url?: string;
+  first_published?: string;
   updated_at?: string;
   content?: string;
 }
@@ -20,12 +21,21 @@ function url(slug: string): string {
   )}/jobs?content=true`;
 }
 
-function stripHtml(html?: string): string | null {
-  if (!html) return null;
-  return html
-    .replace(/<[^>]+>/g, " ")
+const unescapeHtml = (s: string) =>
+  s
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
     .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
+    // Last, so one pass removes one layer of escaping and no more.
+    .replace(/&amp;/g, "&");
+
+// The API sends the markup itself escaped ("&lt;p&gt;"): unescape it to see the
+// tags, remove them, then unescape the text.
+function plainText(content?: string): string | null {
+  if (!content) return null;
+  return unescapeHtml(unescapeHtml(content).replace(/<[^<>]+>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -41,14 +51,19 @@ export async function fetchJobs(slug: string): Promise<NormalizedJob[] | null> {
       source: "greenhouse",
       externalId: `greenhouse:${slug}:${j.id ?? j.absolute_url ?? j.title}`,
       title: j.title ?? "",
-      description: stripHtml(j.content),
+      description: plainText(j.content),
       location: loc,
       isRemote: /remote/i.test(loc ?? ""),
       employmentType: null,
       salaryMin: null,
       salaryMax: null,
       applyUrl: j.absolute_url ?? null,
-      postedAt: j.updated_at ? new Date(j.updated_at) : null,
+      // `updated_at` moves on every edit, so an old posting would look new.
+      postedAt: j.first_published
+        ? new Date(j.first_published)
+        : j.updated_at
+          ? new Date(j.updated_at)
+          : null,
     } satisfies NormalizedJob;
   });
 }
