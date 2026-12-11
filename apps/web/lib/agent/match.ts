@@ -497,7 +497,12 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
     opts,
   );
 
-  const gate = (rows: Ranked[]) => applyJdGates(rows, maxYears, profile.isCurrentStudent);
+  const seeker = {
+    location: profile.location,
+    languages: profile.languages ?? [],
+    searchPref: opts.locationPref,
+  };
+  const gate = (rows: Ranked[]) => applyJdGates(rows, maxYears, profile.isCurrentStudent, seeker);
 
   log("Stages 1+2 — rule filter and vector rank (SQL)");
   let shortlist = await shortlistByVector(
@@ -507,7 +512,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
     profile.embedding,
     window,
   );
-  let { kept, yearsDropped, enrollmentDropped } = gate(shortlist);
+  let { kept, yearsDropped, enrollmentDropped, ineligible } = gate(shortlist);
 
   // The one case the window can get wrong: a search where the gates happen to
   // eat almost everything near the top of the ranking. The old path could not
@@ -524,11 +529,11 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
       profile.embedding,
       widened,
     );
-    ({ kept, yearsDropped, enrollmentDropped } = gate(shortlist));
+    ({ kept, yearsDropped, enrollmentDropped, ineligible } = gate(shortlist));
   }
 
   log(
-    `  ${shortlist.length} ranked, ${kept.length} survived gates (role='${opts.roleFocus}', loc='${opts.locationPref}', team='${opts.teamSizeBucket ?? "any"}', maxYears=${maxYears}, seniorTitlesDropped=${dropSeniorTitles}; ${yearsDropped} dropped by JD years gate, ${enrollmentDropped} dropped by active-enrollment gate)`,
+    `  ${shortlist.length} ranked, ${kept.length} survived gates (role='${opts.roleFocus}', loc='${opts.locationPref}', team='${opts.teamSizeBucket ?? "any"}', maxYears=${maxYears}, seniorTitlesDropped=${dropSeniorTitles}; ${yearsDropped} dropped by JD years gate, ${enrollmentDropped} dropped by active-enrollment gate; ${ineligible.language} for language, ${ineligible.office} for office days, ${ineligible.region} for region)`,
   );
 
   const ranked = kept.slice(0, topK);

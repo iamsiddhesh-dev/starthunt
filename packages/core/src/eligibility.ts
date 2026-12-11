@@ -113,12 +113,16 @@ export interface Seeker {
   searchPref: "local" | "remote" | "anywhere";
 }
 
-export type Ineligible = "language" | "office-elsewhere" | "region";
+export type Ineligible = "language" | "office" | "region";
 
 /** Why this person cannot take this job, or null when nothing clearly rules it out. */
 export function ineligibleReason(job: JobText, who: Seeker): Ineligible | null {
   const lang = requiredLanguage(job.description);
   if (lang && !who.languages.includes(lang)) return "language";
+
+  const mode = workModeOf(job);
+  const office = mode === "hybrid" || mode === "onsite";
+  if (office && who.searchPref === "remote") return "office";
 
   // Without knowing where they are, place says nothing.
   const home = regionsOf(who.location)[0];
@@ -127,11 +131,8 @@ export function ineligibleReason(job: JobText, who: Seeker): Ineligible | null {
   const place = job.location ?? "";
   const there = regionsOf(place);
   const atHome = there.includes(home);
-  const mode = workModeOf(job);
 
-  if (!atHome && there.length > 0 && (mode === "hybrid" || mode === "onsite") && who.searchPref !== "anywhere") {
-    return "office-elsewhere";
-  }
+  if (office && !atHome && there.length > 0 && who.searchPref !== "anywhere") return "office";
   if (atHome || ANYWHERE_RX.test(place)) return null;
   // The posting's location names other regions only. For a remote role that is
   // the limit on who may apply. An "anywhere" searcher will move for an office

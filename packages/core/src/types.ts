@@ -26,6 +26,8 @@ export interface MatchProfile {
   // stated education status; defaults to false when unknown.
   isCurrentStudent: boolean;
   location: string | null;
+  // Languages the resume or LinkedIn text names, besides English.
+  languages?: string[];
   skills: string[];
   projects: MatchProject[];
   // Real jobs/internships, kept as a first-class structured field (not buried

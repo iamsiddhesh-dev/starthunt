@@ -58,7 +58,9 @@ describe("requiredLanguage", () => {
 describe("ineligibleReason", () => {
   it("drops an office job in another region unless they will relocate", () => {
     const hybrid = job("Foster City, CA", "In office 3 days a week.");
-    expect(ineligibleReason(hybrid, pune)).toBe("office-elsewhere");
+    expect(ineligibleReason(hybrid, pune)).toBe("office");
+    // Someone who asked for remote only is not offered office days at home either.
+    expect(ineligibleReason(job("Pune", "In office 3 days a week."), { ...pune, searchPref: "remote" })).toBe("office");
     expect(ineligibleReason(hybrid, { ...pune, searchPref: "anywhere" })).toBeNull();
     expect(ineligibleReason(job("Bengaluru", "In office 3 days a week."), pune)).toBeNull();
   });
