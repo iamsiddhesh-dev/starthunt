@@ -10,6 +10,7 @@ interface AshbyJob {
   title?: string;
   location?: string;
   isRemote?: boolean;
+  workplaceType?: string; // "Remote" | "Hybrid" | "OnSite"
   employmentType?: string;
   publishedAt?: string;
   jobUrl?: string;
@@ -52,7 +53,9 @@ export async function fetchJobs(slug: string): Promise<NormalizedJob[] | null> {
       title: j.title ?? "",
       description: j.descriptionPlain ?? null,
       location: j.location ?? null,
-      isRemote: j.isRemote ?? false,
+      // isRemote is also true for most hybrid roles (33 of 36 on one board), so
+      // workplaceType decides when the posting has it.
+      isRemote: j.workplaceType ? j.workplaceType === "Remote" : (j.isRemote ?? false),
       employmentType: j.employmentType ?? null,
       salaryMin: min,
       salaryMax: max,

@@ -3,6 +3,7 @@
 // hand-assembly so the request path and the exit-test script build the same
 // shape from the same source data.
 
+import { languagesIn } from "@starthunt/core";
 import type { MatchProfile, MatchProject, MatchExperience } from "./match";
 import type { ResumeFacts } from "@/lib/profile/resume";
 
@@ -10,6 +11,8 @@ interface ProfileRow {
   name: string | null;
   seniority: string | null;
   resumeFacts: unknown;
+  resumeText?: string | null;
+  linkedinText?: string | null;
   skills: string[] | null;
   projects: unknown;
   embedding: unknown;
@@ -56,6 +59,7 @@ export function buildMatchProfileFromRow(row: ProfileRow): MatchProfile {
     yearsExperience: facts?.yearsOfExperience ?? 0,
     isCurrentStudent: facts?.isCurrentStudent ?? false,
     location: facts?.location ?? null,
+    languages: languagesIn(`${row.resumeText ?? ""}\n${row.linkedinText ?? ""}`),
     skills: row.skills ?? [],
     projects: (row.projects as MatchProject[] | null) ?? [],
     experience: (facts?.experience ?? []).map(

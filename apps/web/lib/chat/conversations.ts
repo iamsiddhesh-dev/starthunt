@@ -366,7 +366,11 @@ export async function hydrateJobCards(userId: string, matchIds: string[]): Promi
 
   const byId = new Map(
     rows.map((r) => {
-      const breakdown = (r.breakdown ?? {}) as { vectorScore?: number; hiringSignal?: string };
+      const breakdown = (r.breakdown ?? {}) as {
+        vectorScore?: number;
+        hiringSignal?: string;
+        workLabel?: RankedMatch["workLabel"];
+      };
       const card: RankedMatch = {
         matchId: r.matchId,
         jobId: r.jobId,
@@ -374,6 +378,8 @@ export async function hydrateJobCards(userId: string, matchIds: string[]): Promi
         company: r.company,
         location: r.location,
         isRemote: r.isRemote ?? false,
+        // Rows saved before the label was stored have only the board's flag.
+        workLabel: breakdown.workLabel !== undefined ? breakdown.workLabel : r.isRemote ? "listed as remote" : null,
         applyUrl: r.applyUrl,
         teamSize: r.teamSize,
         ycBatch: r.ycBatch,

@@ -1,0 +1,46 @@
+{
+  "17d6cef2-da5b-47a6-b194-1531b02b52fd": {
+    "title": "Software Engineer (internship)",
+    "summary": [
+      "Tailor, Tokyo. An ERP software company. Paid by the hour.",
+      "Required: believes in the company's mission; a student aged 16+ who wants to join full time as a new graduate from April 2027 or later.",
+      "The posting states no language level, but it is written only in Japanese and the work is in Tokyo."
+    ]
+  },
+  "90304b02-1b43-4da4-a4eb-9c9d0cc3da06": {
+    "title": "Software Engineer, Application (contract)",
+    "summary": [
+      "Tailor, Tokyo, hybrid. Builds custom web apps for clients with Next.js and TypeScript.",
+      "Required: backend API and database design on a commercial service; 2+ years as a frontend engineer; TypeScript and Next.js; agile teamwork; NATIVE-LEVEL JAPANESE; LIVING IN JAPAN."
+    ]
+  },
+  "e3a995a5-493d-4876-9e20-f053e9cadfbe": {
+    "title": "Software Engineer, Web (contract)",
+    "summary": [
+      "Tailor, Tokyo, hybrid. Frontend of custom client web apps with Next.js and TypeScript.",
+      "Required: 2+ years as a frontend engineer; TypeScript and Next.js; able to work remotely; NATIVE-LEVEL JAPANESE; LIVING IN JAPAN."
+    ]
+  },
+  "774b8577-6faf-4e2e-9e22-0607c75df3e7": {
+    "title": "Frontend Engineer",
+    "summary": [
+      "Tailor, Tokyo. Fully remote. Builds React applications and an internal component framework.",
+      "Required: the Japanese list says 3+ years frontend, the English list says 5+; React, TypeScript, Next.js; has led a team as tech lead; JAPANESE (JLPT N2, the second-highest level)."
+    ]
+  },
+  "1fd13f2b-44eb-4ecc-a250-f79221782dd5": {
+    "title": "Frontend Engineer (contract)",
+    "summary": [
+      "Tailor, Tokyo. Remote work possible. Same work and requirements as the permanent Frontend Engineer role.",
+      "Required: 3+ years frontend (5+ in the English list); React, TypeScript, Next.js; tech lead experience; JAPANESE (JLPT N2)."
+    ]
+  },
+  "2acdd348-22de-476e-ab37-15cf464406f5": {
+    "title": "Software Engineer (new graduate)",
+    "summary": [
+      "Tailor, Tokyo. Permanent role for new graduates.",
+      "Required: believes in the company's mission; a student aged 16+ who wants to join as a new graduate from April 2026 or later.",
+      "The posting states no language level, but it is written only in Japanese and the work is in Tokyo."
+    ]
+  }
+}

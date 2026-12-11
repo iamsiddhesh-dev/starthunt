@@ -1,5 +1,6 @@
 // The filters that run on a job description after the SQL shortlist.
 
+import { ineligibleReason, type Ineligible, type Seeker } from "./eligibility";
 import { stripHtml } from "./text";
 import type { Candidate } from "./types";
 
@@ -49,13 +50,16 @@ export function seniorityDefaults(yearsExperience: number): { maxYears: number; 
 }
 
 /** Drops the jobs the candidate cannot get, and counts why. */
-export function applyJdGates<T extends { cand: Pick<Candidate, "description"> }>(
+export function applyJdGates<T extends { cand: Pick<Candidate, "description"> & { location?: string | null } }>(
   rows: T[],
   maxYears: number,
   isCurrentStudent: boolean,
-): { kept: T[]; yearsDropped: number; enrollmentDropped: number } {
+  // Who is searching. Without it the language and place gates are skipped.
+  seeker?: Seeker,
+): { kept: T[]; yearsDropped: number; enrollmentDropped: number; ineligible: Record<Ineligible, number> } {
   let yearsDropped = 0;
   let enrollmentDropped = 0;
+  const ineligible: Record<Ineligible, number> = { language: 0, office: 0, region: 0 };
   const kept = rows.filter((r) => {
     const req = requiredYears(r.cand.description);
     if (req !== null && req > maxYears) {
@@ -69,7 +73,14 @@ export function applyJdGates<T extends { cand: Pick<Candidate, "description"> }>
       enrollmentDropped++;
       return false;
     }
+    const why =
+      seeker &&
+      ineligibleReason({ location: r.cand.location ?? null, description: r.cand.description }, seeker);
+    if (why) {
+      ineligible[why]++;
+      return false;
+    }
     return true;
   });
-  return { kept, yearsDropped, enrollmentDropped };
+  return { kept, yearsDropped, enrollmentDropped, ineligible };
 }

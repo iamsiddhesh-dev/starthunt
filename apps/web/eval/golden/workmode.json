@@ -1,0 +1,354 @@
+{
+  "d874d790-e9dd-4994-8f38-b4a2995ac9fc": {
+    "mode": "Hybrid",
+    "detail": "in office Mon, Wed, Fri"
+  },
+  "b0aca6af-7e38-4f82-b974-32c7fb65e493": {
+    "mode": "Hybrid",
+    "detail": "in office Mon, Wed, Fri"
+  },
+  "07c00e5b-89fb-4a73-b0c9-985d35c67cb1": {
+    "mode": "Hybrid",
+    "detail": "in office Mon, Wed, Fri"
+  },
+  "eda140cf-c3fc-4893-86b5-5bb7369d7fbd": {
+    "mode": "Hybrid",
+    "detail": "in office Mon, Wed, Fri"
+  },
+  "73c0675d-32da-43fc-902b-6c987e330227": {
+    "mode": "Hybrid",
+    "detail": "in office Mon, Wed, Fri"
+  },
+  "fc9c779d-58d9-4667-84f4-6d71778b0395": {
+    "mode": "Hybrid",
+    "detail": "in office Mon, Wed, Fri"
+  },
+  "9192e152-c8b3-4f1f-acf0-78af071989ca": {
+    "mode": "Hybrid",
+    "detail": "in office Mon, Wed, Fri"
+  },
+  "3ffcb3eb-7bb1-4309-a680-2e90a95db07d": {
+    "mode": "Hybrid",
+    "detail": "3-4 days a week in office"
+  },
+  "ac189ee1-32a2-4c70-b0bd-dc86943d7fa1": {
+    "mode": "Hybrid",
+    "detail": "3-4 days a week in office"
+  },
+  "1c74656d-17b3-4ade-a76d-2ca9b76f876e": {
+    "mode": "Hybrid",
+    "detail": "3-4 days a week in office"
+  },
+  "90304b02-1b43-4da4-a4eb-9c9d0cc3da06": {
+    "mode": "Hybrid",
+    "detail": "the posting says remote and office mixed"
+  },
+  "e3a995a5-493d-4876-9e20-f053e9cadfbe": {
+    "mode": "Hybrid",
+    "detail": "the posting says remote and office mixed"
+  },
+  "9c66a422-ef28-4689-9c6b-e239121194e6": {
+    "mode": "Hybrid",
+    "detail": "4 days a week in office"
+  },
+  "a42d2f35-011c-48ab-9268-8ae88ed8f580": {
+    "mode": "Hybrid",
+    "detail": "4 days a week in office"
+  },
+  "55c6684f-02e7-4363-928b-5299a41d6b02": {
+    "mode": "Hybrid",
+    "detail": "at least 3 days a week in office"
+  },
+  "e8c5c896-2646-4694-b8fc-edc047970ca7": {
+    "mode": "Hybrid",
+    "detail": "at least 3 days a week in office"
+  },
+  "4021f775-71d0-4cd2-ae43-8c7bb96a264f": {
+    "mode": "Hybrid",
+    "detail": "at least 3 days a week in office"
+  },
+  "454530f6-a3fe-4d05-a65b-ca83597de25c": {
+    "mode": "Hybrid",
+    "detail": "on-site required part of the week"
+  },
+  "dd8885c0-3070-4e9b-a765-cba93ef444d6": {
+    "mode": "Hybrid",
+    "detail": "hybrid, no day count"
+  },
+  "1f87a8a6-360a-4d2e-add2-a82e6d926655": {
+    "mode": "Hybrid",
+    "detail": "hybrid, no day count"
+  },
+  "1d09aad4-eef2-418c-8291-0aa4185daf08": {
+    "mode": "On-site",
+    "detail": "in office 4-5 days a week"
+  },
+  "c8665da4-c476-4848-b119-1959884de82b": {
+    "mode": "On-site",
+    "detail": "in office 5 days a week"
+  },
+  "58c3cfb0-6b13-4432-ba47-da87c44c7c73": {
+    "mode": "On-site",
+    "detail": "in office 5 days a week"
+  },
+  "2b4521c0-8f54-41ab-a281-1d44dd24b013": {
+    "mode": "On-site",
+    "detail": "office only; no remote or hybrid"
+  },
+  "9695b4f3-9e4e-4708-b857-42afae01c934": {
+    "mode": "On-site",
+    "detail": "San Francisco strongly preferred; remote only for exceptional candidates"
+  },
+  "4a7127d1-17f4-49b8-beda-98241165d7e0": {
+    "mode": "On-site",
+    "detail": "works from a shared house in San Francisco"
+  },
+  "774b8577-6faf-4e2e-9e22-0607c75df3e7": {
+    "mode": "Remote",
+    "detail": "fully remote"
+  },
+  "05e32097-80cf-45b1-a8df-aba21dca0199": {
+    "mode": "Remote",
+    "detail": "anywhere"
+  },
+  "421099d5-958b-4c92-a279-bcdf20efe3da": {
+    "mode": "Remote",
+    "detail": "anywhere"
+  },
+  "d1c135bd-0616-407d-919d-5665c41e2fbc": {
+    "mode": "Remote",
+    "detail": "anywhere"
+  },
+  "b082b76f-8064-4828-bde2-fcb03ebc523c": {
+    "mode": "Remote",
+    "detail": "anywhere"
+  },
+  "25ff59ac-d26c-485f-9391-3f920a00c937": {
+    "mode": "Remote",
+    "detail": "anywhere with 6 hours overlap with the US west coast"
+  },
+  "5776cd45-cfbf-4c46-95b1-a6196a1de378": {
+    "mode": "Remote",
+    "detail": "or at the office"
+  },
+  "d033bc7d-5947-4e28-8f7d-1b765430e8dc": {
+    "mode": "Remote",
+    "detail": "or at the office"
+  },
+  "8e5459c2-7d4e-467f-8a74-5a8a8b1b0e3b": {
+    "mode": "Remote",
+    "detail": "or San Francisco / New York office"
+  },
+  "4e784ac9-a010-4764-8e00-5003b2797c38": {
+    "mode": "Remote",
+    "detail": "North America or Europe, or San Francisco office"
+  },
+  "2f4ddc45-aeda-4c17-85eb-f6119c9f3899": {
+    "mode": "Remote",
+    "detail": "North America or Europe, or San Francisco office"
+  },
+  "fa4f4cfc-0f44-43aa-9fa7-ad2e1eb0c9f3": {
+    "mode": "Remote",
+    "detail": "within India"
+  },
+  "2ef35d75-99a2-4597-abaf-3ef119d75c4b": {
+    "mode": "Remote",
+    "detail": "all-remote company; some countries excluded"
+  },
+  "9ecf2092-aead-494a-9c4e-d6955572b82c": {
+    "mode": "Remote",
+    "detail": "all-remote company; some roles are limited by location"
+  },
+  "171ff57d-7ac0-4a86-af9e-063d07b17f03": {
+    "mode": "Remote",
+    "detail": "remote-first, globally distributed"
+  },
+  "acd19f01-f6d2-4ee6-b265-7b4f3b298494": {
+    "mode": "Remote",
+    "detail": "Americas only"
+  },
+  "9147b509-5f7b-44c8-acff-4cb67c111b97": {
+    "mode": "Remote",
+    "detail": "Europe only"
+  },
+  "4725b4c2-b7c7-423f-8b68-89d6c710dd6e": {
+    "mode": "Remote",
+    "detail": "6-month contract with a European team"
+  },
+  "127fbd8e-0053-45e5-a090-c0f0b10d883b": {
+    "mode": "Remote",
+    "detail": "countries where Reddit has an office presence"
+  },
+  "8784cd5c-94e1-4a38-bca7-9edc48f57a16": {
+    "mode": "Remote",
+    "detail": "North America"
+  },
+  "869c4679-4ba3-4e7a-91cc-fa93e14dd361": {
+    "mode": "Remote",
+    "detail": "remote friendly, offices in several cities"
+  },
+  "309224da-f2e7-4ab3-8e6f-7523893048a5": {
+    "mode": "Remote",
+    "detail": "Americas or European time zones"
+  },
+  "3f3be630-0461-4ff4-8aec-36b09773b473": {
+    "mode": "Remote",
+    "detail": "in the US, or hybrid at San Francisco / New York"
+  },
+  "c72739a6-44f0-4425-8034-733f1120f107": {
+    "mode": "Remote",
+    "detail": "in Argentina"
+  },
+  "5e7c98f0-6fd0-4c57-a22f-780603fb0089": {
+    "mode": "Remote",
+    "detail": "in Argentina"
+  },
+  "1c1dd2dc-164b-4ae9-a1bf-8e1a1afe938a": {
+    "mode": "Remote",
+    "detail": "North America and Europe"
+  },
+  "99073ab6-b744-4d0c-8eef-bfbd24141eb5": {
+    "mode": "Remote",
+    "detail": "in the US only"
+  },
+  "4c6f8c87-db70-4d67-b5ee-7b6c59d02af1": {
+    "mode": "Remote",
+    "detail": "US or Canada"
+  },
+  "153e1516-abd7-4dee-b8c7-a86ba616b3bf": {
+    "mode": "Remote",
+    "detail": "US, Canada, Brazil, India, UK or EU, on US hours"
+  },
+  "f43ffa6b-f790-46c9-8bb0-ee4cc4c29b2b": {
+    "mode": "Remote",
+    "detail": "in a US time zone; no visa sponsorship"
+  },
+  "17d6cef2-da5b-47a6-b194-1531b02b52fd": {
+    "mode": "Not stated",
+    "detail": "pays travel by days spent in the office, so probably some office days"
+  },
+  "44bbcf36-8479-4267-9ee9-d452b29a39fc": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "c8806fa8-9cda-473f-be4b-e72fa9fd0037": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "2ab27607-d889-4203-87a4-de789dbc181e": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "757d93e8-5367-4bba-97ae-7fcd277963d4": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "1a3aff33-62be-47d0-8617-c267490ac774": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "bed6e556-9904-4644-ab8e-7de939c4280d": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "35ebccec-4aee-436f-a5fe-a544ef6dc447": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "c276f823-c5c5-4e95-9109-51e26c013c5a": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "d550c0f9-6d91-4cc8-ae9c-95e136a76512": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "bdb80ac4-dc10-456b-9586-3088aadfc6c2": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "788dc51c-8a3f-425f-a264-dd986412fc6b": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "81a8a6c8-55a4-4c5b-8378-3370ff13ecd0": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "2acdd348-22de-476e-ab37-15cf464406f5": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "1fd13f2b-44eb-4ecc-a250-f79221782dd5": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "29b1d9f2-9d06-4752-8508-924680301ca5": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "8ad07d7b-e588-4d02-9fde-0fd60e105290": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "38417474-c048-451e-a4c1-0b4cfd24b3ee": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "a1938c29-4880-4d4e-b8b9-f3a4f202ba81": {
+    "mode": "Not stated",
+    "detail": "'join the team here in Boston'"
+  },
+  "9933d9c7-41f3-4d1e-b12e-da19efc4e536": {
+    "mode": "Not stated",
+    "detail": "location reads 'SF Office'"
+  },
+  "7884a18b-c3c8-445d-94c1-4e67819b7d42": {
+    "mode": "Not stated",
+    "detail": "talks about its offices; 20 days a year working from abroad"
+  },
+  "a3c74f5d-1052-4deb-a2ea-9a97c172d344": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "c9a8c909-2154-456b-b418-c7a0d6f67d43": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "2889a897-19a6-49a3-9a67-4d34e571c468": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "b2dfee3f-262a-4b1c-a579-37e506dbe11d": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "2d656351-9711-45ad-ae84-a98138f6c16a": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "c452c595-1419-470a-81d6-eccc06ec403b": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "409de865-a7a1-40d2-95ab-0bc569911fcc": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "d14ab3b1-6814-4a74-acbb-fbd3d19da9c6": {
+    "mode": "Not stated",
+    "detail": "mentions in-office lunches only"
+  },
+  "2e6a3b19-eaff-4581-a1f5-f76d3d6a2cf2": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "d624c8da-9bd8-4574-b55e-4e959e4b10c6": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  },
+  "2aa5b907-5572-4cf7-9b62-454431f674d1": {
+    "mode": "Not stated",
+    "detail": "the posting does not say"
+  }
+}

@@ -48,3 +48,6 @@ next-env.d.ts
 # agent config, not for showcase
 AGENTS.md
 CLAUDE.md
+
+# the ranking eval's local review page
+apps/web/eval/review.html

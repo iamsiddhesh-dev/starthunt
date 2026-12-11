@@ -17,7 +17,7 @@
 //        JavaScript over up to 1500 whole job rows shipped out of Postgres —
 //        up to 22.5 MB per search, measured, against a 5 GB/month egress
 //        allowance. Ranking in place sends the vectors nowhere.
-//   3. LLM re-rank        — scores those ~60 (in token-safe batches, see
+//   3. LLM re-rank        — scores the top 24 (in token-safe batches, see
 //        RERANK_BATCH_SIZE) on true-capability overlap (real experience first,
 //        projects second), requirement/seniority match, location
 //        feasibility and hiring-signal strength -> every job that scores above
@@ -37,16 +37,15 @@ import { mapLimit, UA } from "@/lib/sources/http";
 import {
   RERANK_BATCH_SIZE,
   applyJdGates,
-  chunk,
   jobEmbeddingText,
-  mapBatchScores,
   requiredYears,
   requiresActiveEnrollment,
+  rerankAndSelect,
   rerankPrompt,
   rerankSchema,
-  selectByThreshold,
-  seniorityDefaults,
+  resolveMatchOptions,
   type Candidate,
+  type MatchOptionOverrides,
   type MatchExperience,
   type MatchProfile,
   type MatchProject,
@@ -66,7 +65,9 @@ export type TeamSizeBucket = "lt10" | "10-50" | "50-200" | "any";
 export { jobEmbeddingText, requiredYears, requiresActiveEnrollment, rerankPrompt, rerankSchema };
 export type { Candidate, MatchExperience, MatchProfile, MatchProject, Ranked, RankedMatch };
 
-export interface MatchOptions {
+// The numeric overrides (seniority gate, sizes, score thresholds) and their
+// defaults are resolveMatchOptions in packages/core.
+export interface MatchOptions extends MatchOptionOverrides {
   // Whose search this is. The re-rank prompt carries their profile, so cached
   // scores are only ever served back to them. Scripts pass "script".
   userId: string;
@@ -74,27 +75,11 @@ export interface MatchOptions {
   locationPref: LocationPref;
   teamSizeBucket?: TeamSizeBucket;
   excludeJobIds?: string[]; // already-applied jobs (Phase 5 wires the tracker in)
-  // Seniority gate. Defaults are derived from the candidate's yearsExperience,
-  // but the chat can override them (e.g. a user deliberately targeting a stretch
-  // level). maxYearsRequired = the most years a role may demand and still be
-  // shown; dropSeniorTitles = exclude Senior/Staff/Lead/… titles outright.
-  maxYearsRequired?: number;
-  dropSeniorTitles?: boolean;
-  candidateCap?: number; // rows the SQL shortlist returns for the JD gates to cut into; default max(150, 6*topK)
-  vectorTopK?: number; // hand-off size to the LLM; default 24 (3 batches of 8)
   // Oldest posting the shortlist will consider, in days. Unset by default: an
   // age bound changes what the matcher returns, which belongs to the
   // match-quality plan, not here. Measured costs are documented next to
   // IMPLAUSIBLE_POSTED_BEFORE.
   maxPostingAgeDays?: number;
-  // Selection is now score-threshold-based, not a fixed top-N: every candidate
-  // the LLM scores >= minScore is returned (real fit, whatever the count),
-  // relaxed to minScoreFallback if that's too sparse to be useful, capped at
-  // maxResults so a search can't return an unreasonably huge list.
-  minScore?: number; // default 70
-  minScoreFallback?: number; // default 60; used only if minScore yields < minResultsBeforeFallback
-  minResultsBeforeFallback?: number; // default 5
-  maxResults?: number; // hard cap on returned results; default 40
   verifyLinks?: boolean; // live-check the final apply URLs; default true
   // The caller's own provider keys (SCALE-PLAN D.1). Passed through to the
   // Stage-3 re-rank so a BYOK user's search runs on their quota, which is what
@@ -408,7 +393,7 @@ function matchConditions(
 // semantic match outside that window was invisible. That cap existed to bound
 // the egress this function just removed, so it is gone: ranking now runs over
 // every row matching the filter, and recency stops silently overriding fit.
-async function shortlistByVector(
+export async function shortlistByVector(
   opts: MatchOptions,
   dropSeniorTitles: boolean,
   profileLocation: string | null,
@@ -507,37 +492,17 @@ const RERANK_BUDGET_MS = 25_000;
 
 export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promise<RankedMatch[]> {
   const log = opts.log ?? (() => {});
-  const minScore = opts.minScore ?? 70;
-  const minScoreFallback = opts.minScoreFallback ?? 60;
-  const minResultsBeforeFallback = opts.minResultsBeforeFallback ?? 5;
-  const maxResults = opts.maxResults ?? 40;
-  // Fewer candidates handed to the LLM means fewer batches means fewer API
-  // calls — the cheapest lever for making a fixed free-tier quota stretch
-  // further, since job re-rank is the single heaviest task in the app (see
-  // RERANK_BATCH_SIZE). 24 = 3 batches instead of 5 at RERANK_BATCH_SIZE=8,
-  // while Stage 2's cosine ranking already did the hard work of surfacing the
-  // strongest candidates first, so the cut mostly trims the pool's weak tail.
-  const topK = opts.vectorTopK ?? 24;
+  const { topK, window, maxYears, dropSeniorTitles, ...selection } = resolveMatchOptions(
+    profile.yearsExperience,
+    opts,
+  );
 
-  // Seniority gate, derived from the candidate's years unless the caller
-  // overrode it.
-  const seniority = seniorityDefaults(profile.yearsExperience);
-  const maxYears = opts.maxYearsRequired ?? seniority.maxYears;
-  const dropSeniorTitles = opts.dropSeniorTitles ?? seniority.dropSeniorTitles;
-
-  // The two JD gates below read the full description, and neither is faithfully
-  // expressible in SQL — requiredYears() is a context-window scan over every
-  // "N years" mention, not a regex match. So they still run in JS, which means
-  // the SQL shortlist has to hand back MORE than topK rows for them to cut
-  // into. Measured on the real corpus, the two gates together drop ~37% of a
-  // filtered pool, so 6x topK leaves a wide margin over the ~1.6x that implies.
-  //
-  // The window is the thing that bounds egress now, in place of the old
-  // 1500-row candidate cap: ~150 descriptions instead of up to 1500 rows of
-  // description AND embedding.
-  const window = opts.candidateCap ?? Math.max(150, topK * 6);
-
-  const gate = (rows: Ranked[]) => applyJdGates(rows, maxYears, profile.isCurrentStudent);
+  const seeker = {
+    location: profile.location,
+    languages: profile.languages ?? [],
+    searchPref: opts.locationPref,
+  };
+  const gate = (rows: Ranked[]) => applyJdGates(rows, maxYears, profile.isCurrentStudent, seeker);
 
   log("Stages 1+2 — rule filter and vector rank (SQL)");
   let shortlist = await shortlistByVector(
@@ -547,7 +512,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
     profile.embedding,
     window,
   );
-  let { kept, yearsDropped, enrollmentDropped } = gate(shortlist);
+  let { kept, yearsDropped, enrollmentDropped, ineligible } = gate(shortlist);
 
   // The one case the window can get wrong: a search where the gates happen to
   // eat almost everything near the top of the ranking. The old path could not
@@ -564,11 +529,11 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
       profile.embedding,
       widened,
     );
-    ({ kept, yearsDropped, enrollmentDropped } = gate(shortlist));
+    ({ kept, yearsDropped, enrollmentDropped, ineligible } = gate(shortlist));
   }
 
   log(
-    `  ${shortlist.length} ranked, ${kept.length} survived gates (role='${opts.roleFocus}', loc='${opts.locationPref}', team='${opts.teamSizeBucket ?? "any"}', maxYears=${maxYears}, seniorTitlesDropped=${dropSeniorTitles}; ${yearsDropped} dropped by JD years gate, ${enrollmentDropped} dropped by active-enrollment gate)`,
+    `  ${shortlist.length} ranked, ${kept.length} survived gates (role='${opts.roleFocus}', loc='${opts.locationPref}', team='${opts.teamSizeBucket ?? "any"}', maxYears=${maxYears}, seniorTitlesDropped=${dropSeniorTitles}; ${yearsDropped} dropped by JD years gate, ${enrollmentDropped} dropped by active-enrollment gate; ${ineligible.language} for language, ${ineligible.office} for office days, ${ineligible.region} for region)`,
   );
 
   const ranked = kept.slice(0, topK);
@@ -578,67 +543,45 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
   if (ranked.length === 0) return [];
 
   log("Stage 3 — LLM re-rank");
-  const batches = chunk(ranked, RERANK_BATCH_SIZE);
-  // Each batch's failure is isolated HERE, inside the mapper, rather than
-  // letting it reject mapLimit's Promise.all. mapLimit itself has no
-  // isolation — one rejected call kills every other in-flight batch too — and
-  // until 2026-08-19 that meant a single provider hiccup on one batch of 8
-  // could throw out of runMatch entirely, uncaught, all the way out of
-  // searchJobs's tool call. The AI SDK then hands that raw exception to the
-  // MODEL as the tool's result (verified against node_modules/ai/dist/index.js's
-  // executeToolCall), and a live turn showed exactly what a model does with an
-  // unexplained raw failure: it improvised an excuse and recommended the user
-  // search a competitor's site instead — see the incident writeup on
-  // looksLikeQuotaOrServerError in lib/llm/index.ts.
-  //
   // A failed batch returns zero matches rather than aborting the search: with
-  // 3 batches of 8, losing one still returns real results for the other 16,
-  // a graceful degradation in the same spirit as hardenResumeFacts's
-  // non-fatal design. Logged server-side only, so a provider hiccup is
-  // visible to us without costing the user their whole search.
-  let failedBatches = 0;
+  // 3 batches of 8, losing one still returns real results for the other 16.
+  // Until 2026-08-19 one provider hiccup on one batch threw out of searchJobs,
+  // and the model, handed that raw exception as the tool result, improvised an
+  // excuse and sent the user to a competitor's site (see the incident writeup
+  // on looksLikeQuotaOrServerError in lib/llm/index.ts). Losing every batch is
+  // an outage, and rerankAndSelect throws so the search is refunded.
   const deadline = AbortSignal.timeout(RERANK_BUDGET_MS);
-  const batchResults = await mapLimit(batches, RERANK_CONCURRENCY, async (batch) => {
-    try {
-      return await extractStructured({
+  const selected = await rerankAndSelect(
+    profile,
+    ranked,
+    (prompt) =>
+      extractStructured({
         task: "rerank",
-        prompt: rerankPrompt(profile, batch),
+        prompt,
         schema: rerankSchema,
         // Same profile scored against the same batch of jobs is the same
         // question — a real possibility since re-running a search minutes apart
-        // (or from a second tab) reuses the exact same Stage-2 shortlist. Short TTL because the underlying job pool changes
-        // as the harvester runs and postings close — defined in lib/llm/cache.ts
-        // because scripts/sweep-llm-cache.ts deletes on the same number and the
-        // two must not drift apart.
+        // (or from a second tab) reuses the exact same Stage-2 shortlist. Short
+        // TTL because the underlying job pool changes as the harvester runs and
+        // postings close — defined in lib/llm/cache.ts because
+        // scripts/sweep-llm-cache.ts deletes on the same number and the two
+        // must not drift apart.
         cacheTtlMs: CACHE_TTL_MS.rerank,
         cacheScope: opts.userId,
         caller: opts.caller,
         signal: deadline,
-      });
-    } catch (err) {
-      failedBatches++;
-      console.error("[match] rerank batch failed, dropping it from this search:", err);
-      return { matches: [] };
-    }
-  });
-  // Losing some batches degrades a search; losing all of them is a provider
-  // outage. Returning [] would report "no matches" and keep the search charged.
-  if (batches.length > 0 && failedBatches === batches.length) {
-    throw new Error(`All ${batches.length} rerank batch(es) failed.`);
-  }
-  log(
-    `  LLM scored ${batches.length} batch(es) of up to ${RERANK_BATCH_SIZE} jobs each` +
-      (failedBatches > 0 ? ` (${failedBatches} batch(es) failed and were dropped)` : ""),
+      }),
+    {
+      ...selection,
+      concurrency: RERANK_CONCURRENCY,
+      onBatchError: (err) => console.error("[match] rerank batch failed, dropping it from this search:", err),
+    },
   );
-
-  const scored = mapBatchScores(batches, batchResults, ranked);
-  const selected = selectByThreshold(scored, {
-    minScore,
-    minScoreFallback,
-    minResultsBeforeFallback,
-    maxResults,
-  });
-  log(`  ${selected.matched} match(es) >= ${selected.usedThreshold} (of ${scored.length} scored)`);
+  log(
+    `  LLM scored ${selected.batches} batch(es) of up to ${RERANK_BATCH_SIZE} jobs each` +
+      (selected.failedBatches > 0 ? ` (${selected.failedBatches} batch(es) failed and were dropped)` : ""),
+  );
+  log(`  ${selected.matched} match(es) >= ${selection.minScore} (of ${selected.scored.length} scored)`);
   let out = selected.results;
 
   if (opts.verifyLinks ?? true) {

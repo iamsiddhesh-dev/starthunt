@@ -396,6 +396,9 @@ export async function extractStructured<S extends ZodTypeAny>(params: {
   caller?: CallerKeys;
   // Give up when this fires, including any wait for a busy model.
   signal?: AbortSignal;
+  // Use only this model of the task's chain. For the ranking eval, where a busy
+  // minute must not change which model's scores are measured.
+  onlyModel?: string;
 } & (
   | { cacheTtlMs: number; cacheScope: string }
   | { cacheTtlMs?: never; cacheScope?: never }
@@ -412,6 +415,7 @@ export async function extractStructured<S extends ZodTypeAny>(params: {
   }
 
   const chain = TASK_ROUTES[params.task]
+    .filter((step) => !params.onlyModel || step.model === params.onlyModel)
     .map((step) => ({ step, keys: keysFor(step.provider, params.caller) }))
     .filter(({ keys }) => keys.length > 0);
 
