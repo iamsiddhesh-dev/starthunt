@@ -39,7 +39,7 @@ jobs:
       - name: Token counts (offline smoke test of the real prompts)
         run: pnpm --filter web measure:tokens
       - name: Schema and migrations agree (no database needed)
-        run: pnpm --filter web db:check
+        run: pnpm --filter @starthunt/db db:check
 
   commitlint:
     if: github.event_name == 'pull_request'

@@ -1,7 +1,7 @@
 // Saves the rows a data migration is about to change, as JSON, so they can be
 // put back by hand. Read-only on the database.
 //
-//   pnpm --filter web db:backup -- --out <folder outside the repo>
+//   pnpm --filter @starthunt/db db:backup -- --out <folder outside the repo>
 //
 // Writes companies.json (every row) and jobs.json (id, company_id, source,
 // posted_at for every row). It does NOT save job descriptions, embeddings or

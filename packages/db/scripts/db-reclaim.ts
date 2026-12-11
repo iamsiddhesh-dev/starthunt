@@ -1,8 +1,8 @@
 // Gives the space of dropped columns and dead rows in `jobs` back to the
 // database, with VACUUM FULL.
 //
-//   pnpm --filter web db:reclaim            # sizes and the safety check only
-//   pnpm --filter web db:reclaim -- --apply # runs it
+//   pnpm --filter @starthunt/db db:reclaim            # sizes and the safety check only
+//   pnpm --filter @starthunt/db db:reclaim -- --apply # runs it
 //
 // Why it is needed: DROP COLUMN only marks a column as gone. Its bytes stay in
 // the table until the table is rewritten, and plain VACUUM only marks space as

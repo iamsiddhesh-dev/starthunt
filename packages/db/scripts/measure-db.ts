@@ -1,7 +1,7 @@
 // Read-only health and size report for the database. Every number about the
 // database in docs/NUMBERS.md comes from this script.
 //
-//   pnpm --filter web measure:db
+//   pnpm --filter @starthunt/db measure:db
 //
 // Connects with DATABASE_URL_SESSION when set, else DATABASE_URL. Writes nothing.
 import postgres from "postgres";

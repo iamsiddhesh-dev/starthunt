@@ -1,9 +1,9 @@
 // One-off: tells drizzle-kit that the production database already has the
-// baseline schema (db/migrations/0000_baseline.sql), so `db:migrate` starts
+// baseline schema (migrations/0000_baseline.sql), so `db:migrate` starts
 // from the next migration instead of trying to create tables that exist.
 //
-//   pnpm --filter web db:baseline            # shows what it would do
-//   pnpm --filter web db:baseline -- --apply # records it
+//   pnpm --filter @starthunt/db db:baseline            # shows what it would do
+//   pnpm --filter @starthunt/db db:baseline -- --apply # records it
 //
 // Before migrations were tracked, schema changes were hand-run scripts. Run
 // `db:fingerprint` first: it must report no differences, or the baseline does
@@ -19,7 +19,7 @@ const apply = process.argv.includes("--apply");
 const url = process.env.DATABASE_URL_SESSION;
 if (!url) throw new Error("Set DATABASE_URL_SESSION (the session pooler, port 5432).");
 
-const dir = path.resolve("db/migrations");
+const dir = path.resolve("migrations");
 const journal = JSON.parse(fs.readFileSync(path.join(dir, "meta/_journal.json"), "utf8"));
 const first = journal.entries[0];
 if (first?.tag !== "0000_baseline") throw new Error(`First migration is ${first?.tag}, expected 0000_baseline.`);

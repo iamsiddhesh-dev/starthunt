@@ -1,11 +1,11 @@
 # Runbook: changing the database schema
 
-Everything runs from `apps/web`, with `DATABASE_URL_SESSION` (the session pooler, port 5432) in `.env`.
+Everything runs from `packages/db`. `DATABASE_URL_SESSION` (the session pooler, port 5432) goes in `apps/web/.env`, the one env file.
 
 ## Add a migration
 
-1. Edit `db/schema.ts`. A new table must end in `.enableRLS()`, or `tests/migrations.test.ts` fails.
-2. `pnpm db:generate --name <what_it_does>` writes `db/migrations/NNNN_<name>.sql`. Read the SQL.
+1. Edit `src/schema.ts`. A new table must end in `.enableRLS()`, or `apps/web/tests/migrations.test.ts` fails.
+2. `pnpm db:generate --name <what_it_does>` writes `migrations/NNNN_<name>.sql`. Read the SQL.
 3. Data changes go in the same file, by hand, before any index that depends on them. Each statement ends with `--> statement-breakpoint`.
 4. If the migration changes data, add a test to `tests/migrations.test.ts` that loads production-shaped rows first.
 5. `pnpm test` and `pnpm db:check`.

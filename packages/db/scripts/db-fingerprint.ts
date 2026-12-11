@@ -1,10 +1,10 @@
 // Compares the live database's schema with what the migration files build.
 //
-//   pnpm --filter web db:fingerprint
+//   pnpm --filter @starthunt/db db:fingerprint
 //
 // Runs the migrations the live database has recorded as applied (the baseline
 // alone, before any are recorded) on an empty in-memory Postgres (PGlite),
-// fingerprints both (db/fingerprint.ts) and prints the differences. Exits 1 if
+// fingerprints both (src/fingerprint.ts) and prints the differences. Exits 1 if
 // there are any. Read-only on the live database.
 import fs from "node:fs";
 import os from "node:os";
@@ -14,14 +14,14 @@ import { vector } from "@electric-sql/pglite-pgvector";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import postgres from "postgres";
-import { diffFingerprints, fingerprint } from "../db/fingerprint";
+import { diffFingerprints, fingerprint } from "../src/fingerprint";
 
 const url = process.env.DATABASE_URL_SESSION ?? process.env.DATABASE_URL;
 if (!url) throw new Error("Set DATABASE_URL_SESSION or DATABASE_URL.");
 
-/** A copy of db/migrations holding only the first `n` entries of the journal. */
+/** A copy of migrations/ holding only the first `n` entries of the journal. */
 function firstMigrations(n: number): string {
-  const src = path.resolve("db/migrations");
+  const src = path.resolve("migrations");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "migrations-"));
   fs.mkdirSync(path.join(dir, "meta"));
   const journal = JSON.parse(fs.readFileSync(path.join(src, "meta/_journal.json"), "utf8"));

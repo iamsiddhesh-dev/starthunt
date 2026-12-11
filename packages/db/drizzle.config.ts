@@ -3,9 +3,11 @@ import fs from "node:fs";
 
 // Reads .env when there is one. CI has none: `db:check` only compares
 // schema.ts with the migration files and never connects.
+// The one .env file is the web app's.
 function loadEnv() {
-  if (!fs.existsSync(".env")) return;
-  const content = fs.readFileSync(".env", "utf8");
+  const file = "../../apps/web/.env";
+  if (!fs.existsSync(file)) return;
+  const content = fs.readFileSync(file, "utf8");
   for (const line of content.split(/\r?\n/)) {
     const m = line.match(/^([A-Z_]+)=(.*)$/);
     if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim();
@@ -14,8 +16,8 @@ function loadEnv() {
 loadEnv();
 
 export default defineConfig({
-  schema: "./db/schema.ts",
-  out: "./db/migrations",
+  schema: "./src/schema.ts",
+  out: "./migrations",
   dialect: "postgresql",
   // Supabase keeps auth, storage and others beside ours. Only `public` is the app's.
   schemaFilter: ["public"],
