@@ -136,20 +136,30 @@ baseline it has to match.
 
 ## Where the jobs come from
 
-A harvester walks startup company lists, resolves each company's applicant
-tracking system, and pulls openings from the ATS directly — so a posting is a
-real live req from the company's own system, not a scraped aggregator listing.
+A harvester (`apps/harvester`) walks startup company lists, resolves each
+company's applicant tracking system, and pulls openings from the ATS directly,
+so a posting is a req from the company's own system.
 
 | Company sources | ATS adapters | Also |
 |---|---|---|
 | Y Combinator · Speedrun · curated accelerators | Greenhouse · Lever · Ashby · Workable · Recruitee | Himalayas (remote) |
 
-Job embeddings are backfilled **offline** by a GitHub Actions workflow every 6
-hours, so a live search reads vectors and waits on nothing. The same workflow
-carries the project's housekeeping — the 30-day archived-conversation sweep, the
-`llm_cache` TTL prune, the usage-counter sweep — because it already runs against
-the same database four times a day, and it keeps the Supabase project from
-auto-pausing after 7 days idle.
+A Cloudflare cron Worker starts it once a day in GitHub Actions
+([why not a GitHub schedule](docs/adr/0003-harvest-in-github-actions-via-cloudflare-cron.md)),
+and a Better Stack heartbeat alerts when a run fails or does not happen.
+
+- **One company cannot stop a run:** each has its own error boundary and time limit.
+- **The board a company uses is remembered,** so most runs ask once per company.
+- **Filters are computed once:** years required and student-only are columns that
+  the search filters on in SQL.
+- **Closed jobs leave:** gone from the board, a dead or "no longer available" apply
+  link, or unseen for a week.
+- **One opening, one card:** a feed's copy of a job already on a board is hidden.
+
+New jobs are embedded right after the harvest, so a live search reads vectors and
+waits on nothing. A second workflow runs every 6 hours: it finishes any embedding
+backlog, does the housekeeping (archived conversations, `llm_cache`, usage
+counters) and keeps the free database from pausing.
 
 ---
 
