@@ -1,0 +1,51 @@
+// Prints the harvest numbers in docs/NUMBERS.md. Read-only.
+//
+//   pnpm --filter harvester measure:harvest
+
+import { desc, sql } from "drizzle-orm";
+import { createDb } from "@starthunt/db";
+import { harvestRuns, jobs } from "@starthunt/db/schema";
+import { consecutiveDays, runMinutes } from "../src/metrics";
+
+const db = createDb(process.env.DATABASE_URL!);
+
+const pct = (part: number, whole: number) => (whole ? `${((100 * part) / whole).toFixed(1)}%` : "n/a");
+
+async function main() {
+  const runs = await db.select().from(harvestRuns).orderBy(desc(harvestRuns.startedAt)).limit(60);
+  console.log("started (UTC)     status   min  ok/total  failed skipped  new  closed expired  dup  dead/checked");
+  for (const r of runs.slice(0, 14)) {
+    const min = r.finishedAt ? ((r.finishedAt.getTime() - r.startedAt.getTime()) / 60_000).toFixed(1) : "-";
+    console.log(
+      `${r.startedAt.toISOString().slice(0, 16)}  ${r.status.padEnd(7)} ${min.padStart(4)}  ${`${r.companiesOk}/${r.companiesTotal}`.padStart(8)} ${String(r.companiesFailed).padStart(7)} ${String(r.companiesSkipped).padStart(7)} ${String(r.jobsNew).padStart(4)} ${String(r.jobsClosed).padStart(7)} ${String(r.jobsExpired).padStart(7)} ${String(r.duplicates).padStart(4)}  ${r.linksDead}/${r.linksChecked}`,
+    );
+  }
+
+  const [j] = await db
+    .select({
+      active: sql<number>`count(*) filter (where is_active)::int`,
+      duplicates: sql<number>`count(*) filter (where is_active and duplicate_of is not null)::int`,
+      checked: sql<number>`count(*) filter (where is_active and link_status in ('ok', 'dead'))::int`,
+      dead: sql<number>`count(*) filter (where is_active and link_status = 'dead')::int`,
+      computed: sql<number>`count(*) filter (where is_active and required_years is not null)::int`,
+      remote: sql<number>`count(*) filter (where is_active and is_remote)::int`,
+      embedded: sql<number>`count(*) filter (where is_active and duplicate_of is null and embedding is not null)::int`,
+    })
+    .from(jobs);
+
+  const time = runMinutes(runs);
+  const days = runs.map((r) => ({ startedAt: r.startedAt, finishedAt: r.finishedAt, status: r.status }));
+  console.log(`\nactive jobs            ${j.active} (${j.remote} remote)`);
+  console.log(`gates precomputed      ${pct(j.computed, j.active)}`);
+  console.log(`embedded               ${pct(j.embedded, j.active - j.duplicates)}`);
+  console.log(`duplicates             ${j.duplicates} (${pct(j.duplicates, j.active)})`);
+  console.log(`dead links             ${j.dead} of ${j.checked} with a result (${pct(j.dead, j.checked)})`);
+  console.log(`run time, minutes      ${time ? `median ${time.median.toFixed(1)}, max ${time.max.toFixed(1)}` : "n/a"}`);
+  console.log(`days in a row          ${consecutiveDays(days)}`);
+  process.exit(0);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
