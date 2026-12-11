@@ -25,6 +25,7 @@ import { withDbRetry } from "./retry";
 import { acceleratorCompanies } from "./sources/accelerators";
 import { fetchJobs } from "./sources/ats";
 import { fetchHimalayas } from "./sources/himalayas";
+import { checkLink } from "./soft404";
 import { rateLimits } from "./sources/http";
 import { resolveAts } from "./sources/resolve-ats";
 import { fetchYcCompanies } from "./sources/yc";
@@ -92,7 +93,7 @@ async function main() {
   });
 
   await stage("boards", async () => {
-    const s = await harvestBoards(db, targets.slice(0, limit), { resolve: resolveAts, fetch: fetchJobs }, {
+    const s = await harvestBoards(db, targets.slice(0, limit), { resolve: resolveAts, fetch: fetchJobs, check: checkLink }, {
       concurrency: Number(process.env.HARVEST_CONCURRENCY ?? 16),
     });
     console.log(`  ${s.ok} ok, ${s.failed} failed, ${s.skipped} skipped (no board, checked lately)`);

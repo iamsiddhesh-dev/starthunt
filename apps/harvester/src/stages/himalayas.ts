@@ -1,5 +1,6 @@
 // The Himalayas remote-jobs feed, a supplement to the company boards. It holds
-// only the newest postings, so a job missing from it is not proof it closed.
+// only the newest postings, so a job missing from it is not proof it closed
+// (see expire.ts).
 
 import { isNull } from "drizzle-orm";
 import type { AnyDb } from "@starthunt/db";

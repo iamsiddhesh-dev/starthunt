@@ -58,7 +58,10 @@ async function targetsFor(...names: string[]) {
   return got.targets;
 }
 
+const linkOk = async () => "ok" as const;
+
 const deps = (boards: Record<string, NormalizedJob[] | Error | null>): BoardDeps => ({
+  check: linkOk,
   resolve: async (c) => (c.slug! in boards ? { type: "ashby", slug: c.slug!, via: "guess" } : null),
   fetch: async (_type, slug) => {
     const board = boards[slug];
@@ -86,7 +89,7 @@ describe("boards", () => {
 
   it("counts a company that hangs as failed", async () => {
     const targets = await targetsFor("Slow");
-    const hang: BoardDeps = { resolve: () => new Promise(() => {}), fetch: async () => [] };
+    const hang: BoardDeps = { resolve: () => new Promise(() => {}), fetch: async () => [], check: linkOk };
     const stats = await harvestBoards(db, targets, hang, { now: NOW, timeoutMs: 20 });
     expect(stats.failed).toBe(1);
   });
@@ -101,6 +104,15 @@ describe("boards", () => {
       linkStatus: "ok",
       linkCheckedAt: NOW,
     });
+  });
+
+  it("vouches for no link on a board whose job page is switched off", async () => {
+    const off = { ...deps({ acme: [job("a1"), job("a2")] }), check: async () => "dead" as const };
+    await harvestBoards(db, await targetsFor("Acme"), off, { now: NOW });
+    expect((await rows()).map((r) => [r.linkStatus, r.linkCheckedAt])).toEqual([
+      [null, null],
+      [null, null],
+    ]);
   });
 
   it("stores 0 years for a description that asks for none, and no future date", async () => {
@@ -120,6 +132,7 @@ describe("boards", () => {
       again,
       {
         resolve,
+        check: linkOk,
         fetch: async () => [
           job("a1", { title: "Engineer II", description: "New text." }),
           job("a1", { title: "Engineer II", description: "New text." }),
@@ -152,7 +165,7 @@ describe("boards", () => {
   it("does not look again for a board it lately found missing", async () => {
     await harvestBoards(db, await targetsFor("Acme"), deps({}), { now: daysAgo(1) });
     const resolve = vi.fn(async () => null);
-    const stats = await harvestBoards(db, await targetsFor("Acme"), { resolve, fetch: async () => null }, { now: NOW });
+    const stats = await harvestBoards(db, await targetsFor("Acme"), { resolve, fetch: async () => null, check: linkOk }, { now: NOW });
     expect(stats.skipped).toBe(1);
     expect(resolve).not.toHaveBeenCalled();
   });
@@ -210,12 +223,12 @@ describe("feed, dedupe, links and expiry", () => {
     expect((await rows()).map((r) => r.linkStatus)).toEqual(["dead", "ok", null]);
   });
 
-  it("expires a board row after a week and a feed row after a month", async () => {
+  it("expires board and feed rows a week after they were last listed", async () => {
     await harvestBoards(db, await targetsFor("Acme"), deps({ acme: [job("a1")] }), { now: daysAgo(8) });
     await harvestHimalayas(db, [entry("Other", "h1")], daysAgo(8));
-    await harvestHimalayas(db, [entry("Older", "h2", "Designer")], daysAgo(31));
+    await harvestHimalayas(db, [entry("Newer", "h2", "Designer")], daysAgo(6));
 
     expect(await expireStale(db, NOW)).toBe(2);
-    expect((await rows()).map((r) => r.isActive)).toEqual([false, true, false]);
+    expect((await rows()).map((r) => r.isActive)).toEqual([false, false, true]);
   });
 });

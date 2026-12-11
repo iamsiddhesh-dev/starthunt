@@ -6,12 +6,14 @@ import { mapLimit } from "@starthunt/core";
 import { atsPlan } from "../ats-cache";
 import { isolate } from "../isolate";
 import { closeMissingJobs, setAts, upsertJobs } from "../store";
+import type { LinkStatus } from "../soft404";
 import type { AtsResolution, AtsType, NormalizedJob, SourceCompany } from "../sources/types";
 import type { Target } from "./companies";
 
 export type BoardDeps = {
   resolve: (c: SourceCompany) => Promise<AtsResolution | null>;
   fetch: (type: AtsType, slug: string) => Promise<NormalizedJob[] | null>;
+  check: (url: string) => Promise<LinkStatus>;
 };
 
 export type BoardStats = {
@@ -58,8 +60,13 @@ async function harvestOne(db: AnyDb, t: Target, deps: BoardDeps, now: Date): Pro
   }
 
   await setAts(db, t.id, { atsType: board.type, atsSlug: board.slug, atsStatus: "found", atsCheckedAt: now });
+  // Some companies switch their hosted job page off while the API still lists
+  // the jobs. One link tells: if it is dead, none of them is vouched for, and
+  // the link stage and the search check them one by one.
+  const sample = board.jobs.find((j) => j.applyUrl)?.applyUrl;
+  const listedLinks = !sample || (await deps.check(sample)) !== "dead";
   const { seen, inserted } = await upsertJobs(db, { id: t.id, name: t.company.name }, board.jobs, now, {
-    listedLinks: true,
+    listedLinks,
   });
   const closed = await closeMissingJobs(
     db,
