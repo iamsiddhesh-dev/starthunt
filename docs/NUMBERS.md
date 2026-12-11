@@ -185,7 +185,7 @@ All 2026-12-11, run from a laptop against production. `pnpm --filter harvester m
 | Database size, before the new jobs were embedded | 174.2 MB | 240.0 MB | `pnpm --filter @starthunt/db measure:db` |
 
 - **Cleanup of closed jobs** (`pnpm --filter harvester harvest -- --stage prune`, 24 s): 12,391 jobs emptied. Closed jobs still holding text or a vector went from 12,448 rows (90.6 MB) to 57 rows (0.4 MB), all within the 14 days or pointed to by a match or application. Active jobs stayed at 16,401. The database size did not drop (279.8 MB before, 282.6 MB after, with the embedder running): the space is reused, not returned.
-- Embedding after the catch-up run: 11,628 jobs in one `embed-jobs` run, none rate-limited into failure. Coverage of active, non-duplicate jobs went from 28.0% to 98.5% (`measure:harvest`); the other 251 arrived with the second run.
+- Embedding after the catch-up run: 11,628 jobs in one `embed-jobs` run. Coverage of active, non-duplicate jobs went from 28.0% to 98.5% (`measure:harvest`). 251 jobs added after that run drew up its list wait for the next one.
 - Tests: 183 (73 in `packages/core`, 67 in `apps/web`, 41 in `apps/harvester`, 2 in `apps/cron`), by `pnpm test`.
 - "Before" for the two bug rows was read from the database just before the first run.
 - Not measured yet: new jobs per normal day, and days in a row. Both need a week of daily runs.
