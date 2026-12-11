@@ -1,0 +1,283 @@
+[
+  {
+    "id": "backend-junior",
+    "search": {
+      "roleFocus": "backend",
+      "locationPref": "local"
+    },
+    "resumeFacts": {
+      "name": "Aarav Mehta",
+      "email": "aarav.mehta@example.com",
+      "phone": null,
+      "location": "Pune, India",
+      "seniority": "junior",
+      "isCurrentStudent": false,
+      "yearsOfExperience": 2,
+      "skills": [
+        "TypeScript",
+        "JavaScript",
+        "Python",
+        "SQL",
+        "Node.js",
+        "Express",
+        "NestJS",
+        "FastAPI",
+        "REST",
+        "GraphQL",
+        "BullMQ",
+        "PostgreSQL",
+        "Redis",
+        "PostGIS",
+        "Prisma",
+        "Drizzle",
+        "AWS",
+        "Docker",
+        "GitHub Actions",
+        "Linux",
+        "React",
+        "Next.js",
+        "Tailwind CSS"
+      ],
+      "projects": [
+        {
+          "name": "Trailmap",
+          "description": "Open-source route planner for cyclists that avoids high-traffic roads using OpenStreetMap data; 300 GitHub stars.",
+          "technologies": [
+            "Next.js",
+            "PostGIS",
+            "Mapbox"
+          ]
+        },
+        {
+          "name": "QueueLens",
+          "description": "Dashboard for inspecting BullMQ queues with one-click retry of stuck and failed jobs.",
+          "technologies": [
+            "TypeScript",
+            "React"
+          ]
+        },
+        {
+          "name": "Crop-price alert SMS service",
+          "description": "Smart India Hackathon 2023 finalist project sending crop-price alerts over SMS.",
+          "technologies": [
+            "Python",
+            "FastAPI",
+            "Twilio"
+          ]
+        }
+      ],
+      "experience": [
+        {
+          "company": "Ledgerly",
+          "title": "Software Engineer",
+          "duration": "July 2024 - Present",
+          "summary": "Built the Node.js/TypeScript reconciliation service matching 400k bank transactions a day; designed the PostgreSQL ledger schema and cut report p95 from 9 s to 700 ms; added BullMQ retries; wrote the first integration test suite."
+        },
+        {
+          "company": "Kitebase",
+          "title": "Software Engineering Intern",
+          "duration": "January 2024 - June 2024",
+          "summary": "Shipped a CSV import tool in React and Express used by 200+ accounts; moved image processing to AWS Lambda."
+        }
+      ],
+      "education": [
+        {
+          "institution": "Savitribai Phule Pune University",
+          "degree": "B.E. in Computer Engineering",
+          "graduationYear": "2024"
+        }
+      ]
+    },
+    "embeddingText": "Name: Aarav Mehta\n\nSkills: TypeScript, JavaScript, Python, SQL, Node.js, Express, NestJS, FastAPI, REST, GraphQL, BullMQ, PostgreSQL, Redis, PostGIS, Prisma, Drizzle, AWS, Docker, GitHub Actions, Linux, React, Next.js, Tailwind CSS\n\nProjects:\n- Trailmap: Open-source route planner for cyclists that avoids high-traffic roads using OpenStreetMap data; 300 GitHub stars. (Next.js, PostGIS, Mapbox)\n- QueueLens: Dashboard for inspecting BullMQ queues with one-click retry of stuck and failed jobs. (TypeScript, React)\n- Crop-price alert SMS service: Smart India Hackathon 2023 finalist project sending crop-price alerts over SMS. (Python, FastAPI, Twilio)\n\nExperience: Software Engineer at Ledgerly (July 2024 - Present) — Built the Node.js/TypeScript reconciliation service matching 400k bank transactions a day; designed the PostgreSQL ledger schema and cut report p95 from 9 s to 700 ms; added BullMQ retries; wrote the first integration test suite.\n\nExperience: Software Engineering Intern at Kitebase (January 2024 - June 2024) — Shipped a CSV import tool in React and Express used by 200+ accounts; moved image processing to AWS Lambda.",
+    "reachableRx": "india|bangalore|bengaluru|pune|mumbai|delhi|hyderabad|gurgaon|gurugram|noida|chennai|kolkata|ahmedabad|jaipur|\\(IN\\)|world ?wide|anywhere"
+  },
+  {
+    "id": "student-frontend",
+    "search": {
+      "roleFocus": "frontend",
+      "locationPref": "local"
+    },
+    "resumeFacts": {
+      "name": "Meera Iyer",
+      "email": null,
+      "phone": null,
+      "location": "Bengaluru, India",
+      "seniority": "entry-level",
+      "isCurrentStudent": true,
+      "yearsOfExperience": 0,
+      "skills": [
+        "JavaScript",
+        "TypeScript",
+        "React",
+        "Next.js",
+        "HTML",
+        "CSS",
+        "Tailwind CSS",
+        "Figma",
+        "Jest",
+        "Git"
+      ],
+      "projects": [
+        {
+          "name": "studyroom",
+          "description": "A shared study timer and notes web app with live cursors, used by about 300 students at her college.",
+          "technologies": [
+            "Next.js",
+            "TypeScript",
+            "WebSockets",
+            "Tailwind CSS"
+          ]
+        },
+        {
+          "name": "a11y-audit",
+          "description": "A browser extension that flags colour contrast and missing labels on any page.",
+          "technologies": [
+            "TypeScript",
+            "Chrome Extensions API"
+          ]
+        }
+      ],
+      "experience": [
+        {
+          "company": "Kiteframe (college startup)",
+          "title": "Frontend Intern",
+          "duration": "3 months",
+          "summary": "Built the onboarding screens and a reusable form component library in React; cut the signup form from 11 fields to 5."
+        }
+      ],
+      "education": [
+        {
+          "institution": "RV College of Engineering",
+          "degree": "B.E. Computer Science",
+          "graduationYear": "2027"
+        }
+      ]
+    },
+    "embeddingText": "Name: Meera Iyer\n\nSkills: JavaScript, TypeScript, React, Next.js, HTML, CSS, Tailwind CSS, Figma, Jest, Git\n\nProjects:\n- studyroom: A shared study timer and notes web app with live cursors, used by about 300 students at her college. (Next.js, TypeScript, WebSockets, Tailwind CSS)\n- a11y-audit: A browser extension that flags colour contrast and missing labels on any page. (TypeScript, Chrome Extensions API)\n\nExperience: Frontend Intern at Kiteframe (college startup) (3 months) — Built the onboarding screens and a reusable form component library in React; cut the signup form from 11 fields to 5.",
+    "reachableRx": "india|bangalore|bengaluru|pune|mumbai|delhi|hyderabad|gurgaon|gurugram|noida|chennai|kolkata|ahmedabad|jaipur|\\(IN\\)|world ?wide|anywhere"
+  },
+  {
+    "id": "ml-data",
+    "search": {
+      "roleFocus": "ai",
+      "locationPref": "remote"
+    },
+    "resumeFacts": {
+      "name": "Daniel Costa",
+      "email": null,
+      "phone": null,
+      "location": "Lisbon, Portugal",
+      "seniority": "mid",
+      "isCurrentStudent": false,
+      "yearsOfExperience": 4,
+      "skills": [
+        "Python",
+        "PyTorch",
+        "SQL",
+        "Airflow",
+        "dbt",
+        "Spark",
+        "LLM fine-tuning",
+        "Retrieval",
+        "Kubernetes",
+        "AWS"
+      ],
+      "projects": [
+        {
+          "name": "rag-eval",
+          "description": "An open-source tool that scores retrieval pipelines against a labelled question set.",
+          "technologies": [
+            "Python",
+            "pgvector",
+            "FastAPI"
+          ]
+        }
+      ],
+      "experience": [
+        {
+          "company": "Parcelwise",
+          "title": "Machine Learning Engineer",
+          "duration": "2 years",
+          "summary": "Shipped a delivery-time model serving 2M predictions a day and a retrieval-augmented support assistant."
+        },
+        {
+          "company": "Finlume",
+          "title": "Data Engineer",
+          "duration": "2 years",
+          "summary": "Owned Airflow and dbt pipelines into the warehouse; cut the nightly run from 6 hours to 90 minutes."
+        }
+      ],
+      "education": [
+        {
+          "institution": "University of Lisbon",
+          "degree": "MSc Data Science",
+          "graduationYear": "2022"
+        }
+      ]
+    },
+    "embeddingText": "Name: Daniel Costa\n\nSkills: Python, PyTorch, SQL, Airflow, dbt, Spark, LLM fine-tuning, Retrieval, Kubernetes, AWS\n\nProjects:\n- rag-eval: An open-source tool that scores retrieval pipelines against a labelled question set. (Python, pgvector, FastAPI)\n\nExperience: Machine Learning Engineer at Parcelwise (2 years) — Shipped a delivery-time model serving 2M predictions a day and a retrieval-augmented support assistant.\n\nExperience: Data Engineer at Finlume (2 years) — Owned Airflow and dbt pipelines into the warehouse; cut the nightly run from 6 hours to 90 minutes.",
+    "reachableRx": "portugal|lisbon|europe|emea|world ?wide|anywhere"
+  },
+  {
+    "id": "fullstack-devops",
+    "search": {
+      "roleFocus": "full-stack",
+      "locationPref": "anywhere"
+    },
+    "resumeFacts": {
+      "name": "Jordan Reyes",
+      "email": null,
+      "phone": null,
+      "location": "Austin, Texas, USA",
+      "seniority": "senior",
+      "isCurrentStudent": false,
+      "yearsOfExperience": 6,
+      "skills": [
+        "TypeScript",
+        "Node.js",
+        "React",
+        "Go",
+        "PostgreSQL",
+        "Terraform",
+        "Kubernetes",
+        "AWS",
+        "GitHub Actions",
+        "Observability"
+      ],
+      "projects": [
+        {
+          "name": "previewctl",
+          "description": "Creates a throwaway full-stack environment for every pull request and deletes it on merge.",
+          "technologies": [
+            "Go",
+            "Kubernetes",
+            "Terraform"
+          ]
+        }
+      ],
+      "experience": [
+        {
+          "company": "Brightdock",
+          "title": "Senior Software Engineer",
+          "duration": "3 years",
+          "summary": "Built a React and Node SaaS product and moved its deploys to Kubernetes with Terraform; release time fell from a day to 15 minutes."
+        },
+        {
+          "company": "Corvid Health",
+          "title": "Software Engineer",
+          "duration": "3 years",
+          "summary": "Full-stack features on a patient scheduling app; set up CI, logging and on-call."
+        }
+      ],
+      "education": [
+        {
+          "institution": "University of Texas at Austin",
+          "degree": "B.S. Computer Science",
+          "graduationYear": "2020"
+        }
+      ]
+    },
+    "embeddingText": "Name: Jordan Reyes\n\nSkills: TypeScript, Node.js, React, Go, PostgreSQL, Terraform, Kubernetes, AWS, GitHub Actions, Observability\n\nProjects:\n- previewctl: Creates a throwaway full-stack environment for every pull request and deletes it on merge. (Go, Kubernetes, Terraform)\n\nExperience: Senior Software Engineer at Brightdock (3 years) — Built a React and Node SaaS product and moved its deploys to Kubernetes with Terraform; release time fell from a day to 15 minutes.\n\nExperience: Software Engineer at Corvid Health (3 years) — Full-stack features on a patient scheduling app; set up CI, logging and on-call.",
+    "reachableRx": "austin|texas|united states|\\busa\\b|remote.{0,4}\\bus\\b"
+  }
+]
