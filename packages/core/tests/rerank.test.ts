@@ -137,19 +137,12 @@ describe("mapBatchScores", () => {
 });
 
 const scored = (...scores: number[]) => scores.map((score) => ({ score }) as RankedMatch);
-const rules = { minScore: 70, minScoreFallback: 60, minResultsBeforeFallback: 3, maxResults: 4 };
+const rules = { minScore: 50, maxResults: 4 };
 
 describe("selectByThreshold", () => {
-  it("keeps the strict threshold when enough clear it", () => {
-    const r = selectByThreshold(scored(90, 80, 70, 65), rules);
-    expect(r.usedThreshold).toBe(70);
-    expect(r.results.map((m) => m.score)).toEqual([90, 80, 70]);
-  });
-
-  it("relaxes once when too few clear it", () => {
-    const r = selectByThreshold(scored(90, 65, 60, 40), rules);
-    expect(r.usedThreshold).toBe(60);
-    expect(r.results.map((m) => m.score)).toEqual([90, 65, 60]);
+  it("keeps everything at or over the bar, however few", () => {
+    expect(selectByThreshold(scored(90, 50, 49, 10), rules).results.map((m) => m.score)).toEqual([90, 50]);
+    expect(selectByThreshold(scored(49, 30), rules)).toEqual({ results: [], matched: 0 });
   });
 
   it("caps the results but reports how many matched", () => {
@@ -197,7 +190,7 @@ describe("rerankAndSelect", () => {
     );
     expect(prompts).toHaveLength(3);
     expect(out.scored).toHaveLength(24);
-    expect(out).toMatchObject({ batches: 3, failedBatches: 0, matched: 24, usedThreshold: 70 });
+    expect(out).toMatchObject({ batches: 3, failedBatches: 0, matched: 24 });
   });
 
   it("drops a failed batch and keeps the other two", async () => {

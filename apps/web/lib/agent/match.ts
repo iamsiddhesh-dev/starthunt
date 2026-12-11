@@ -581,7 +581,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
     `  LLM scored ${selected.batches} batch(es) of up to ${RERANK_BATCH_SIZE} jobs each` +
       (selected.failedBatches > 0 ? ` (${selected.failedBatches} batch(es) failed and were dropped)` : ""),
   );
-  log(`  ${selected.matched} match(es) >= ${selected.usedThreshold} (of ${selected.scored.length} scored)`);
+  log(`  ${selected.matched} match(es) >= ${selection.minScore} (of ${selected.scored.length} scored)`);
   let out = selected.results;
 
   if (opts.verifyLinks ?? true) {

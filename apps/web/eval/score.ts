@@ -4,6 +4,7 @@
 import {
   applyJdGates,
   layoutBatches,
+  RELEVANT_GRADE,
   rerankAndSelect,
   resolveMatchOptions,
   scoreRanking,
@@ -76,20 +77,61 @@ export interface Scored {
   score: RankingScore;
 }
 
-export async function scoreRun(run: Run, profiles: GoldenProfile[], pools: Pool[], labels: Label[]): Promise<Scored[]> {
+/** Other score cut-offs to try on saved runs. Each gives the lowest score shown.
+ *  "70-else-60" is the rule searches used before 50: 70, or 60 when under 5 reach 70. */
+export const CUTOFFS = {
+  "70-else-60": (scores: number[]) => (scores.filter((s) => s >= 70).length < 5 ? 60 : 70),
+  "60": () => 60,
+  "50": () => 50,
+  "40": () => 40,
+  none: () => 0,
+} satisfies Record<string, (scores: number[]) => number>;
+export type Cutoff = keyof typeof CUTOFFS;
+
+/** The job ids a run shows one candidate: what a search would, or under `cutoff`. */
+async function shownFromRun(profile: GoldenProfile, pool: Pool, run: Run, cutoff?: Cutoff) {
+  const { results, scored } = await selectFromRun(profile, pool, run);
+  if (!cutoff) return results.map((m) => m.jobId);
+  const min = CUTOFFS[cutoff](scored.map((m) => m.score));
+  return scored.filter((m) => m.score >= min).map((m) => m.jobId);
+}
+
+export async function scoreRun(
+  run: Run,
+  profiles: GoldenProfile[],
+  pools: Pool[],
+  labels: Label[],
+  cutoff?: Cutoff,
+): Promise<Scored[]> {
   const out: Scored[] = [];
   for (const profile of profiles) {
     const pool = pools.find((p) => p.profileId === profile.id)!;
-    const { results } = await selectFromRun(profile, pool, run);
-    out.push({
-      profileId: profile.id,
-      score: scoreRanking(
-        results.map((m) => m.jobId),
-        gradesFor(labels, profile.id),
-      ),
-    });
+    const shown = await shownFromRun(profile, pool, run, cutoff);
+    out.push({ profileId: profile.id, score: scoreRanking(shown, gradesFor(labels, profile.id)) });
   }
   return out;
+}
+
+/** One line of the cut-off table: means over every candidate of every run. */
+export async function tryCutoff(cutoff: Cutoff, runs: Run[], profiles: GoldenProfile[], pools: Pool[], labels: Label[]) {
+  const total = { precision: 0, ndcg: 0, recall: 0, shown: 0, good: 0, bad: 0 };
+  for (const run of runs) {
+    for (const profile of profiles) {
+      const pool = pools.find((p) => p.profileId === profile.id)!;
+      const grades = gradesFor(labels, profile.id);
+      const shown = await shownFromRun(profile, pool, run, cutoff);
+      const s = scoreRanking(shown, grades);
+      total.precision += s.precision;
+      total.ndcg += s.ndcg;
+      total.recall += s.recall;
+      total.shown += shown.length;
+      total.good += shown.filter((id) => grades.get(id)! >= RELEVANT_GRADE).length;
+      total.bad += shown.filter((id) => grades.get(id) === 0).length;
+    }
+  }
+  const n = runs.length * profiles.length;
+  for (const key of Object.keys(total) as (keyof typeof total)[]) total[key] /= n;
+  return total;
 }
 
 export function scoreVector(

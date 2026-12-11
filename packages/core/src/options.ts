@@ -4,9 +4,7 @@ import { seniorityDefaults } from "./gates";
 import type { BatchLayout } from "./rerank";
 
 export interface MatchOptionOverrides {
-  minScore?: number; // default 70
-  minScoreFallback?: number; // default 60; used only if minScore yields < minResultsBeforeFallback
-  minResultsBeforeFallback?: number; // default 5
+  minScore?: number; // default 50
   maxResults?: number; // cap on returned results; never above vectorTopK, which is its default
   vectorTopK?: number; // jobs handed to the re-rank; default 24 (3 batches of 8)
   candidateCap?: number; // rows the SQL shortlist returns for the JD gates to cut into; default max(150, 6*topK)
@@ -27,9 +25,9 @@ export function resolveMatchOptions(yearsExperience: number, opts: MatchOptionOv
     // Measured on the real corpus, the gates drop ~37% of a filtered pool, so
     // 6x topK leaves a wide margin. The window also bounds database egress.
     window: opts.candidateCap ?? Math.max(150, topK * 6),
-    minScore: opts.minScore ?? 70,
-    minScoreFallback: opts.minScoreFallback ?? 60,
-    minResultsBeforeFallback: opts.minResultsBeforeFallback ?? 5,
+    // The eval's cut-off table (docs/NUMBERS.md): 70, relaxed to 60, hid about
+    // half of the good jobs. 50 shows 2 more good ones a search for 0.3 more bad.
+    minScore: opts.minScore ?? 50,
     // A search can't return more jobs than were scored.
     maxResults: Math.min(opts.maxResults ?? topK, topK),
     // Each batch is scored on its own, so a job's score leans on its neighbours.

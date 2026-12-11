@@ -6,9 +6,7 @@ describe("resolveMatchOptions", () => {
     expect(resolveMatchOptions(2, {})).toEqual({
       topK: 24,
       window: 150,
-      minScore: 70,
-      minScoreFallback: 60,
-      minResultsBeforeFallback: 5,
+      minScore: 50,
       maxResults: 24,
       layout: "interleaved",
       maxYears: 3,

@@ -212,27 +212,20 @@ export function mapBatchScores(layout: number[][], results: RerankResult[], rank
 }
 
 /**
- * Threshold-based selection, not a fixed top-N: whatever scores >= minScore.
- * If that is too sparse to be useful, relax once to minScoreFallback. Always
- * capped at maxResults. `matched` counts the results before the cap.
+ * Threshold-based selection, not a fixed top-N: whatever scores >= minScore, so
+ * how many come back depends on the person. Capped at maxResults. `matched`
+ * counts the results before the cap.
  */
 export function selectByThreshold(
   scored: RankedMatch[],
-  opts: { minScore: number; minScoreFallback: number; minResultsBeforeFallback: number; maxResults: number },
-): { results: RankedMatch[]; matched: number; usedThreshold: number } {
-  let out = scored.filter((m) => m.score >= opts.minScore);
-  let usedThreshold = opts.minScore;
-  if (out.length < opts.minResultsBeforeFallback) {
-    out = scored.filter((m) => m.score >= opts.minScoreFallback);
-    usedThreshold = opts.minScoreFallback;
-  }
-  return { results: out.slice(0, opts.maxResults), matched: out.length, usedThreshold };
+  opts: { minScore: number; maxResults: number },
+): { results: RankedMatch[]; matched: number } {
+  const out = scored.filter((m) => m.score >= opts.minScore);
+  return { results: out.slice(0, opts.maxResults), matched: out.length };
 }
 
 export interface RerankOptions {
   minScore: number;
-  minScoreFallback: number;
-  minResultsBeforeFallback: number;
   maxResults: number;
   concurrency: number; // batches in flight at once
   layout?: BatchLayout;

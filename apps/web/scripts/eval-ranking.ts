@@ -4,8 +4,10 @@
 //   pnpm --filter web eval:ranking -- --replay base base2  free, offline
 //   pnpm --filter web eval:ranking -- --run base           live, about 40k tokens
 //   pnpm --filter web eval:ranking -- --compare base base2  free, offline
+//   pnpm --filter web eval:ranking -- --cutoffs gated gated2  free, offline
 //
-// --run takes --layout interleaved and --no-place-gates.
+// --run takes --layout interleaved and --no-place-gates. --replay takes
+// --cutoff 70-else-60|60|50|40|none in place of the score cut-off searches use.
 //
 // A live run sends each candidate's pool through the same code a search uses
 // (rerankAndSelect) with the same prompt, schema and reasoning effort, but pinned
@@ -21,7 +23,18 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { rerankAndSelect, rerankSchema, resolveMatchOptions } from "@starthunt/core";
 import { EVAL_DIR, loadLabels, loadPools, loadProfiles, matchProfileFor } from "../eval/golden";
-import { compareRuns, gated, mean, scoreRun, scoreVector, type Run, type Scored } from "../eval/score";
+import {
+  compareRuns,
+  CUTOFFS,
+  gated,
+  mean,
+  scoreRun,
+  scoreVector,
+  tryCutoff,
+  type Cutoff,
+  type Run,
+  type Scored,
+} from "../eval/score";
 
 const MODEL = "openai/gpt-oss-120b";
 const EMBEDDING = "cohere/embed-v4.0";
@@ -110,7 +123,7 @@ async function live(label: string, layout: "contiguous" | "interleaved", placeGa
     if (out.failedBatches > 0) {
       throw new Error(`${out.failedBatches} batch(es) of ${profile.id} failed. Run the same label again to finish it.`);
     }
-    console.log(`${profile.id}: ${ids.length} jobs scored, ${out.matched} over ${out.usedThreshold}`);
+    console.log(`${profile.id}: ${ids.length} jobs scored, ${out.matched} shown`);
   }
   save();
   console.log(
@@ -121,7 +134,14 @@ async function live(label: string, layout: "contiguous" | "interleaved", placeGa
 
 async function main() {
   const args = process.argv.slice(2);
-  const after = (flag: string) => args.slice(args.indexOf(flag) + 1);
+  // The values that follow a flag, up to the next flag.
+  const after = (flag: string) => {
+    const rest = args.slice(args.indexOf(flag) + 1);
+    const end = rest.findIndex((a) => a.startsWith("--"));
+    return end === -1 ? rest : rest.slice(0, end);
+  };
+  const cutoff = args.includes("--cutoff") ? (after("--cutoff")[0] as Cutoff) : undefined;
+  if (cutoff && !(cutoff in CUTOFFS)) throw new Error(`--cutoff is one of ${Object.keys(CUTOFFS).join(", ")}`);
 
   if (args.includes("--vector")) {
     print("vector similarity only", scoreVector(profiles, pools, labels, EMBEDDING, "none"));
@@ -131,7 +151,7 @@ async function main() {
     const runs: { label: string; scored: Scored[] }[] = [];
     for (const label of after("--replay")) {
       const run = loadRun(label);
-      const scored = await scoreRun(run, profiles, pools, labels);
+      const scored = await scoreRun(run, profiles, pools, labels, cutoff);
       print(
         `${label}: ${run.model}, ${run.tokens.calls} calls, ${run.tokens.input + run.tokens.output} tokens, ${run.seconds.toFixed(0)} s`,
         scored,
@@ -144,6 +164,15 @@ async function main() {
         `${key}: mean ${(values.reduce((a, b) => a + b, 0) / values.length).toFixed(3)}, runs ${values.map((v) => v.toFixed(3)).join(", ")}`,
       );
     }
+  } else if (args.includes("--cutoffs")) {
+    const runs = after("--cutoffs").map(loadRun);
+    console.log("cut-off      precision@10  nDCG@10  recall@10  shown  good  grade 0");
+    for (const name of Object.keys(CUTOFFS) as Cutoff[]) {
+      const t = await tryCutoff(name, runs, profiles, pools, labels);
+      console.log(
+        `${name.padEnd(12)} ${t.precision.toFixed(3).padStart(12)} ${t.ndcg.toFixed(3).padStart(8)} ${t.recall.toFixed(2).padStart(10)} ${t.shown.toFixed(1).padStart(6)} ${t.good.toFixed(1).padStart(5)} ${t.bad.toFixed(1).padStart(8)}`,
+      );
+    }
   } else if (args.includes("--compare")) {
     const [a, b] = after("--compare").map(loadRun);
     const d = await compareRuns(a, b, profiles, pools);
@@ -154,7 +183,7 @@ async function main() {
     const layout = args.includes("interleaved") ? "interleaved" : "contiguous";
     await live(after("--run")[0] ?? "base", layout, !args.includes("--no-place-gates"));
   } else {
-    console.log("Pass --vector, --replay <label...>, --compare <a> <b> or --run <label>.");
+    console.log("Pass --vector, --replay <label...>, --cutoffs <label...>, --compare <a> <b> or --run <label>.");
     process.exit(1);
   }
   process.exit(0);
