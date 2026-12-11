@@ -2,7 +2,7 @@
 // stored in January 1970.
 
 import { describe, expect, it } from "vitest";
-import { toPostedAt } from "@/lib/sources/himalayas";
+import { toPostedAt } from "../src/sources/himalayas";
 
 describe("toPostedAt", () => {
   it("reads a Unix-seconds number as seconds", () => {

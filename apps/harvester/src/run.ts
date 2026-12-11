@@ -5,24 +5,26 @@
 //   4. pull the Himalayas feed (supplement)
 //   5. upsert everything into Postgres
 //
-// Run with: npm run harvest
+// Run with: pnpm --filter harvester harvest
 // Env knobs (all optional, useful for local iteration):
 //   HARVEST_MAX_PAGES   YC pages to fetch (default 300 = full universe)
 //   HARVEST_CONCURRENCY ATS-resolution concurrency (default 16)
 //   HARVEST_HIMALAYAS_PAGES  Himalayas pages, 20 jobs/page (default 25)
 
-import { db } from "@/lib/db";
-import { companies, jobs } from "@/db/schema";
+import { createDb } from "@starthunt/db";
+import { companies, jobs } from "@starthunt/db/schema";
 import { and, eq, isNull, notInArray, sql } from "drizzle-orm";
 import { normalizeWebsite } from "@starthunt/core";
-import { fetchYcCompanies } from "@/lib/sources/yc";
-import { fetchSpeedrunCompanies } from "@/lib/sources/speedrun";
-import { acceleratorCompanies } from "@/lib/sources/accelerators";
-import { resolveAts } from "@/lib/sources/resolve-ats";
-import { fetchJobs as fetchAtsJobs } from "@/lib/sources/ats";
-import { fetchHimalayas } from "@/lib/sources/himalayas";
-import { mapLimit } from "@/lib/sources/http";
-import type { NormalizedJob, SourceCompany } from "@/lib/sources/types";
+import { fetchYcCompanies } from "./sources/yc";
+import { fetchSpeedrunCompanies } from "./sources/speedrun";
+import { acceleratorCompanies } from "./sources/accelerators";
+import { resolveAts } from "./sources/resolve-ats";
+import { fetchJobs as fetchAtsJobs } from "./sources/ats";
+import { fetchHimalayas } from "./sources/himalayas";
+import { mapLimit } from "./sources/http";
+import type { NormalizedJob, SourceCompany } from "./sources/types";
+
+const db = createDb(process.env.DATABASE_URL!);
 
 const MAX_PAGES = Number(process.env.HARVEST_MAX_PAGES ?? 300);
 const CONCURRENCY = Number(process.env.HARVEST_CONCURRENCY ?? 16);

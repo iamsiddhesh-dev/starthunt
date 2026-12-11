@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchJobs } from "@/lib/sources/ats/ashby";
+import { fetchJobs } from "../src/sources/ats/ashby";
 
 afterEach(() => vi.unstubAllGlobals());
 

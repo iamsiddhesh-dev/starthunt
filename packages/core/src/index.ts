@@ -4,6 +4,7 @@ export * from "./chat";
 export * from "./eval";
 export * from "./eligibility";
 export * from "./gates";
+export * from "./http";
 export * from "./limits";
 export * from "./options";
 export * from "./rerank";

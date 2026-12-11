@@ -1,13 +1,7 @@
+import { UA } from "@starthunt/core";
+
 // Shared fetch helper. Startup sites are frequently dead or slow, so every
 // request MUST time out (probe experience: without this the crawl stalls).
-
-export const UA = {
-  "User-Agent":
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-  Accept:
-    "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
-  "Accept-Language": "en-US,en;q=0.9",
-};
 
 export const REQUEST_TIMEOUT_MS = 9000;
 
@@ -44,4 +38,4 @@ async function request(
   }
 }
 
-export { mapLimit } from "@starthunt/core";
+export { mapLimit, UA } from "@starthunt/core";

@@ -33,8 +33,9 @@ import { jobs, companies } from "@/db/schema";
 import { and, eq, or, ilike, sql, notInArray, isNotNull, type SQL } from "drizzle-orm";
 import { extractStructured, type CallerKeys } from "@/lib/llm";
 import { CACHE_TTL_MS } from "@/lib/llm/cache";
-import { mapLimit, UA } from "@/lib/sources/http";
 import {
+  mapLimit,
+  UA,
   RERANK_BATCH_SIZE,
   applyJdGates,
   jobEmbeddingText,

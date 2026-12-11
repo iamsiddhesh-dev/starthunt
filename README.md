@@ -312,7 +312,7 @@ limit of each provider and which Supabase project settings must be switched on
 
 ```bash
 pnpm --filter @starthunt/db db:migrate    # apply migrations (needs DATABASE_URL_SESSION, the session pooler)
-pnpm --filter web harvest       # pull companies + jobs from YC/accelerators/ATSes
+pnpm --filter harvester harvest     # pull companies + jobs from YC/accelerators/ATSes
 pnpm --filter web embed-jobs    # backfill job embeddings (idempotent, resumable)
 pnpm --filter web probe:providers groq   # verify a model against the REAL schemas
 ```
