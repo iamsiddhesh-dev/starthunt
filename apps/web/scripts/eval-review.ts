@@ -7,7 +7,7 @@
 // file in a browser, change what is wrong, then press Export and save the
 // download over eval/golden/labels.json. Edits survive a reload.
 
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { EVAL_DIR, loadLabels, loadPools, loadProfiles } from "../eval/golden";
 
@@ -34,6 +34,13 @@ function readable(html: string | null): string {
     .trim();
 }
 
+// Postings that are not in English, summed up for the reader. The matcher and the
+// eval still read the original.
+const english = JSON.parse(readFileSync(join(EVAL_DIR, "golden", "english.json"), "utf8")) as Record<
+  string,
+  { title: string; summary: string[] }
+>;
+
 const labels = new Map(loadLabels().map((l) => [`${l.profileId} ${l.jobId}`, l]));
 const pools = loadPools();
 const data = loadProfiles().map((p) => ({
@@ -48,6 +55,7 @@ const data = loadProfiles().map((p) => ({
       company: j.companyName,
       location: `${j.location ?? "no location"}${j.isRemote ? " (flagged remote)" : ""}`,
       text: readable(j.description),
+      english: english[j.jobId] ?? null,
       url: j.applyUrl,
       grade: labels.get(`${p.id} ${j.jobId}`)?.grade ?? 0,
       note: labels.get(`${p.id} ${j.jobId}`)?.note ?? "",
@@ -71,6 +79,8 @@ const page = `<!doctype html>
   pre { white-space: pre-wrap; font: inherit; max-height: 260px; overflow: auto; background: #f6f6f6; padding: 10px; border-radius: 6px; }
   input.note { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 5px; }
   select { padding: 4px; }
+  .english { background: #eef6ff; padding: 8px 10px; border-radius: 6px; margin: 8px 0; }
+  .english p { margin: 6px 0 0; }
 </style>
 <header><div id="tabs"></div><button id="export">Export labels.json</button> <span id="count"></span></header>
 <main></main>
@@ -129,7 +139,14 @@ function render() {
       el("h3", { textContent: (i + 1) + ". " + j.title + " @ " + j.company }),
       el("div", { textContent: j.location }),
       ...(j.url && /^https?:/.test(j.url) ? [el("a", { href: j.url, target: "_blank", rel: "noreferrer", textContent: "apply page" })] : []),
-      el("pre", { textContent: j.text }),
+      ...(j.english
+        ? [
+            el("div", { className: "english" },
+              el("strong", { textContent: "In English: " + j.english.title }),
+              ...j.english.summary.map((line) => el("p", { textContent: line }))),
+            el("details", {}, el("summary", { textContent: "Original posting (Japanese)" }), el("pre", { textContent: j.text })),
+          ]
+        : [el("pre", { textContent: j.text })]),
       select,
       el("input", { className: "note", value: current(p, j).note, onchange: (e) => save({ note: e.target.value }) }),
     );
