@@ -35,7 +35,7 @@ export async function persistRun(params: {
         runId: run.id,
         jobId: r.jobId,
         score: r.score,
-        breakdown: { vectorScore: r.vectorScore, hiringSignal: r.hiringSignal },
+        breakdown: { vectorScore: r.vectorScore, hiringSignal: r.hiringSignal, workLabel: r.workLabel },
         leadProof: r.leadProof,
         leadProofType: r.leadProofType,
         standoutProject: r.standoutProject,

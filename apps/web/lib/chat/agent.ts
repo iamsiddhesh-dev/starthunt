@@ -462,7 +462,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
             company: j.company,
             score: j.score,
             location: j.location,
-            isRemote: j.isRemote,
+            work: j.workLabel,
             leadProof: j.leadProof,
             leadProofType: j.leadProofType,
             gaps: j.gaps,

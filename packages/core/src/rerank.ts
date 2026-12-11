@@ -1,6 +1,7 @@
 // Stage 3 of the matcher: what the re-rank model is asked, and what is done
 // with its answer. The model call itself stays in the app.
 
+import { workLabel } from "./eligibility";
 import { z } from "zod";
 import { mapLimit } from "./async";
 import { stripHtml } from "./text";
@@ -103,8 +104,12 @@ function jobsBlock(ranked: Ranked[]): string {
       const desc = c.description ? stripHtml(c.description).slice(0, JOB_DESC_CHARS) : "(no description)";
       const salary =
         c.salaryMin || c.salaryMax ? `\n  salary: ${c.salaryMin ?? "?"}–${c.salaryMax ?? "?"}` : "";
+      // The card says "listed as remote" when only the board says so; the model is
+      // told "remote" as before, and what the posting states when it states it.
+      const label = workLabel(c);
+      const mode = label === "listed as remote" ? "remote" : label;
       return `[${i + 1}] ${c.title} @ ${c.companyName}\n  location: ${c.location ?? "n/a"}${
-        c.isRemote ? " (remote)" : ""
+        mode ? ` (${mode})` : ""
       } | team: ${c.teamSize ?? "?"} | batch: ${c.ycBatch ?? "n/a"} | source: ${c.source}${salary}\n  ${desc}`;
     })
     .join("\n\n");
@@ -179,6 +184,7 @@ export function mapBatchScores(layout: number[][], results: RerankResult[], rank
         company: c.companyName,
         location: c.location,
         isRemote: c.isRemote,
+        workLabel: workLabel(c),
         applyUrl: c.applyUrl,
         teamSize: c.teamSize,
         ycBatch: c.ycBatch,

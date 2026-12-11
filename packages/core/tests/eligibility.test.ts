@@ -4,6 +4,7 @@ import {
   languagesIn,
   regionsOf,
   requiredLanguage,
+  workLabel,
   workModeOf,
   type Seeker,
 } from "../src";
@@ -29,6 +30,15 @@ describe("workModeOf", () => {
     expect(workModeOf(job("San Francisco", "We run hybrid cloud infrastructure."))).toBe("unknown");
     expect(workModeOf(job(null))).toBe("unknown");
     expect(workModeOf(job("Berlin", "This is a fully remote position."))).toBe("remote");
+  });
+});
+
+describe("workLabel", () => {
+  it("prefers the posting's words to the board's flag", () => {
+    expect(workLabel({ ...job("SF", "This is a hybrid role."), isRemote: true })).toBe("hybrid");
+    expect(workLabel({ ...job("SF", "On-site only."), isRemote: true })).toBe("on-site");
+    expect(workLabel({ ...job("SF"), isRemote: true })).toBe("listed as remote");
+    expect(workLabel({ ...job("SF"), isRemote: false })).toBeNull();
   });
 });
 

@@ -70,7 +70,7 @@ export default function JobCard({ job }: { job: RankedMatch }) {
 
       <div className="mt-1.5 text-[12px] text-zinc-400">
         {job.location ?? "Location n/a"}
-        {job.isRemote ? " · remote" : ""}
+        {job.workLabel ? ` · ${job.workLabel}` : ""}
         {job.teamSize ? ` · team ${job.teamSize}` : ""}
         {job.hiringSignal === "inferred" ? " · inferred opening" : " · verified opening"}
       </div>

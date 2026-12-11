@@ -1,5 +1,7 @@
 // Shapes shared by the matching stages. No db, no llm: plain data.
 
+import type { WorkLabel } from "./eligibility";
+
 export interface MatchProject {
   name: string;
   description: string;
@@ -50,6 +52,7 @@ export interface RankedMatch {
   company: string;
   location: string | null;
   isRemote: boolean;
+  workLabel: WorkLabel | null; // remote, hybrid or on-site, for the card
   applyUrl: string | null;
   teamSize: number | null;
   ycBatch: string | null;

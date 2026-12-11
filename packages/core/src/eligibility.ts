@@ -36,6 +36,17 @@ export function workModeOf(job: JobText): WorkMode {
   return REMOTE_RX.test(text) ? "remote" : "unknown";
 }
 
+export type WorkLabel = "remote" | "hybrid" | "on-site" | "listed as remote";
+
+/** What to call a job in the prompt and on its card. The job board's remote flag
+ *  is shown as such when the posting itself does not say. */
+export function workLabel(job: JobText & { isRemote: boolean }): WorkLabel | null {
+  const mode = workModeOf(job);
+  if (mode === "onsite") return "on-site";
+  if (mode !== "unknown") return mode;
+  return job.isRemote ? "listed as remote" : null;
+}
+
 // ---------------------------------------------------------------------------
 // Language
 // ---------------------------------------------------------------------------
