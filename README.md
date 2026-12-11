@@ -156,6 +156,8 @@ and a Better Stack heartbeat alerts when a run fails or does not happen.
 - **Closed jobs leave:** gone from the board, a dead or "no longer available" apply
   link, or unseen for a week.
 - **One opening, one card:** a feed's copy of a job already on a board is hidden.
+- **The free database stays small:** two weeks after a job closes, its text and
+  vector are erased, unless a saved match or application points to it.
 
 New jobs are embedded right after the harvest, so a live search reads vectors and
 waits on nothing. A second workflow runs every 6 hours: it finishes any embedding

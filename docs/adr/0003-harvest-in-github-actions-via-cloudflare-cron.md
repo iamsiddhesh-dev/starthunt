@@ -27,4 +27,5 @@ The job list was refreshed by hand. The script had been run twice, and the secon
 
 - Two secrets to keep alive: the Worker's GitHub token (it expires) and the heartbeat URL. An expired token shows as a missed heartbeat.
 - `embed-jobs.yml` keeps its own 6-hour schedule, so embedding and housekeeping do not depend on the new chain.
+- **Closed jobs are emptied, not deleted.** 14 days after a job was last listed, its description and vector are set to NULL unless a match or application points to it. The database is capped at 500 MB, and one catch-up run left about 91 MB in closed rows. The space is reused; the file does not shrink without `db:reclaim`.
 - Closing a job relies on its board answering. A board that fails for a week has its jobs expired; one that answers with an empty list closes them at once.

@@ -28,6 +28,10 @@ gh workflow run harvest.yml
 
 Running twice is safe: jobs are matched on `(source, external_id)`. From a laptop: `pnpm --filter harvester harvest`, with `--limit 20` or `--stage links` to try one part.
 
+## A closed job's text is gone
+
+That is the cleanup (`prune`), not a failure. If the job is listed again, the next harvest writes the description back and the embedder redoes the vector.
+
 ## What a failed run leaves behind
 
 Companies already done are saved. Nothing is expired when more than 25% failed. A row in `harvest_runs` left at `running` is a run that was killed.

@@ -1,13 +1,14 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { createTestDb } from "@starthunt/db/testing";
-import { companies, jobs } from "@starthunt/db/schema";
+import { applications, companies, jobs, matches, profiles, runs, users } from "@starthunt/db/schema";
 import { harvestBoards, type BoardDeps } from "../src/stages/boards";
 import { harvestCompanies } from "../src/stages/companies";
 import { markDuplicates } from "../src/stages/dedupe";
 import { expireStale } from "../src/stages/expire";
 import { harvestHimalayas } from "../src/stages/himalayas";
 import { sweepLinks } from "../src/stages/links";
+import { pruneClosed } from "../src/stages/prune";
 import type { NormalizedJob, SourceCompany } from "../src/sources/types";
 
 let db: Awaited<ReturnType<typeof createTestDb>>;
@@ -20,6 +21,11 @@ beforeAll(async () => {
 }, 60_000);
 
 beforeEach(async () => {
+  await db.delete(applications);
+  await db.delete(matches);
+  await db.delete(runs);
+  await db.delete(profiles);
+  await db.delete(users);
   await db.delete(jobs);
   await db.delete(companies);
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -230,5 +236,35 @@ describe("feed, dedupe, links and expiry", () => {
 
     expect(await expireStale(db, NOW)).toBe(2);
     expect((await rows()).map((r) => r.isActive)).toEqual([false, false, true]);
+  });
+});
+
+describe("prune", () => {
+  const board = ["gone", "matched", "applied", "recent", "open"].map((id) => job(id));
+  const vector = Array.from({ length: 1024 }, () => 0.1);
+
+  it("empties long-closed jobs, except those a user's records point at", async () => {
+    await harvestBoards(db, await targetsFor("Acme"), deps({ acme: board }), { now: daysAgo(15) });
+    await db.update(jobs).set({ embedding: vector, embeddingModel: "m", isActive: false });
+    await db.update(jobs).set({ isActive: true }).where(eq(jobs.externalId, "open"));
+    await db.update(jobs).set({ lastSeenAt: daysAgo(13) }).where(eq(jobs.externalId, "recent"));
+    const id = new Map((await rows()).map((r) => [r.externalId, r.id]));
+    const [user] = await db.insert(users).values({}).returning();
+    const [profile] = await db.insert(profiles).values({ userId: user.id }).returning();
+    const [run] = await db.insert(runs).values({ userId: user.id, profileId: profile.id }).returning();
+    await db.insert(matches).values({ runId: run.id, jobId: id.get("matched")! });
+    await db.insert(applications).values({ userId: user.id, jobId: id.get("applied")! });
+
+    expect(await pruneClosed(db, NOW)).toBe(1);
+    const emptied = (await rows()).filter((r) => r.description === null);
+    expect(emptied.map((r) => [r.externalId, r.embedding, r.embeddingModel, r.title])).toEqual([
+      ["gone", null, null, "Software Engineer"],
+    ]);
+    expect(await pruneClosed(db, NOW)).toBe(0);
+
+    // Listed again, it gets its text back.
+    await harvestBoards(db, await targetsFor("Acme"), deps({ acme: board }), { now: NOW });
+    const [gone] = await db.select().from(jobs).where(eq(jobs.externalId, "gone"));
+    expect([gone.isActive, gone.description]).toEqual([true, "We want 3+ years of experience."]);
   });
 });

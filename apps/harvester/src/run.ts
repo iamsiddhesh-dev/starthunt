@@ -5,12 +5,14 @@
 //   4. expire      retire rows nobody has listed for a while
 //   5. links       check apply links no board vouched for in this run
 //   6. dedupe      hide the feed's copy of a job already on a board
+//   7. prune       erase the text and vector of jobs closed for two weeks
 //
 //   pnpm --filter harvester harvest
 //   pnpm --filter harvester harvest -- --limit 50     only 50 companies
 //   pnpm --filter harvester harvest -- --stage links  only one stage
 //
-// A partial run (--limit, --stage) does not expire rows or ping the heartbeat.
+// A partial run (--limit, --stage) is not recorded in harvest_runs, does not
+// ping the heartbeat, and does not expire. It prunes only when asked by name.
 //
 // Env: HARVEST_MAX_PAGES (YC pages, 300), HARVEST_CONCURRENCY (16),
 // HARVEST_HIMALAYAS_PAGES (20 jobs each, 25), BETTERSTACK_HEARTBEAT_URL,
@@ -35,9 +37,10 @@ import { markDuplicates } from "./stages/dedupe";
 import { expireStale } from "./stages/expire";
 import { harvestHimalayas } from "./stages/himalayas";
 import { sweepLinks } from "./stages/links";
+import { pruneClosed } from "./stages/prune";
 import { runStatus, tooManyFailed } from "./status";
 
-const STAGES = ["companies", "boards", "himalayas", "expire", "links", "dedupe"] as const;
+const STAGES = ["companies", "boards", "himalayas", "expire", "links", "dedupe", "prune"] as const;
 type Stage = (typeof STAGES)[number];
 
 function arg(name: string): string | undefined {
@@ -55,9 +58,12 @@ if (process.env.SENTRY_DSN) Sentry.init({ dsn: process.env.SENTRY_DSN, environme
 const db = createDb(process.env.DATABASE_URL!);
 
 async function main() {
-  const [run] = await withDbRetry(() =>
-    db.insert(harvestRuns).values({ gitSha: process.env.GITHUB_SHA }).returning({ id: harvestRuns.id }),
-  );
+  // Only full runs are recorded, so the run history measures one thing.
+  const [run] = partialRun
+    ? []
+    : await withDbRetry(() =>
+        db.insert(harvestRuns).values({ gitSha: process.env.GITHUB_SHA }).returning({ id: harvestRuns.id }),
+      );
   const totals: Partial<typeof harvestRuns.$inferInsert> = {};
   const stageErrors: string[] = [];
   let sourceErrors: string[] = [];
@@ -141,6 +147,14 @@ async function main() {
     console.log(`  ${totals.duplicates} duplicates hidden`);
   });
 
+  await stage("prune", async () => {
+    if (limit !== undefined || tooManyFailed(failed, attempted)) {
+      console.log("  not run");
+      return;
+    }
+    console.log(`  ${await pruneClosed(db)} closed jobs emptied`);
+  });
+
   const status = runStatus({
     stageErrors: stageErrors.length,
     sourceErrors: sourceErrors.length,
@@ -148,12 +162,14 @@ async function main() {
     attempted,
   });
   const error = [...stageErrors, ...sourceErrors].join("; ").slice(0, 1000) || null;
-  await withDbRetry(() =>
-    db
-      .update(harvestRuns)
-      .set({ ...totals, status, error, finishedAt: new Date() })
-      .where(eq(harvestRuns.id, run.id)),
-  );
+  if (run) {
+    await withDbRetry(() =>
+      db
+        .update(harvestRuns)
+        .set({ ...totals, status, error, finishedAt: new Date() })
+        .where(eq(harvestRuns.id, run.id)),
+    );
+  }
   console.log(`\n=== ${status} ===`);
   if (error) console.log(error);
   return status;

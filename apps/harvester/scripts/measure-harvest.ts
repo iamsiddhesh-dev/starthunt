@@ -6,6 +6,7 @@ import { desc, sql } from "drizzle-orm";
 import { createDb } from "@starthunt/db";
 import { companies, harvestRuns, jobs } from "@starthunt/db/schema";
 import { consecutiveDays, runMinutes } from "../src/metrics";
+import { prunable } from "../src/stages/prune";
 
 const db = createDb(process.env.DATABASE_URL!);
 
@@ -52,6 +53,15 @@ async function main() {
     .select({ boards: sql<number>`count(*) filter (where ats_status = 'found')::int` })
     .from(companies);
   console.log(`companies with a board ${boards}`);
+
+  const mb = sql<string>`coalesce(round(sum(coalesce(pg_column_size(description), 0) + coalesce(pg_column_size(embedding), 0)) / 1048576.0, 1), 0)`;
+  const [closed] = await db
+    .select({ rows: sql<number>`count(*)::int`, mb })
+    .from(jobs)
+    .where(sql`not is_active and (description is not null or embedding is not null)`);
+  const [due] = await db.select({ rows: sql<number>`count(*)::int`, mb }).from(jobs).where(prunable(db, new Date()));
+  console.log(`closed, with content   ${closed.rows} rows, ${closed.mb} MB`);
+  console.log(`due to be emptied now  ${due.rows} rows, ${due.mb} MB`);
 
   const time = runMinutes(runs);
   const days = runs.map((r) => ({ startedAt: r.startedAt, finishedAt: r.finishedAt, status: r.status }));
