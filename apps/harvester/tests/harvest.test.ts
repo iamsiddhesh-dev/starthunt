@@ -196,14 +196,15 @@ describe("feed, dedupe, links and expiry", () => {
     await expect(harvestHimalayas(db, [], NOW)).rejects.toThrow("nothing");
   });
 
-  it("checks only links nobody vouched for", async () => {
-    await harvestBoards(db, await targetsFor("Acme"), deps({ acme: [job("a1")] }), { now: NOW });
+  it("checks only board links nobody vouched for lately", async () => {
+    await harvestBoards(db, await targetsFor("Acme"), deps({ acme: [job("a1")] }), { now: daysAgo(8) });
+    await harvestBoards(db, await targetsFor("Beta"), deps({ beta: [job("b1")] }), { now: NOW });
     await harvestHimalayas(db, [entry("Other", "h1")], NOW);
     const check = vi.fn(async () => "dead" as const);
 
     expect(await sweepLinks(db, { now: NOW, check })).toEqual({ checked: 1, dead: 1 });
-    expect(check).toHaveBeenCalledWith("https://jobs.test/h1");
-    expect((await rows()).map((r) => r.linkStatus)).toEqual(["ok", "dead"]);
+    expect(check).toHaveBeenCalledWith("https://jobs.test/a1");
+    expect((await rows()).map((r) => r.linkStatus)).toEqual(["dead", "ok", null]);
   });
 
   it("expires a board row after a week and a feed row after a month", async () => {

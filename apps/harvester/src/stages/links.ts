@@ -1,7 +1,8 @@
-// Checks apply links that no board vouched for this week: the feed's rows, and
-// rows of boards that did not answer.
+// Checks apply links that no board vouched for this week: rows of boards that
+// did not answer. The feed's links are left alone: himalayas.app answers 403 to
+// every automated request, so asking tells us nothing.
 
-import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { AnyDb } from "@starthunt/db";
 import { jobs } from "@starthunt/db/schema";
 import { mapLimit } from "@starthunt/core";
@@ -41,12 +42,13 @@ export async function sweepLinks(
       .where(
         and(
           eq(jobs.isActive, true),
+          ne(jobs.source, "himalayas"),
           isNull(jobs.duplicateOf),
           isNotNull(jobs.applyUrl),
           or(isNull(jobs.linkCheckedAt), lt(jobs.linkCheckedAt, new Date(now.getTime() - 7 * DAY))),
         ),
       )
-      .orderBy(sql`${jobs.source} <> 'himalayas'`, sql`${jobs.linkCheckedAt} asc nulls first`)
+      .orderBy(sql`${jobs.linkCheckedAt} asc nulls first`)
       .limit(limit),
   );
 

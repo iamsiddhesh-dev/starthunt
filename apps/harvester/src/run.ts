@@ -3,7 +3,7 @@
 //   2. boards      pull each company's job board
 //   3. himalayas   pull the remote-jobs feed
 //   4. dedupe      hide the feed's copy of a job already on a board
-//   5. links       check apply links no board vouched for
+//   5. links       check apply links no board vouched for this week
 //   6. expire      retire rows nobody has listed for a while
 //
 //   pnpm --filter harvester harvest
