@@ -199,3 +199,14 @@ All 2026-12-11, run from a laptop against production. `pnpm --filter harvester m
 
 The one listed job read as dead really was a dead link: the company had switched its hosted job page off.
 
+**What the columns save a search** (`pnpm --filter web measure:search`, 4 golden profiles, a few hours after a harvest):
+
+| Profile | Jobs in the 150 shortlist that pass every gate: before → now | Live link checks for the top 24: before → now |
+|---|---|---|
+| backend-junior | 48 → 67 | 24 → 0 |
+| student-frontend | 45 → 45 | 24 → 0 |
+| ml-data | 35 → 42 | 24 → 0 |
+| fullstack-devops | 126 → 139 | 24 → 1 |
+
+- A search checks only the results that pass the score bar, so 24 is the most it could have made.
+- "Now" depends on the harvest being under a day old. The second, wider query ran for no profile, before or now.
