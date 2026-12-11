@@ -133,6 +133,7 @@ Commands, from the repo root:
 | Re-rank, contiguous batches, no new gates (as before) | 0.300 (0.300, 0.300) | 0.504 (0.516, 0.492) | 0.39 | `base`, `base2` |
 | Re-rank, contiguous batches, new gates | 0.350 (0.350, 0.350) | 0.602 (0.608, 0.596) | 0.59 | `gated`, `gated2` |
 | Re-rank, interleaved batches, no new gates | 0.338 (0.275, 0.400) | 0.561 (0.467, 0.656) | 0.62 | `inter`, `inter2` |
+| Re-rank, interleaved batches, new gates | 0.362 (0.350, 0.375) | 0.608 (0.572, 0.644) | 0.62 | `ship`, `ship2` |
 
 Under the current bar of 50:
 
@@ -141,13 +142,14 @@ Under the current bar of 50:
 | Re-rank, contiguous batches, no new gates | 0.338 (0.325, 0.350) | 0.541 (0.543, 0.539) | 0.54 | `base`, `base2` |
 | Re-rank, contiguous batches, new gates | 0.388 (0.375, 0.400) | 0.662 (0.642, 0.682) | 0.70 | `gated`, `gated2` |
 | Re-rank, interleaved batches, no new gates | 0.425 (0.425, 0.425) | 0.651 (0.621, 0.682) | 0.81 | `inter`, `inter2` |
+| **What ships:** interleaved batches, new gates | 0.375 (0.375, 0.375) | 0.627 (0.597, 0.657) | 0.66 | `ship`, `ship2` |
 
 | Metric | Value |
 |---|---|
-| Score gap per job, same setup run twice | 9.2 (`base`), 9.2 (`inter`), 10.4 (`gated`) points |
+| Score gap per job, same setup run twice | 7.9 (`ship`), 9.2 (`base`), 9.2 (`inter`), 10.4 (`gated`) points |
 | Score gap per job, contiguous against interleaved batches | 11.5 to 14.5 points over 4 pairs |
 | Tokens per live run of 12 calls | 42,485 to 43,754 |
-| Tokens per live run with the new gates (8 calls) | 26,627 and 26,707 |
+| Tokens per live run with the new gates (8 calls) | 26,627, 26,707, 25,722 and 26,360 |
 | Time inside model calls per live run | 23 to 42 s |
 | Good jobs (grade 2 or 3) scored but hidden by the 70/60 cut-off | 8 and 13 of 28 (`gated2`, `gated`) |
 

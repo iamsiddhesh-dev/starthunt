@@ -63,7 +63,7 @@ applying to; nDCG@10 also rewards putting the better job higher.
 | Vector similarity only | 0.275 | 0.437 |
 | Re-rank as it first shipped (bar 70/60, no language or place gates) | 0.300 | 0.504 |
 | With the language, office and region gates | 0.350 | 0.602 |
-| With the gates and a bar of 50 | 0.388 | 0.662 |
+| **What ships:** gates, mixed batches, bar of 50 | 0.375 | 0.627 |
 | Vector order plus all gates, no re-rank | 0.425 | 0.811 |
 
 What it says, including the part that is not flattering:
@@ -72,7 +72,9 @@ What it says, including the part that is not flattering:
 - **The re-rank has not beaten similarity order on this set.** Its value so far is
   the written reason and gaps on each card. Four candidates is too few to remove
   it on, so it stays and the question is open.
-- **The re-rank is noisy**: the same job scored twice differs by about 10 points.
+- **The re-rank is noisy**: the same job scored twice differs by 8 to 10 points.
+- **Mixing the batches** (so each holds strong and weak jobs) showed no clear
+  gain once the gates were on. It costs nothing, so it stayed.
 - precision@10 looks low partly because three of the four candidates have only 2
   to 4 good jobs in their pool.
 - The gates were written while looking at these grades, so expect them to do

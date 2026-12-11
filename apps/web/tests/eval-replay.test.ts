@@ -26,11 +26,13 @@ describe("ranking eval", () => {
   });
 
   // Under the cut-off searches use: one run before the place gates with
-  // contiguous batches, one with the gates, one with interleaved batches.
+  // contiguous batches, one with the gates, one with interleaved batches, and
+  // one of the setup that shipped (gates and interleaved).
   it.each([
     ["base", ["0.325", "0.543", "0.473"]],
     ["gated", ["0.375", "0.642", "0.660"]],
     ["inter", ["0.425", "0.621", "0.806"]],
+    ["ship", ["0.375", "0.597", "0.660"]],
   ])("replays the saved run %s", async (label, expected) => {
     expect(rounded(await scoreRun(load(label), profiles, pools, labels))).toEqual(expected);
   });
