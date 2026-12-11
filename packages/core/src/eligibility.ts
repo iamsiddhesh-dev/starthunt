@@ -114,8 +114,13 @@ const US_ONLY_RX =
 
 // "San Francisco, or Remote" and "Europe / Remote" offer remote as its own
 // choice, with no stated limit. "Remote, US" does not.
+// Runs of spaces are collapsed first: a split pattern with optional space on
+// both sides takes minutes on a location a job board padded with thousands.
 const offersPlainRemote = (location: string) =>
-  location.split(/\s*(?:\/|,?\s+or\s+)\s*/i).some((part) => /^remote$/i.test(part.trim()));
+  location
+    .replace(/\s+/g, " ")
+    .split(/\/|,? or /i)
+    .some((part) => part.trim().toLowerCase() === "remote");
 
 export interface Seeker {
   location: string | null;

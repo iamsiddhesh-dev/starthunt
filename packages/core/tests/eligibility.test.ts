@@ -94,6 +94,17 @@ describe("ineligibleReason", () => {
     expect(ineligibleReason(german, { ...pune, languages: ["german"] })).toBeNull();
   });
 
+  // Postings are other people's text: no input may stall a search.
+  it("stays fast on a posting padded to be slow", () => {
+    const pads = [" ", "\n", "1 ", "or ", "fluent ", "office ", "(1)"].map((p) => p.repeat(20_000));
+    const started = Date.now();
+    for (const pad of pads) {
+      // A remote location is read for its limit, an unmarked one sends the description to every pattern.
+      for (const place of ["Remote", "Austin, TX", ""]) ineligibleReason(job(`${place}${pad}x`, `We${pad}x`), pune);
+    }
+    expect(Date.now() - started).toBeLessThan(3000);
+  });
+
   it("places a location in a region", () => {
     expect(regionsOf("Bengaluru")).toEqual(["india"]);
     expect(regionsOf("Austin, Texas, USA")).toEqual(["us"]);
