@@ -24,8 +24,14 @@ describe("ranking eval", () => {
     expect(rounded(scoreVector(profiles, pools, labels, EMBEDDING, gates))).toEqual(expected);
   });
 
-  it("replays the first baseline run", async () => {
-    const run = JSON.parse(readFileSync(join(EVAL_DIR, "runs", "base.json"), "utf8")) as Run;
-    expect(rounded(await scoreRun(run, profiles, pools, labels))).toEqual(["0.300", "0.516", "0.389"]);
+  // One run before the place gates and contiguous batches, one with the gates and
+  // one with interleaved batches.
+  it.each([
+    ["base", ["0.300", "0.516", "0.389"]],
+    ["gated", ["0.350", "0.608", "0.577"]],
+    ["inter", ["0.275", "0.467", "0.488"]],
+  ])("replays the saved run %s", async (label, expected) => {
+    const run = JSON.parse(readFileSync(join(EVAL_DIR, "runs", `${label}.json`), "utf8")) as Run;
+    expect(rounded(await scoreRun(run, profiles, pools, labels))).toEqual(expected);
   });
 });

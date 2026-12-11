@@ -1,0 +1,1186 @@
+{
+  "label": "inter2",
+  "model": "openai/gpt-oss-120b",
+  "layout": "interleaved",
+  "placeGates": false,
+  "createdAt": "2026-12-11T05:32:32.820Z",
+  "tokens": {
+    "input": 30012,
+    "output": 12499,
+    "calls": 12
+  },
+  "seconds": 33.964,
+  "profiles": {
+    "backend-junior": {
+      "ranked": [
+        "17d6cef2-da5b-47a6-b194-1531b02b52fd",
+        "44bbcf36-8479-4267-9ee9-d452b29a39fc",
+        "90304b02-1b43-4da4-a4eb-9c9d0cc3da06",
+        "e3a995a5-493d-4876-9e20-f053e9cadfbe",
+        "c8806fa8-9cda-473f-be4b-e72fa9fd0037",
+        "3ffcb3eb-7bb1-4309-a680-2e90a95db07d",
+        "ac189ee1-32a2-4c70-b0bd-dc86943d7fa1",
+        "5776cd45-cfbf-4c46-95b1-a6196a1de378",
+        "757d93e8-5367-4bba-97ae-7fcd277963d4",
+        "2ef35d75-99a2-4597-abaf-3ef119d75c4b",
+        "1a3aff33-62be-47d0-8617-c267490ac774",
+        "bed6e556-9904-4644-ab8e-7de939c4280d",
+        "35ebccec-4aee-436f-a5fe-a544ef6dc447",
+        "171ff57d-7ac0-4a86-af9e-063d07b17f03",
+        "9ecf2092-aead-494a-9c4e-d6955572b82c",
+        "d550c0f9-6d91-4cc8-ae9c-95e136a76512",
+        "acd19f01-f6d2-4ee6-b265-7b4f3b298494",
+        "bdb80ac4-dc10-456b-9586-3088aadfc6c2",
+        "9147b509-5f7b-44c8-acff-4cb67c111b97"
+      ],
+      "batches": [
+        {
+          "matches": [
+            {
+              "jobIndex": 1,
+              "score": 75,
+              "leadProof": "Software Engineer at Ledgerly",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "Tailor builds AI‑driven ERP; Aarav built a high‑throughput Node.js reconciliation service and optimized PostgreSQL, directly matching backend and data‑intensive needs.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 2,
+              "score": 55,
+              "leadProof": "Software Engineer at Ledgerly",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "hybrid Tokyo location may require onsite presence"
+              ],
+              "rationale": "Role focuses on AI‑enabled ERP similar to Aarav's backend work, but hybrid Tokyo expectations conflict with his Pune base.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 3,
+              "score": 20,
+              "leadProof": "Software Engineer at Ledgerly",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Java required",
+                "lead role expects senior experience"
+              ],
+              "rationale": "ARQ seeks a senior Java backend engineer; Aarav's expertise is TypeScript/Node and only 2 years junior experience.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 4,
+              "score": 80,
+              "leadProof": "Software Engineer at Ledgerly",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "Zapier’s release engineering needs CI/CD, Docker, and AWS—all core to Aarav's ledger service work and test automation.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 5,
+              "score": 70,
+              "leadProof": "Software Engineer at Ledgerly",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "Bolna’s voice‑AI platform requires scalable backend and cloud infrastructure; Aarav’s Node.js, AWS Lambda, and Docker experience aligns well.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 6,
+              "score": 30,
+              "leadProof": "Software Engineer at Ledgerly",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "senior level expects >5 years",
+                "focus on AI‑security domain not demonstrated"
+              ],
+              "rationale": "TRM Labs wants senior backend engineers for AI‑driven security; Aarav’s junior background and fintech focus only partially match.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 7,
+              "score": 65,
+              "leadProof": "Software Engineer at Ledgerly",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "Enode’s Connect platform needs robust APIs and event‑driven pipelines; Aarav’s experience with BullMQ queues and PostgreSQL suits the integration workload.",
+              "hiringSignal": "verified"
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "jobIndex": 1,
+              "score": 30,
+              "leadProof": "Software Engineer at Ledgerly",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "no role description",
+                "unclear domain fit"
+              ],
+              "rationale": "CaptivateIQ’s product details are unknown, so concrete overlap with Ledgerly’s reconciliation service is minimal.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 2,
+              "score": 65,
+              "leadProof": "Software Engineer at Ledgerly",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Hyderabad office location"
+              ],
+              "rationale": "Plane needs a Node.js backend; Aarav built a high‑throughput Node/TS reconciliation service and added BullMQ retries at Ledgerly.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 3,
+              "score": 55,
+              "leadProof": "Software Engineer at Ledgerly",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "remote US may limit interview logistics"
+              ],
+              "rationale": "Curri’s full‑stack loops align with Aarav’s experience shipping a Node/TS service and a React CSV tool, though domain differs.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 4,
+              "score": 60,
+              "leadProof": "Software Engineer at Ledgerly",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "SingleStore’s real‑time database work matches Aarav’s design of a PostgreSQL ledger schema and performance optimisation at Ledgerly.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 5,
+              "score": 20,
+              "leadProof": "Software Engineer at Ledgerly",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "senior level expects >5 years",
+                "UK remote may add visa complexity"
+              ],
+              "rationale": "Teleport’s senior backend scalability role exceeds Aarav’s 2‑year junior experience despite relevant Node/TS background.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 6,
+              "score": 50,
+              "leadProof": "Software Engineer at Ledgerly",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "AI‑native FP&A domain not directly experienced"
+              ],
+              "rationale": "Aleph’s backend for financial data aligns with Aarav’s Ledgerly work on transaction processing and PostgreSQL, though AI/FP&A specifics are missing.",
+              "hiringSignal": "verified"
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "jobIndex": 1,
+              "score": 30,
+              "leadProof": "",
+              "leadProofType": "project",
+              "standoutProject": null,
+              "gaps": [
+                "Tokyo location",
+                "AI ERP domain mismatch",
+                "no seniority requirement match"
+              ],
+              "rationale": "Tailor builds AI‑driven ERP; candidate's experience is in transaction reconciliation and web tools, not AI or ERP systems.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 2,
+              "score": 10,
+              "leadProof": "",
+              "leadProofType": "project",
+              "standoutProject": null,
+              "gaps": [
+                "Java required",
+                "lead role senior",
+                "only 2 years experience"
+              ],
+              "rationale": "ARQ seeks a Lead Engineer with Java expertise; candidate works with TypeScript/Node and lacks seniority.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 3,
+              "score": 20,
+              "leadProof": "",
+              "leadProofType": "project",
+              "standoutProject": null,
+              "gaps": [
+                "video streaming domain",
+                "Singapore location",
+                "support focus not backend dev"
+              ],
+              "rationale": "Bitmovin focuses on video streaming support; candidate's background is in fintech backend services.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 4,
+              "score": 65,
+              "leadProof": "Software Engineering Intern at Kitebase",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Java not known"
+              ],
+              "rationale": "Airbnb needs Python backend work; candidate built FastAPI services and data pipelines, aligning with BizTech needs.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 5,
+              "score": 60,
+              "leadProof": "Software Engineer at Ledgerly",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "intermediate level expectation"
+              ],
+              "rationale": "GitLab platform integrations require Node/TS, PostgreSQL, AWS—all present in candidate's ledger service work.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 6,
+              "score": 15,
+              "leadProof": "",
+              "leadProofType": "project",
+              "standoutProject": null,
+              "gaps": [
+                "senior role",
+                "only 2 years experience",
+                "remote London may need relocation"
+              ],
+              "rationale": "LemFi looks for senior platform engineering leadership; candidate has junior fintech backend experience.",
+              "hiringSignal": "verified"
+            }
+          ]
+        }
+      ]
+    },
+    "student-frontend": {
+      "ranked": [
+        "17d6cef2-da5b-47a6-b194-1531b02b52fd",
+        "788dc51c-8a3f-425f-a264-dd986412fc6b",
+        "90304b02-1b43-4da4-a4eb-9c9d0cc3da06",
+        "e3a995a5-493d-4876-9e20-f053e9cadfbe",
+        "2acdd348-22de-476e-ab37-15cf464406f5",
+        "8e5459c2-7d4e-467f-8a74-5a8a8b1b0e3b",
+        "8ad07d7b-e588-4d02-9fde-0fd60e105290",
+        "2b4521c0-8f54-41ab-a281-1d44dd24b013",
+        "55c6684f-02e7-4363-928b-5299a41d6b02",
+        "38417474-c048-451e-a4c1-0b4cfd24b3ee",
+        "2ef35d75-99a2-4597-abaf-3ef119d75c4b",
+        "127fbd8e-0053-45e5-a090-c0f0b10d883b",
+        "bed6e556-9904-4644-ab8e-7de939c4280d",
+        "fa4f4cfc-0f44-43aa-9fa7-ad2e1eb0c9f3",
+        "a42d2f35-011c-48ab-9268-8ae88ed8f580",
+        "8784cd5c-94e1-4a38-bca7-9edc48f57a16",
+        "e8c5c896-2646-4694-b8fc-edc047970ca7",
+        "b082b76f-8064-4828-bde2-fcb03ebc523c"
+      ],
+      "batches": [
+        {
+          "matches": [
+            {
+              "jobIndex": 1,
+              "score": 80,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "Tailor builds AI‑driven ERP front‑ends; Meera shipped onboarding screens and a React component library, directly matching the UI work.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 2,
+              "score": 60,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Hybrid Tokyo location"
+              ],
+              "rationale": "Tailor’s web stack aligns with her React experience, but the hybrid Tokyo requirement limits feasibility for a Bengaluru‑based candidate.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 3,
+              "score": 75,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Fintech domain not directly covered"
+              ],
+              "rationale": "Stripe’s frontend teams need polished UI flows; Meera built onboarding screens and reusable components, a strong match despite fintech focus.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 4,
+              "score": 70,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "AI‑focused product, limited domain exposure"
+              ],
+              "rationale": "Sarvam AI’s frontend work on a sovereign AI platform fits her React skills; however, she lacks AI‑specific experience.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 5,
+              "score": 30,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Python/Java required",
+                "GenAI focus",
+                "No relevant backend experience"
+              ],
+              "rationale": "Airbnb seeks Python/Java engineers for GenAI; Meera’s stack is pure JavaScript/React, giving little technical overlap.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 6,
+              "score": 40,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Remote North America only",
+                "Marketing platform focus"
+              ],
+              "rationale": "Hightouch’s front‑end work is relevant, but remote policy limits candidates outside North America and the domain differs from her experience.",
+              "hiringSignal": "verified"
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "jobIndex": 1,
+              "score": 70,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "Sarvam builds AI UI components; Meera shipped onboarding screens and a reusable React component library, directly matching frontend needs.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 2,
+              "score": 60,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "remote timezone differences",
+                "ERP domain experience missing"
+              ],
+              "rationale": "Tailor’s AI‑driven ERP UI needs React skills; Meera’s intern work on reusable forms aligns with building flexible interfaces.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 3,
+              "score": 30,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "founding senior role",
+                "observability domain unknown",
+                "no production scale experience"
+              ],
+              "rationale": "Oodle seeks a senior frontend founder; Meera has only a short internship, lacking the depth required for a founding engineer.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 4,
+              "score": 20,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "release engineering focus",
+                "backend tooling experience missing"
+              ],
+              "rationale": "Zapier’s release engineering role centers on CI/CD and tooling, while Meera’s experience is purely frontend UI work.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 5,
+              "score": 10,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "cloud foundations, Go/Kubernetes required",
+                "no backend infra experience"
+              ],
+              "rationale": "SingleStore needs deep cloud and systems engineering; Meera’s skill set is limited to JavaScript/React front‑end development.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 6,
+              "score": 15,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "hybrid San Francisco location",
+                "seniority too low",
+                "AI agent backend focus"
+              ],
+              "rationale": "LiveFlow’s AI agents team requires senior engineers on finance‑related back‑end work; Meera’s only frontend internship does not meet these needs.",
+              "hiringSignal": "verified"
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "jobIndex": 1,
+              "score": 45,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "0 years experience vs mid-level",
+                "Tokyo location vs Bengaluru"
+              ],
+              "rationale": "Tailor builds AI‑driven ERP frontends; Meera shipped onboarding screens in React, matching UI work but lacks professional experience and location fit.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 2,
+              "score": 55,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": "studyroom",
+              "gaps": [
+                "0 years experience vs full‑stack role",
+                "Remote OK but limited backend exposure"
+              ],
+              "rationale": "Skio’s subscription UI uses React/TS; Meera built reusable React components and a Next.js app, showing direct relevance, though she lacks full‑stack depth.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 3,
+              "score": 30,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "0 years experience vs graduate‑level",
+                "Los Angeles location vs Bengaluru",
+                "Security‑focused domain mismatch"
+              ],
+              "rationale": "TRM Labs needs engineers for AI‑driven investigative tools; Meera’s UI work is unrelated to security or AI, providing minimal fit.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 4,
+              "score": 40,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "0 years experience vs full‑stack role",
+                "Remote Canada vs Bengaluru"
+              ],
+              "rationale": "Reddit’s front‑end uses React; Meera’s onboarding component experience aligns, yet she lacks professional depth and remote‑Canada feasibility.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 5,
+              "score": 35,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "0 years experience vs emerging‑talent seniority",
+                "New York location vs Bengaluru",
+                "Healthcare domain mismatch"
+              ],
+              "rationale": "Verse Medical’s UI for care coordination could use React skills; Meera’s onboarding work is relevant, but she lacks experience and location fit.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 6,
+              "score": 25,
+              "leadProof": "Frontend Intern at Kiteframe",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "0 years experience vs senior AI automation role",
+                "Remote but AI/automation focus differs from UI work"
+              ],
+              "rationale": "Sola builds AI agents for workflow automation; Meera’s React UI experience offers limited relevance to the AI/automation stack.",
+              "hiringSignal": "verified"
+            }
+          ]
+        }
+      ]
+    },
+    "ml-data": {
+      "ranked": [
+        "4e784ac9-a010-4764-8e00-5003b2797c38",
+        "a1938c29-4880-4d4e-b8b9-f3a4f202ba81",
+        "454530f6-a3fe-4d05-a65b-ca83597de25c",
+        "9933d9c7-41f3-4d1e-b12e-da19efc4e536",
+        "73c0675d-32da-43fc-902b-6c987e330227",
+        "7884a18b-c3c8-445d-94c1-4e67819b7d42",
+        "5776cd45-cfbf-4c46-95b1-a6196a1de378",
+        "1c74656d-17b3-4ade-a76d-2ca9b76f876e",
+        "fc9c779d-58d9-4667-84f4-6d71778b0395",
+        "869c4679-4ba3-4e7a-91cc-fa93e14dd361",
+        "a3c74f5d-1052-4deb-a2ea-9a97c172d344",
+        "2f4ddc45-aeda-4c17-85eb-f6119c9f3899",
+        "4021f775-71d0-4cd2-ae43-8c7bb96a264f",
+        "05e32097-80cf-45b1-a8df-aba21dca0199",
+        "c9a8c909-2154-456b-b418-c7a0d6f67d43",
+        "4c6f8c87-db70-4d67-b5ee-7b6c59d02af1",
+        "25ff59ac-d26c-485f-9391-3f920a00c937",
+        "d1c135bd-0616-407d-919d-5665c41e2fbc",
+        "2889a897-19a6-49a3-9a67-4d34e571c468",
+        "b2dfee3f-262a-4b1c-a579-37e506dbe11d",
+        "2d656351-9711-45ad-ae84-a98138f6c16a",
+        "c452c595-1419-470a-81d6-eccc06ec403b"
+      ],
+      "batches": [
+        {
+          "matches": [
+            {
+              "jobIndex": 1,
+              "score": 85,
+              "leadProof": "Machine Learning Engineer at Parcelwise",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "Anara builds retrieval systems; Daniel shipped a retrieval-augmented support assistant and delivery-time model at Parcelwise.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 2,
+              "score": 78,
+              "leadProof": "Machine Learning Engineer at Parcelwise",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "StackAI's no‑code LLM platform aligns with Daniel's LLM fine‑tuning and retrieval work on the Parcelwise assistant.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 3,
+              "score": 65,
+              "leadProof": "Data Engineer at Finlume",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "full‑stack front‑end experience",
+                "logistics domain"
+              ],
+              "rationale": "Curri needs fast shipping loops; Daniel delivered high‑throughput pipelines and reduced runtimes at Finlume, but lacks front‑end work.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 4,
+              "score": 40,
+              "leadProof": "Machine Learning Engineer at Parcelwise",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "staff seniority level",
+                "deep inference infra expertise"
+              ],
+              "rationale": "Cohere's inference infrastructure is a senior focus; Daniel has 4 years mid‑level ML engineering, not staff‑level inference work.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 5,
+              "score": 60,
+              "leadProof": "Data Engineer at Finlume",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "biotech domain knowledge"
+              ],
+              "rationale": "PipeBio needs clean scientific data pipelines; Daniel built scalable data pipelines, but lacks biotech-specific experience.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 6,
+              "score": 35,
+              "leadProof": "Data Engineer at Finlume",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "senior level",
+                "GraphQL/MCP expertise"
+              ],
+              "rationale": "Apollo's MCP server work requires senior GraphQL experience, which Daniel does not have.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 7,
+              "score": 55,
+              "leadProof": "Machine Learning Engineer at Parcelwise",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "cloud‑transformation focus"
+              ],
+              "rationale": "Blue's data‑science role emphasizes cloud migration; Daniel's ML work is relevant but lacks explicit cloud implementation experience.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 8,
+              "score": 58,
+              "leadProof": "Data Engineer at Finlume",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "cloud‑focused product work"
+              ],
+              "rationale": "Blue's software engineering role targets cloud platforms; Daniel's backend data engineering is strong, but cloud‑specific product work is missing.",
+              "hiringSignal": "verified"
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "jobIndex": 1,
+              "score": 65,
+              "leadProof": "Machine Learning Engineer at Parcelwise",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Senior level expected",
+                "Boston remote may need US time zone"
+              ],
+              "rationale": "Built a retrieval‑augmented support assistant, matching the AI agent work; senior title exceeds 4‑year experience.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 2,
+              "score": 70,
+              "leadProof": "Machine Learning Engineer at Parcelwise",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Product analytics depth not shown"
+              ],
+              "rationale": "Delivered a high‑traffic delivery‑time model and LLM assistant, aligning with Replit's AI‑powered coding platform.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 3,
+              "score": 55,
+              "leadProof": "Machine Learning Engineer at Parcelwise",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Senior level expected",
+                "FinCrime domain experience missing"
+              ],
+              "rationale": "Experience shipping ML models at scale fits ARQ's production focus, but lacks fraud‑detection background and seniority.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 4,
+              "score": 75,
+              "leadProof": "Machine Learning Engineer at Parcelwise",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Specific AI‑workforce orchestration experience not listed"
+              ],
+              "rationale": "Built AI‑powered retrieval assistant and managed data pipelines, matching HappyRobot's AI workforce platform.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 5,
+              "score": 60,
+              "leadProof": "rag-eval (open‑source project)",
+              "leadProofType": "project",
+              "standoutProject": null,
+              "gaps": [
+                "No formal AI QA evaluation role experience"
+              ],
+              "rationale": "Created a retrieval evaluation tool, directly relevant to LLM evaluation tasks.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 6,
+              "score": 30,
+              "leadProof": "Machine Learning Engineer at Parcelwise",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Front‑end/full‑stack skills missing",
+                "Primary focus is ML, not software engineering"
+              ],
+              "rationale": "Strong ML background but lacks required full‑stack development experience for Tailor.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 7,
+              "score": 40,
+              "leadProof": "Machine Learning Engineer at Parcelwise",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Autonomous driving domain experience missing",
+                "Senior level may be high"
+              ],
+              "rationale": "Experience deploying ML models at scale, yet no autonomous‑driving or perception work.",
+              "hiringSignal": "verified"
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "jobIndex": 1,
+              "score": 75,
+              "leadProof": "Machine Learning Engineer at Parcelwise",
+              "leadProofType": "experience",
+              "standoutProject": "rag-eval",
+              "gaps": [
+                "Hybrid onsite in SF",
+                "Research‑focused evaluation vs production ML"
+              ],
+              "rationale": "Built a retrieval‑augmented support assistant at Parcelwise, matching Firecrawl's need for rigorous evaluation of LLM‑ready data pipelines.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 2,
+              "score": 50,
+              "leadProof": "Data Engineer at Finlume",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Finance domain experience missing",
+                "Senior title may expect >5 yrs"
+              ],
+              "rationale": "Owned Airflow and dbt pipelines, but Moss focuses on finance automation where domain expertise is crucial.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 3,
+              "score": 45,
+              "leadProof": "Machine Learning Engineer at Parcelwise",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Developer‑experience tooling focus",
+                "Hybrid onsite in CA"
+              ],
+              "rationale": "Experience with ML production but limited background in building developer tooling or IDE‑style workflows that Replit emphasizes.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 4,
+              "score": 70,
+              "leadProof": "Machine Learning Engineer at Parcelwise",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Hybrid/remote split unclear"
+              ],
+              "rationale": "Shipped LLM‑based retrieval assistant, aligning with Anara's AI‑powered research tool building.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 5,
+              "score": 68,
+              "leadProof": "Data Engineer at Finlume",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Senior title may imply >5 yrs"
+              ],
+              "rationale": "Built high‑throughput data pipelines and reduced runtimes, matching People.ai's massive data‑scale matching platform.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 6,
+              "score": 72,
+              "leadProof": "Data Engineer at Finlume",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Domain fintech specific knowledge missing"
+              ],
+              "rationale": "Proficient in AWS, Kubernetes, Spark, and data pipelines, directly supporting Atomic's financial infrastructure backend.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 7,
+              "score": 40,
+              "leadProof": "Machine Learning Engineer at Parcelwise",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "VoIP/telephony expertise missing",
+                "Senior level may expect >5 yrs"
+              ],
+              "rationale": "ML experience is relevant, but lack of VoIP background limits fit for Podium's AI employee platform.",
+              "hiringSignal": "verified"
+            }
+          ]
+        }
+      ]
+    },
+    "fullstack-devops": {
+      "ranked": [
+        "1d09aad4-eef2-418c-8291-0aa4185daf08",
+        "309224da-f2e7-4ab3-8e6f-7523893048a5",
+        "3f3be630-0461-4ff4-8aec-36b09773b473",
+        "409de865-a7a1-40d2-95ab-0bc569911fcc",
+        "5776cd45-cfbf-4c46-95b1-a6196a1de378",
+        "9192e152-c8b3-4f1f-acf0-78af071989ca",
+        "c8665da4-c476-4848-b119-1959884de82b",
+        "d14ab3b1-6814-4a74-acbb-fbd3d19da9c6",
+        "c72739a6-44f0-4425-8034-733f1120f107",
+        "07c00e5b-89fb-4a73-b0c9-985d35c67cb1",
+        "2e6a3b19-eaff-4581-a1f5-f76d3d6a2cf2",
+        "d624c8da-9bd8-4574-b55e-4e959e4b10c6",
+        "1c1dd2dc-164b-4ae9-a1bf-8e1a1afe938a",
+        "d033bc7d-5947-4e28-8f7d-1b765430e8dc",
+        "99073ab6-b744-4d0c-8eef-bfbd24141eb5",
+        "153e1516-abd7-4dee-b8c7-a86ba616b3bf",
+        "f43ffa6b-f790-46c9-8bb0-ee4cc4c29b2b",
+        "2aa5b907-5572-4cf7-9b62-454431f674d1",
+        "421099d5-958b-4c92-a279-bcdf20efe3da",
+        "9695b4f3-9e4e-4708-b857-42afae01c934",
+        "1f87a8a6-360a-4d2e-add2-a82e6d926655",
+        "58c3cfb0-6b13-4432-ba47-da87c44c7c73",
+        "4a7127d1-17f4-49b8-beda-98241165d7e0",
+        "5e7c98f0-6fd0-4c57-a22f-780603fb0089"
+      ],
+      "batches": [
+        {
+          "matches": [
+            {
+              "jobIndex": 1,
+              "score": 70,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "onsite required in SF",
+                "sandbox infrastructure experience missing"
+              ],
+              "rationale": "Built full‑stack React/Node SaaS and migrated to Kubernetes, matching Replo's core stack; location mismatch lowers fit.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 2,
+              "score": 20,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "Java/Spring Boot required",
+                "location India",
+                "cloud‑native Java experience missing"
+              ],
+              "rationale": "Candidate's stack is TypeScript/Node/Go, not Java; plus role is onsite in Bengaluru, far from Austin.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 3,
+              "score": 65,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "onsite required in SF"
+              ],
+              "rationale": "Experience with observability, logging, and Kubernetes aligns with Postman's observability focus; remote not offered.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 4,
+              "score": 45,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "staff seniority level",
+                "product platform differs from prior work"
+              ],
+              "rationale": "Strong full‑stack background but staff role expects deeper expertise and different domain (AI‑driven coding).",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 5,
+              "score": 55,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "staff seniority level"
+              ],
+              "rationale": "Infrastructure experience (Kubernetes, Terraform) matches Depot; remote ok but staff rank may be a stretch.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 6,
+              "score": 60,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "security/secret‑management focus not demonstrated"
+              ],
+              "rationale": "AWS, Terraform, Kubernetes background fits Infra; lack of explicit security tooling experience limits fit.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 7,
+              "score": 80,
+              "leadProof": "previewctl (project)",
+              "leadProofType": "project",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "Go and PostgreSQL experience plus auth‑related infrastructure aligns with Supabase's Go auth service; fully remote.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 8,
+              "score": 40,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "onsite NY required",
+                "AI/automation domain mismatch"
+              ],
+              "rationale": "Senior product experience present, but AI onboarding focus and New York onsite location reduce suitability.",
+              "hiringSignal": "verified"
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "jobIndex": 1,
+              "score": 85,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "Resend builds a developer-facing SaaS product; Jordan shipped a React/Node SaaS at Brightdock and automated deployments with Kubernetes/Terraform.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 2,
+              "score": 78,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "logistics domain experience"
+              ],
+              "rationale": "Curri needs full‑stack product engineers; Jordan delivered end‑to‑end features and CI/CD for a SaaS product, matching the technical stack.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 3,
+              "score": 70,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "location (San Francisco)"
+              ],
+              "rationale": "Sazabi’s AI‑native observability platform aligns with Jordan’s observability tooling experience, but he lacks direct AI‑observability product work.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 4,
+              "score": 30,
+              "leadProof": "previewctl (project)",
+              "leadProofType": "project",
+              "standoutProject": null,
+              "gaps": [
+                "location (Hyderabad)",
+                "salary currency mismatch"
+              ],
+              "rationale": "Weekday seeks a full‑stack React/Node developer for Indian market; Jordan’s experience is US‑based senior SaaS work, not aligned with location or compensation.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 5,
+              "score": 82,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "Senior role at Curri matches Jordan’s seniority and full‑stack expertise; his SaaS delivery experience fits Curri’s shipping‑loop model.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 6,
+              "score": 65,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "GPU infrastructure domain"
+              ],
+              "rationale": "Shadeform’s GPU platform requires cloud infra skills; Jordan has Kubernetes, Terraform, AWS experience but no GPU‑specific work.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 7,
+              "score": 78,
+              "leadProof": "Software Engineer at Corvid Health",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "location (San Francisco)"
+              ],
+              "rationale": "Vera Health builds a clinical app; Jordan delivered patient‑scheduling features at Corvid Health, showing relevant healthcare domain experience.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 8,
+              "score": 75,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "Clera’s AI recruiting platform needs full‑stack engineers; Jordan’s SaaS product and CI/CD background align well, despite limited AI‑specific work.",
+              "hiringSignal": "verified"
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "jobIndex": 1,
+              "score": 78,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "ReadMe builds AI‑enhanced docs; Jordan shipped full‑stack SaaS features and CI/CD pipelines, matching the product focus.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 2,
+              "score": 85,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "Replit Cloud needs cloud infra and Kubernetes expertise; Jordan migrated Brightdock to K8s with Terraform and runs AWS services.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 3,
+              "score": 65,
+              "leadProof": "Software Engineer at Corvid Health",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "remote location Argentina vs US",
+                "AI/ML integration experience missing"
+              ],
+              "rationale": "Squad’s operator dashboards need full‑stack skills Jordan has, but lack of AI/ML pipeline work and location mismatch lower fit.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 4,
+              "score": 80,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [],
+              "rationale": "Fazeshift seeks end‑to‑end full‑stack ownership; Jordan delivered full‑stack SaaS and led deployment automation.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 5,
+              "score": 72,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "AI integration not demonstrated"
+              ],
+              "rationale": "Close’s React‑heavy CRM aligns with Jordan’s React experience, but AI‑focused work is not evident in his background.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 6,
+              "score": 68,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "remote work split India/US may affect coordination",
+                "ledger‑specific domain knowledge missing"
+              ],
+              "rationale": "Tolken wants hyper‑scalable full‑stack builds; Jordan’s Kubernetes/Terraform background fits, yet domain mismatch and split location reduce score.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 7,
+              "score": 60,
+              "leadProof": "Senior Software Engineer at Brightdock",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "NYC hybrid location vs Austin",
+                "consumer‑research AI domain not shown"
+              ],
+              "rationale": "Knit’s AI‑native research platform needs React and full‑stack skill, which Jordan has, but location and specific AI research experience are gaps.",
+              "hiringSignal": "verified"
+            },
+            {
+              "jobIndex": 8,
+              "score": 55,
+              "leadProof": "Software Engineer at Corvid Health",
+              "leadProofType": "experience",
+              "standoutProject": null,
+              "gaps": [
+                "React Native experience missing",
+                "remote Argentina vs US",
+                "front‑end architecture depth not proven"
+              ],
+              "rationale": "Front seeks senior React Native and architecture expertise; Jordan’s React/Node background is relevant but lacks mobile and deep architecture proof.",
+              "hiringSignal": "verified"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
