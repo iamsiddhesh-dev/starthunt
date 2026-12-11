@@ -3,6 +3,9 @@
 //   pnpm --filter web eval:ranking -- --vector            free, offline
 //   pnpm --filter web eval:ranking -- --replay base base2  free, offline
 //   pnpm --filter web eval:ranking -- --run base           live, about 40k tokens
+//   pnpm --filter web eval:ranking -- --compare base base2  free, offline
+//
+// --run takes --layout interleaved and --no-place-gates.
 //
 // A live run sends each candidate's pool through the same code a search uses
 // (rerankAndSelect) with the same prompt, schema and reasoning effort, but pinned
@@ -18,7 +21,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { rerankAndSelect, rerankSchema, resolveMatchOptions } from "@starthunt/core";
 import { EVAL_DIR, loadLabels, loadPools, loadProfiles, matchProfileFor } from "../eval/golden";
-import { gated, mean, scoreRun, scoreVector, type Run, type Scored } from "../eval/score";
+import { compareRuns, gated, mean, scoreRun, scoreVector, type Run, type Scored } from "../eval/score";
 
 const MODEL = "openai/gpt-oss-120b";
 const EMBEDDING = "cohere/embed-v4.0";
@@ -46,7 +49,7 @@ function print(title: string, scored: Scored[]) {
   );
 }
 
-async function live(label: string) {
+async function live(label: string, layout: "contiguous" | "interleaved", placeGates: boolean) {
   const { extractStructured } = await import("@/lib/llm");
   const { withUsageSink } = await import("@/lib/llm/usage");
   mkdirSync(join(EVAL_DIR, "runs"), { recursive: true });
@@ -55,6 +58,8 @@ async function live(label: string) {
     : {
         label,
         model: MODEL,
+        layout,
+        placeGates,
         createdAt: new Date().toISOString(),
         tokens: { input: 0, output: 0, calls: 0 },
         seconds: 0,
@@ -65,7 +70,7 @@ async function live(label: string) {
 
   for (const profile of profiles) {
     const pool = pools.find((p) => p.profileId === profile.id)!;
-    const ranked = gated(profile, pool, EMBEDDING);
+    const ranked = gated(profile, pool, EMBEDDING, run.placeGates ?? false);
     const ids = ranked.map((r) => r.cand.jobId);
     const saved = (run.profiles[profile.id] ??= { ranked: ids, batches: [] });
     if (saved.ranked.join() !== ids.join()) {
@@ -100,7 +105,7 @@ async function live(label: string) {
           }
         }
       },
-      { ...resolveMatchOptions(profile.resumeFacts.yearsOfExperience, {}), concurrency: 1 },
+      { ...resolveMatchOptions(profile.resumeFacts.yearsOfExperience, {}), layout: run.layout, concurrency: 1 },
     );
     if (out.failedBatches > 0) {
       throw new Error(`${out.failedBatches} batch(es) of ${profile.id} failed. Run the same label again to finish it.`);
@@ -139,10 +144,17 @@ async function main() {
         `${key}: mean ${(values.reduce((a, b) => a + b, 0) / values.length).toFixed(3)}, runs ${values.map((v) => v.toFixed(3)).join(", ")}`,
       );
     }
+  } else if (args.includes("--compare")) {
+    const [a, b] = after("--compare").map(loadRun);
+    const d = await compareRuns(a, b, profiles, pools);
+    console.log(
+      `${a.label} vs ${b.label}: ${d.scoreGap.toFixed(1)} points apart per job over ${d.jobs} jobs, ${d.top10Overlap.toFixed(1)} of the top 10 shared`,
+    );
   } else if (args.includes("--run")) {
-    await live(after("--run")[0] ?? "base");
+    const layout = args.includes("interleaved") ? "interleaved" : "contiguous";
+    await live(after("--run")[0] ?? "base", layout, !args.includes("--no-place-gates"));
   } else {
-    console.log("Pass --vector, --replay <label...> or --run <label>.");
+    console.log("Pass --vector, --replay <label...>, --compare <a> <b> or --run <label>.");
     process.exit(1);
   }
   process.exit(0);

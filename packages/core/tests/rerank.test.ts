@@ -107,6 +107,16 @@ describe("mapBatchScores", () => {
   }));
   const batches = layoutBatches(many.length);
 
+  it("deals ranks round-robin when interleaved, with the same number of calls", () => {
+    expect(layoutBatches(7, "interleaved", 3)).toEqual([
+      [0, 3, 6],
+      [1, 4],
+      [2, 5],
+    ]);
+    expect(layoutBatches(24, "interleaved")).toHaveLength(layoutBatches(24).length);
+    expect(layoutBatches(0, "interleaved")).toEqual([]);
+  });
+
   it("offsets each batch's indices and returns best first", () => {
     const out = mapBatchScores(batches, [{ matches: [answer(2, 50)] }, { matches: [answer(1, 90)] }], many);
     expect(out.map((m) => [m.jobId, m.score, m.vectorScore])).toEqual([

@@ -152,15 +152,23 @@ ${jobsBlock(ranked)}`;
 
 export type RerankResult = z.infer<typeof rerankSchema>;
 
+/** "contiguous": ranks 1-8, 9-16, 17-24. "interleaved": ranks 1, 4, 7, ... then
+ *  2, 5, 8, ..., so every batch holds strong and weak jobs. */
+export type BatchLayout = "contiguous" | "interleaved";
+
 /**
  * Which positions of `ranked` go into which model call. Each batch is scored on
  * its own, so who shares a batch can sway a score.
  */
-export function layoutBatches(count: number, size: number = RERANK_BATCH_SIZE): number[][] {
-  return chunk(
-    Array.from({ length: count }, (_, i) => i),
-    size,
-  );
+export function layoutBatches(
+  count: number,
+  layout: BatchLayout = "contiguous",
+  size: number = RERANK_BATCH_SIZE,
+): number[][] {
+  const positions = Array.from({ length: count }, (_, i) => i);
+  if (layout === "contiguous") return chunk(positions, size);
+  const batches = Math.ceil(count / size);
+  return Array.from({ length: batches }, (_, b) => positions.filter((i) => i % batches === b));
 }
 
 /**
@@ -227,6 +235,7 @@ export interface RerankOptions {
   minResultsBeforeFallback: number;
   maxResults: number;
   concurrency: number; // batches in flight at once
+  layout?: BatchLayout;
   onBatchError?: (err: unknown, batchIdx: number) => void;
 }
 
@@ -244,7 +253,7 @@ export async function rerankAndSelect(
   scoreBatch: (prompt: string, batchIdx: number) => Promise<RerankResult>,
   opts: RerankOptions,
 ) {
-  const layout = layoutBatches(ranked.length);
+  const layout = layoutBatches(ranked.length, opts.layout);
   let failedBatches = 0;
   const results = await mapLimit(layout, opts.concurrency, async (positions, batchIdx) => {
     try {

@@ -6,6 +6,7 @@ import {
   rerankAndSelect,
   resolveMatchOptions,
   scoreRanking,
+  type BatchLayout,
   type Ranked,
   type RankingScore,
   type RerankResult,
@@ -16,6 +17,8 @@ import { matchProfileFor, type GoldenProfile, type Label, type Pool } from "./go
 export interface Run {
   label: string;
   model: string;
+  layout?: BatchLayout; // contiguous when missing
+  placeGates?: boolean; // false when missing
   createdAt: string;
   tokens: { input: number; output: number; calls: number };
   seconds: number; // time spent inside model calls, rate-limit pauses left out
@@ -47,7 +50,8 @@ export function gated(profile: GoldenProfile, pool: Pool, model: string, place =
 }
 
 /** What a search would show for a saved run: the jobs over the bar, best first. */
-export async function selectFromRun(profile: GoldenProfile, pool: Pool, saved: Run["profiles"][string]) {
+export async function selectFromRun(profile: GoldenProfile, pool: Pool, run: Run) {
+  const saved = run.profiles[profile.id];
   const jobs = new Map(pool.jobs.map((j) => [j.jobId, j]));
   const ranked: Ranked[] = saved.ranked.map((id) => {
     const j = jobs.get(id);
@@ -58,7 +62,7 @@ export async function selectFromRun(profile: GoldenProfile, pool: Pool, saved: R
     matchProfileFor(profile),
     ranked,
     async (_prompt, batchIdx) => saved.batches[batchIdx],
-    { ...resolveMatchOptions(profile.resumeFacts.yearsOfExperience, {}), concurrency: 1 },
+    { ...resolveMatchOptions(profile.resumeFacts.yearsOfExperience, {}), layout: run.layout, concurrency: 1 },
   );
 }
 
@@ -71,7 +75,7 @@ export async function scoreRun(run: Run, profiles: GoldenProfile[], pools: Pool[
   const out: Scored[] = [];
   for (const profile of profiles) {
     const pool = pools.find((p) => p.profileId === profile.id)!;
-    const { results } = await selectFromRun(profile, pool, run.profiles[profile.id]);
+    const { results } = await selectFromRun(profile, pool, run);
     out.push({
       profileId: profile.id,
       score: scoreRanking(
@@ -105,3 +109,23 @@ export function scoreVector(
 
 export const mean = (scored: Scored[], key: keyof RankingScore) =>
   scored.reduce((sum, s) => sum + s.score[key], 0) / scored.length;
+
+/** How far two runs of the same jobs disagree: mean score gap per job, and how
+ *  many of the first ten they share. */
+export async function compareRuns(a: Run, b: Run, profiles: GoldenProfile[], pools: Pool[]) {
+  const gaps: number[] = [];
+  const overlaps: number[] = [];
+  for (const profile of profiles) {
+    const pool = pools.find((p) => p.profileId === profile.id)!;
+    const [x, y] = [await selectFromRun(profile, pool, a), await selectFromRun(profile, pool, b)];
+    const other = new Map(y.scored.map((m) => [m.jobId, m.score]));
+    for (const m of x.scored) {
+      const score = other.get(m.jobId);
+      if (score !== undefined) gaps.push(Math.abs(m.score - score));
+    }
+    const top = new Set(y.scored.slice(0, 10).map((m) => m.jobId));
+    overlaps.push(x.scored.slice(0, 10).filter((m) => top.has(m.jobId)).length);
+  }
+  const average = (v: number[]) => v.reduce((s, n) => s + n, 0) / v.length;
+  return { jobs: gaps.length, scoreGap: average(gaps), top10Overlap: average(overlaps) };
+}
