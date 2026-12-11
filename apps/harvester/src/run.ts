@@ -1,263 +1,174 @@
-// Phase 1 harvester: builds the company + job universe.
-//   1. refresh company universe (YC API + curated accelerator list)
-//   2. resolve ATS per company (careers-page scan, slug-guess fallback)
-//   3. pull jobs from each resolved ATS board
-//   4. pull the Himalayas feed (supplement)
-//   5. upsert everything into Postgres
+// The daily harvest (.github/workflows/harvest.yml):
+//   1. companies   refresh the company list (YC, accelerators, a16z Speedrun)
+//   2. boards      pull each company's job board
+//   3. himalayas   pull the remote-jobs feed
+//   4. dedupe      hide the feed's copy of a job already on a board
+//   5. links       check apply links no board vouched for
+//   6. expire      retire rows nobody has listed for a while
 //
-// Run with: pnpm --filter harvester harvest
-// Env knobs (all optional, useful for local iteration):
-//   HARVEST_MAX_PAGES   YC pages to fetch (default 300 = full universe)
-//   HARVEST_CONCURRENCY ATS-resolution concurrency (default 16)
-//   HARVEST_HIMALAYAS_PAGES  Himalayas pages, 20 jobs/page (default 25)
+//   pnpm --filter harvester harvest
+//   pnpm --filter harvester harvest -- --limit 50     only 50 companies
+//   pnpm --filter harvester harvest -- --stage links  only one stage
+//
+// A partial run (--limit, --stage) does not expire rows or ping the heartbeat.
+//
+// Env: HARVEST_MAX_PAGES (YC pages, 300), HARVEST_CONCURRENCY (16),
+// HARVEST_HIMALAYAS_PAGES (20 jobs each, 25), BETTERSTACK_HEARTBEAT_URL,
+// SENTRY_DSN, HARVEST_FORCE_FAIL=1 to test the alert.
 
+import * as Sentry from "@sentry/node";
+import { eq } from "drizzle-orm";
 import { createDb } from "@starthunt/db";
-import { companies, jobs } from "@starthunt/db/schema";
-import { and, eq, isNull, notInArray, sql } from "drizzle-orm";
-import { normalizeWebsite } from "@starthunt/core";
-import { fetchYcCompanies } from "./sources/yc";
-import { fetchSpeedrunCompanies } from "./sources/speedrun";
+import { harvestRuns } from "@starthunt/db/schema";
+import { pingHeartbeat } from "./heartbeat";
+import { withDbRetry } from "./retry";
 import { acceleratorCompanies } from "./sources/accelerators";
-import { resolveAts } from "./sources/resolve-ats";
-import { fetchJobs as fetchAtsJobs } from "./sources/ats";
+import { fetchJobs } from "./sources/ats";
 import { fetchHimalayas } from "./sources/himalayas";
-import { mapLimit } from "./sources/http";
-import type { NormalizedJob, SourceCompany } from "./sources/types";
+import { resolveAts } from "./sources/resolve-ats";
+import { fetchSpeedrunCompanies } from "./sources/speedrun";
+import { fetchYcCompanies } from "./sources/yc";
+import { harvestBoards } from "./stages/boards";
+import { harvestCompanies, type Target } from "./stages/companies";
+import { markDuplicates } from "./stages/dedupe";
+import { expireStale } from "./stages/expire";
+import { harvestHimalayas } from "./stages/himalayas";
+import { sweepLinks } from "./stages/links";
+import { runStatus, tooManyFailed } from "./status";
+
+const STAGES = ["companies", "boards", "himalayas", "dedupe", "links", "expire"] as const;
+type Stage = (typeof STAGES)[number];
+
+function arg(name: string): string | undefined {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > 0 ? process.argv[i + 1] : undefined;
+}
+
+const limit = arg("limit") ? Number(arg("limit")) : undefined;
+const only = arg("stage") as Stage | undefined;
+if (only && !STAGES.includes(only)) throw new Error(`--stage is one of ${STAGES.join(", ")}`);
+const partialRun = limit !== undefined || only !== undefined;
+
+if (process.env.SENTRY_DSN) Sentry.init({ dsn: process.env.SENTRY_DSN, environment: "harvester" });
 
 const db = createDb(process.env.DATABASE_URL!);
 
-const MAX_PAGES = Number(process.env.HARVEST_MAX_PAGES ?? 300);
-const CONCURRENCY = Number(process.env.HARVEST_CONCURRENCY ?? 16);
-const HIMALAYAS_PAGES = Number(process.env.HARVEST_HIMALAYAS_PAGES ?? 25);
-
-// Companies worth spending ATS-resolution requests on. Tiny/pre-team YC
-// companies rarely have a job board yet (probe v1's mistake was not filtering
-// this at all). No batch-year cutoff — unlike the probe, harvest.ts covers the
-// whole active universe, not a sample.
-function isHarvestCandidate(c: SourceCompany): boolean {
-  if (c.source === "curated") return true; // accelerator seeds are hand-picked
-  return (c.teamSize ?? 0) >= 5 && !!c.website;
-}
-
-// `companies.website` is unique once normalized, so a company with a website
-// is an INSERT ... ON CONFLICT DO NOTHING followed, on conflict, by a read.
-// Companies without one (Himalayas) are matched by name, as before.
-async function upsertCompany(c: SourceCompany): Promise<string> {
-  const website = normalizeWebsite(c.website);
-  if (!website) {
-    const [byName] = await db
-      .select({ id: companies.id })
-      .from(companies)
-      .where(and(eq(companies.name, c.name), isNull(companies.website)))
-      .limit(1);
-    if (byName) return byName.id;
-  }
-
-  const [inserted] = await db
-    .insert(companies)
-    .values({
-      name: c.name,
-      slug: c.slug,
-      website,
-      source: c.source,
-      ycBatch: c.ycBatch,
-      teamSize: c.teamSize,
-      industries: c.industries,
-      regions: c.regions,
-    })
-    .onConflictDoNothing({ target: companies.website })
-    .returning({ id: companies.id });
-  if (inserted) return inserted.id;
-
-  const [existing] = await db
-    .select({ id: companies.id })
-    .from(companies)
-    .where(eq(companies.website, website!))
-    .limit(1);
-  return existing.id;
-}
-
-async function markAtsStatus(
-  companyId: string,
-  status: "found" | "not_found" | "error",
-  resolved?: { type: string; slug: string },
-) {
-  await db
-    .update(companies)
-    .set({
-      atsType: resolved?.type ?? null,
-      atsSlug: resolved?.slug ?? null,
-      atsCheckedAt: new Date(),
-      atsStatus: status,
-    })
-    .where(eq(companies.id, companyId));
-}
-
-async function upsertJobs(companyId: string, normalized: NormalizedJob[]) {
-  if (normalized.length === 0) return 0;
-  const now = new Date();
-  let count = 0;
-  for (const j of normalized) {
-    await db
-      .insert(jobs)
-      .values({
-        companyId,
-        source: j.source,
-        externalId: j.externalId,
-        title: j.title,
-        description: j.description,
-        location: j.location,
-        isRemote: j.isRemote,
-        employmentType: j.employmentType,
-        salaryMin: j.salaryMin,
-        salaryMax: j.salaryMax,
-        applyUrl: j.applyUrl,
-        postedAt: j.postedAt,
-        lastSeenAt: now,
-        isActive: true,
-      })
-      .onConflictDoUpdate({
-        target: [jobs.source, jobs.externalId],
-        set: {
-          title: j.title,
-          description: j.description,
-          location: j.location,
-          isRemote: j.isRemote,
-          employmentType: j.employmentType,
-          salaryMin: j.salaryMin,
-          salaryMax: j.salaryMax,
-          applyUrl: j.applyUrl,
-          postedAt: j.postedAt,
-          lastSeenAt: now,
-          isActive: true,
-        },
-      });
-    count++;
-  }
-  return count;
-}
-
-// After a fresh pull of a company's ATS board, any job we previously stored for
-// that company+source that is no longer on the board has been filled/closed —
-// flip it to isActive=false so matching (which only queries isActive) stops
-// surfacing it. Without this a job stays "active" forever once first seen.
-async function markClosedJobs(
-  companyId: string,
-  source: string,
-  seenExternalIds: string[],
-): Promise<number> {
-  const base = and(
-    eq(jobs.companyId, companyId),
-    eq(jobs.source, source),
-    eq(jobs.isActive, true),
-  );
-  const where =
-    seenExternalIds.length > 0
-      ? and(base, notInArray(jobs.externalId, seenExternalIds))
-      : base; // board is now empty → close everything we had for it
-  const closed = await db
-    .update(jobs)
-    .set({ isActive: false })
-    .where(where)
-    .returning({ id: jobs.id });
-  return closed.length;
-}
-
 async function main() {
-  console.log("=== 1. YC company universe ===");
-  const yc = await fetchYcCompanies({ maxPages: MAX_PAGES });
-  console.log(`  fetched ${yc.length} YC companies`);
-
-  const curated = acceleratorCompanies();
-  console.log(`  + ${curated.length} curated accelerator companies`);
-
-  const speedrun = await fetchSpeedrunCompanies();
-  console.log(`  + ${speedrun.length} a16z Speedrun companies`);
-
-  const active = yc.filter((c) => c.name && c.website);
-  const universe = [...active, ...curated, ...speedrun];
-
-  console.log("\n=== 2. Upserting company universe ===");
-  const companyIds = new Map<string, { id: string; company: SourceCompany }>();
-  let upserted = 0;
-  await mapLimit(universe, 8, async (c) => {
-    const id = await upsertCompany(c);
-    companyIds.set(id, { id, company: c });
-    upserted++;
-    if (upserted % 500 === 0) console.log(`  ...${upserted}/${universe.length}`);
-  });
-  console.log(`  companies upserted: ${companyIds.size}`);
-
-  console.log("\n=== 3. Resolving ATS + pulling jobs ===");
-  const candidates = [...companyIds.values()].filter(({ company }) =>
-    isHarvestCandidate(company),
+  const [run] = await withDbRetry(() =>
+    db.insert(harvestRuns).values({ gitSha: process.env.GITHUB_SHA }).returning({ id: harvestRuns.id }),
   );
-  console.log(`  candidates (team>=5 or curated): ${candidates.length}`);
+  const totals: Partial<typeof harvestRuns.$inferInsert> = {};
+  const stageErrors: string[] = [];
+  let sourceErrors: string[] = [];
+  let failed = 0;
+  let attempted = 0;
 
-  let resolved = 0;
-  let jobsWritten = 0;
-  let jobsClosed = 0;
-  let done = 0;
-  await mapLimit(candidates, CONCURRENCY, async ({ id, company }) => {
+  const stage = async (name: Stage, fn: () => Promise<void>) => {
+    // The boards need the company list, so it runs for them too.
+    if (only && only !== name && !(name === "companies" && only === "boards")) return;
+    console.log(`\n=== ${name} ===`);
+    const t = Date.now();
     try {
-      const hit = await resolveAts(company);
-      if (!hit) {
-        await markAtsStatus(id, "not_found");
-        return;
-      }
-      const normalized = await fetchAtsJobs(hit.type, hit.slug);
-      if (normalized === null) {
-        await markAtsStatus(id, "not_found");
-        return;
-      }
-      await markAtsStatus(id, "found", hit);
-      resolved++;
-      const n = await upsertJobs(id, normalized);
-      jobsWritten += n;
-      // Reconcile: close any of this company's jobs (same ATS source) that are
-      // no longer on the freshly-fetched board.
-      jobsClosed += await markClosedJobs(
-        id,
-        hit.type,
-        normalized.map((j) => j.externalId),
-      );
+      await fn();
     } catch (err) {
-      await markAtsStatus(id, "error");
-      console.error(`  error resolving ${company.name}:`, err);
-    } finally {
-      done++;
-      if (done % 200 === 0) console.log(`  ...${done}/${candidates.length}`);
+      stageErrors.push(`${name}: ${err instanceof Error ? err.message : String(err)}`);
+      console.error(`  ${name} failed:`, err);
+      Sentry.captureException(err);
     }
+    console.log(`  (${((Date.now() - t) / 1000).toFixed(0)} s)`);
+  };
+
+  let targets: Target[] = [];
+  await stage("companies", async () => {
+    if (process.env.HARVEST_FORCE_FAIL) throw new Error("forced by HARVEST_FORCE_FAIL");
+    const maxPages = Number(process.env.HARVEST_MAX_PAGES ?? 300);
+    const got = await harvestCompanies(db, [
+      { name: "yc", load: async () => (await fetchYcCompanies({ maxPages })).filter((c) => c.website) },
+      { name: "accelerators", load: async () => acceleratorCompanies() },
+      { name: "speedrun", load: () => fetchSpeedrunCompanies() },
+    ]);
+    targets = got.targets;
+    sourceErrors = got.sourceErrors;
+    console.log(`  ${got.added} new companies, ${targets.length} to harvest`);
   });
-  console.log(`  ATS resolved: ${resolved}/${candidates.length}`);
-  console.log(`  jobs written (ATS): ${jobsWritten}`);
-  console.log(`  jobs closed (gone from board): ${jobsClosed}`);
 
-  console.log("\n=== 4. Himalayas feed (supplement) ===");
-  const himalayasEntries = await fetchHimalayas(HIMALAYAS_PAGES);
-  console.log(`  pulled ${himalayasEntries.length} usable entries`);
-  let himalayasJobs = 0;
-  for (const { company, job } of himalayasEntries) {
-    const id = await upsertCompany(company);
-    himalayasJobs += await upsertJobs(id, [job]);
-  }
-  console.log(`  jobs written (Himalayas): ${himalayasJobs}`);
+  await stage("boards", async () => {
+    const s = await harvestBoards(db, targets.slice(0, limit), { resolve: resolveAts, fetch: fetchJobs }, {
+      concurrency: Number(process.env.HARVEST_CONCURRENCY ?? 16),
+    });
+    console.log(`  ${s.ok} ok, ${s.failed} failed, ${s.skipped} skipped (no board, checked lately)`);
+    console.log(`  ${s.seen} jobs seen, ${s.inserted} new, ${s.closed} closed`);
+    failed = s.failed;
+    attempted = s.total - s.skipped;
+    Object.assign(totals, {
+      companiesTotal: s.total,
+      companiesOk: s.ok,
+      companiesFailed: s.failed,
+      companiesSkipped: s.skipped,
+      jobsSeen: s.seen,
+      jobsNew: s.inserted,
+      jobsClosed: s.closed,
+    });
+  });
 
-  console.log("\n=== Summary ===");
-  const [{ companyCount }] = await db
-    .select({ companyCount: sql<number>`count(*)::int` })
-    .from(companies);
-  const [{ jobCount }] = await db
-    .select({ jobCount: sql<number>`count(*)::int` })
-    .from(jobs);
-  console.log(`  companies table: ${companyCount} rows`);
-  console.log(`  jobs table: ${jobCount} rows`);
+  await stage("himalayas", async () => {
+    const s = await harvestHimalayas(db, await fetchHimalayas(Number(process.env.HARVEST_HIMALAYAS_PAGES ?? 25)));
+    console.log(`  ${s.seen} jobs seen, ${s.inserted} new, ${s.failed} failed`);
+    totals.jobsSeen = (totals.jobsSeen ?? 0) + s.seen;
+    totals.jobsNew = (totals.jobsNew ?? 0) + s.inserted;
+  });
 
-  process.exit(0);
+  await stage("dedupe", async () => {
+    totals.duplicates = await markDuplicates(db);
+    console.log(`  ${totals.duplicates} duplicates hidden`);
+  });
+
+  await stage("links", async () => {
+    const s = await sweepLinks(db);
+    totals.linksChecked = s.checked;
+    totals.linksDead = s.dead;
+    console.log(`  ${s.checked} checked, ${s.dead} dead`);
+  });
+
+  await stage("expire", async () => {
+    // After an outage everything looks unseen, which is not the jobs' doing.
+    if (partialRun || tooManyFailed(failed, attempted)) {
+      console.log("  not run");
+      return;
+    }
+    totals.jobsExpired = await expireStale(db);
+    console.log(`  ${totals.jobsExpired} expired`);
+  });
+
+  const status = runStatus({
+    stageErrors: stageErrors.length,
+    sourceErrors: sourceErrors.length,
+    failed,
+    attempted,
+  });
+  const error = [...stageErrors, ...sourceErrors].join("; ").slice(0, 1000) || null;
+  await withDbRetry(() =>
+    db
+      .update(harvestRuns)
+      .set({ ...totals, status, error, finishedAt: new Date() })
+      .where(eq(harvestRuns.id, run.id)),
+  );
+  console.log(`\n=== ${status} ===`);
+  if (error) console.log(error);
+  return status;
 }
 
-main().catch((e) => {
-  console.error("HARVEST FAILED");
-  console.error(e);
-  process.exit(1);
-});
+async function finish(ok: boolean) {
+  if (!partialRun) await pingHeartbeat(process.env.BETTERSTACK_HEARTBEAT_URL, ok);
+  await Sentry.flush(5000);
+  process.exit(ok ? 0 : 1);
+}
+
+main().then(
+  (status) => finish(status !== "failed"),
+  (err) => {
+    console.error("HARVEST FAILED", err);
+    Sentry.captureException(err);
+    return finish(false);
+  },
+);
