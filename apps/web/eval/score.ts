@@ -3,6 +3,7 @@
 
 import {
   applyJdGates,
+  layoutBatches,
   rerankAndSelect,
   resolveMatchOptions,
   scoreRanking,
@@ -52,6 +53,10 @@ export function gated(profile: GoldenProfile, pool: Pool, model: string, place =
 /** What a search would show for a saved run: the jobs over the bar, best first. */
 export async function selectFromRun(profile: GoldenProfile, pool: Pool, run: Run) {
   const saved = run.profiles[profile.id];
+  // A live run stopped by a rate limit has gaps until the same label is run again.
+  if (layoutBatches(saved.ranked.length, run.layout).some((_, i) => !saved.batches[i])) {
+    throw new Error(`Run ${run.label} is not finished (${profile.id}). Start it again with the same label.`);
+  }
   const jobs = new Map(pool.jobs.map((j) => [j.jobId, j]));
   const ranked: Ranked[] = saved.ranked.map((id) => {
     const j = jobs.get(id);
