@@ -5,7 +5,7 @@
 import { desc, sql } from "drizzle-orm";
 import { createDb } from "@starthunt/db";
 import { companies, harvestRuns, jobs } from "@starthunt/db/schema";
-import { consecutiveDays, runMinutes } from "../src/metrics";
+import { consecutiveDays, jobsPerDay, runMinutes } from "../src/metrics";
 import { prunable } from "../src/stages/prune";
 
 const db = createDb(process.env.DATABASE_URL!);
@@ -76,6 +76,10 @@ async function main() {
   );
   console.log(`run time, minutes      ${time ? `median ${time.median.toFixed(1)}, max ${time.max.toFixed(1)}` : "n/a"}`);
   console.log(`days in a row          ${consecutiveDays(days)}`);
+  const rate = jobsPerDay(runs);
+  console.log(
+    `jobs per day           ${rate ? `${rate.added.toFixed(0)} new, ${rate.closed.toFixed(0)} closed or expired (over ${rate.days.toFixed(1)} days)` : "n/a"}`,
+  );
   process.exit(0);
 }
 
