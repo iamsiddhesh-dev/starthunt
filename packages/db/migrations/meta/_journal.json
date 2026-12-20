@@ -29,6 +29,13 @@
       "when": 1796998116339,
       "tag": "0003_harvest_dedupe_and_runs",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797773872270,
+      "tag": "0004_bge_embedding_columns",
+      "breakpoints": true
     }
   ]
 }
