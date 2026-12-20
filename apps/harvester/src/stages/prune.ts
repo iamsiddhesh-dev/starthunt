@@ -15,7 +15,7 @@ export function prunable(db: AnyDb, now: Date) {
   return and(
     eq(jobs.isActive, false),
     lt(jobs.lastSeenAt, new Date(now.getTime() - PRUNE_AFTER_DAYS * 86_400_000)),
-    or(isNotNull(jobs.description), isNotNull(jobs.embedding)),
+    or(isNotNull(jobs.description), isNotNull(jobs.embedding), isNotNull(jobs.embeddingBge)),
     notExists(db.select({ one: sql`1` }).from(matches).where(eq(matches.jobId, jobs.id))),
     notExists(db.select({ one: sql`1` }).from(applications).where(eq(applications.jobId, jobs.id))),
   );
@@ -25,7 +25,7 @@ export async function pruneClosed(db: AnyDb, now: Date = new Date()): Promise<nu
   const rows = await withDbRetry(() =>
     db
       .update(jobs)
-      .set({ description: null, embedding: null, embeddingModel: null, embeddedAt: null })
+      .set({ description: null, embedding: null, embeddingBge: null, embeddingModel: null, embeddedAt: null })
       .where(prunable(db, now))
       .returning({ id: jobs.id }),
   );
