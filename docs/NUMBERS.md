@@ -235,3 +235,12 @@ The one listed job read as dead really was a dead link: the company had switched
 
 - A search checks only the results that pass the score bar, so 24 is the most it could have made.
 - "Now" depends on the harvest being under a day old. The second, wider query ran for no profile, before or now.
+
+## Embeddings
+
+`pnpm --filter web measure:embeddings`: 20 single queries per model, one profile per request as a profile save sends it, timed from a laptop in India (not from where the site runs). Measured 2026-12-20 at `8956fd8`.
+
+| Model | p50 ms | p95 ms | Cost per query |
+|---|---|---|---|
+| `cohere/embed-v4.0` (search reads this today) | 373 | 405 | 1 call of the trial key's 1,000 a month |
+| `workersai/bge-m3` | 143 | 438 | 0.23 neurons of the 10,000 free a day |
