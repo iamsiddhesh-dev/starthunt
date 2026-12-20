@@ -15,10 +15,20 @@ import {
 } from "@starthunt/core";
 import { matchProfileFor, type GoldenProfile, type Label, type Pool } from "./golden";
 
+/** The model the pools were frozen with, and the one of runs that name none. */
+export const DEFAULT_EMBEDDING = "cohere/embed-v4.0";
+
+function scoreOf(job: Pool["jobs"][number], model: string): number {
+  const score = job.vectorScores[model];
+  if (score === undefined) throw new Error(`No ${model} score for job ${job.jobId}. See eval:pool-add.`);
+  return score;
+}
+
 /** One saved live run: what was sent to the model, and what it answered. */
 export interface Run {
   label: string;
   model: string;
+  embedding?: string; // DEFAULT_EMBEDDING when missing
   layout?: BatchLayout; // contiguous when missing
   placeGates?: boolean; // false when missing
   createdAt: string;
@@ -35,20 +45,26 @@ export const gradesFor = (labels: Label[], profileId: string) =>
 /** The pool as the vector stage alone would order it. */
 export function byVector(pool: Pool, model: string): Ranked[] {
   return pool.jobs
-    .map((j) => ({ cand: j, vectorScore: j.vectorScores[model] }))
+    .map((j) => ({ cand: j, vectorScore: scoreOf(j, model) }))
     .sort((a, b) => b.vectorScore - a.vectorScore);
 }
 
 /** The same, minus the jobs the JD gates drop: what the re-rank is handed.
  *  `place` adds the language, office and region gates. */
 export function gated(profile: GoldenProfile, pool: Pool, model: string, place = true): Ranked[] {
+  const { topK } = resolveMatchOptions(profile.resumeFacts.yearsOfExperience, {});
+  return gateRanked(profile, byVector(pool, model), place).slice(0, topK);
+}
+
+/** The gates alone, on any ordered list. */
+export function gateRanked<T extends Ranked>(profile: GoldenProfile, ranked: T[], place = true): T[] {
   const { yearsOfExperience, isCurrentStudent } = profile.resumeFacts;
-  const { maxYears, topK } = resolveMatchOptions(yearsOfExperience, {});
+  const { maxYears } = resolveMatchOptions(yearsOfExperience, {});
   const match = matchProfileFor(profile);
   const seeker = place
     ? { location: match.location, languages: match.languages ?? [], searchPref: profile.search.locationPref }
     : undefined;
-  return applyJdGates(byVector(pool, model), maxYears, isCurrentStudent, seeker).kept.slice(0, topK);
+  return applyJdGates(ranked, maxYears, isCurrentStudent, seeker).kept;
 }
 
 /** What a search would show for a saved run: the jobs over the bar, best first. */
@@ -62,7 +78,7 @@ export async function selectFromRun(profile: GoldenProfile, pool: Pool, run: Run
   const ranked: Ranked[] = saved.ranked.map((id) => {
     const j = jobs.get(id);
     if (!j) throw new Error(`The run has a job the pool of ${profile.id} does not: ${id}`);
-    return { cand: j, vectorScore: Object.values(j.vectorScores)[0] };
+    return { cand: j, vectorScore: scoreOf(j, run.embedding ?? DEFAULT_EMBEDDING) };
   });
   return rerankAndSelect(
     matchProfileFor(profile),

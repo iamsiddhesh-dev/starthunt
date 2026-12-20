@@ -32,6 +32,8 @@
     "measure:latency": "node node_modules/tsx/dist/cli.mjs scripts/measure-latency.ts",
     "test": "vitest run",
     "eval:freeze": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/eval-freeze.ts",
+    "measure:embeddings": "node --env-file=.env node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.json scripts/measure-embeddings.ts",
+    "eval:pool-add": "node --env-file=.env node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.json scripts/eval-pool-add.ts",
     "eval:review": "node node_modules/tsx/dist/cli.mjs scripts/eval-review.ts",
     "eval:ranking": "node --env-file-if-exists=.env node_modules/tsx/dist/cli.mjs scripts/eval-ranking.ts",
     "measure:search": "node --env-file=.env node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.json scripts/measure-search.ts",

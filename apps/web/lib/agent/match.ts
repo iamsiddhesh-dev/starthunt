@@ -312,6 +312,10 @@ const IMPLAUSIBLE_POSTED_BEFORE = "1990-01-01";
 // has not reached has NULLs here, passes, and is gated in JS like before.
 export type JdGateValues = { maxYears: number; isCurrentStudent: boolean };
 
+/** The job vector a search ranks by. The ranking eval also reads the bge-m3 one;
+ *  the profile vector handed in must come from the same model. */
+export type VectorColumn = typeof jobs.embedding | typeof jobs.embeddingBge;
+
 // The rule filter's WHERE clause, shared so the shortlist query and anything
 // that needs to count against the same population cannot drift apart.
 function matchConditions(
@@ -319,6 +323,7 @@ function matchConditions(
   dropSeniorTitles: boolean,
   profileLocation: string | null,
   gates?: JdGateValues,
+  column: VectorColumn = jobs.embedding,
 ): SQL[] {
   // Skip the title filter entirely for an "any" role search (show all job types).
   const roleCond = isAnyRole(opts.roleFocus)
@@ -331,7 +336,7 @@ function matchConditions(
     // keeps unembedded rows from occupying slots in the LIMIT below, which
     // matters now that the LIMIT is the whole ranking window rather than a
     // 1500-row pool the ranking then searched.
-    isNotNull(jobs.embedding),
+    isNotNull(column),
     sql`${jobs.postedAt} > ${IMPLAUSIBLE_POSTED_BEFORE}::timestamptz`,
     opts.maxPostingAgeDays === undefined
       ? undefined
@@ -412,13 +417,14 @@ export async function shortlistByVector(
   profileEmbedding: number[],
   limit: number,
   gates?: JdGateValues,
+  column: VectorColumn = jobs.embedding,
 ): Promise<(Ranked & { linkFresh: boolean })[]> {
   // pgvector's text input form. Sent as a bound parameter, so ~20 KB goes UP
   // per search — the direction that is not metered.
   const vec = sql`${`[${profileEmbedding.join(",")}]`}::vector`;
   // Written once and used as both the sort key and an output column, so
   // Postgres evaluates it once per row rather than twice.
-  const distance = sql<number>`${jobs.embedding} <=> ${vec}`;
+  const distance = sql<number>`${column} <=> ${vec}`;
 
   const rows = await db
     .select({
@@ -440,7 +446,7 @@ export async function shortlistByVector(
     })
     .from(jobs)
     .innerJoin(companies, eq(jobs.companyId, companies.id))
-    .where(and(...matchConditions(opts, dropSeniorTitles, profileLocation, gates)))
+    .where(and(...matchConditions(opts, dropSeniorTitles, profileLocation, gates, column)))
     .orderBy(distance)
     .limit(limit);
 

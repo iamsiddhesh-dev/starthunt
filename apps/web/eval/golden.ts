@@ -43,6 +43,10 @@ export const loadProfiles = () => read<GoldenProfile[]>("profiles.json");
 export const loadPools = () => read<Pool[]>("pools.json");
 export const loadLabels = () => read<Label[]>("labels.json");
 
+/** The same opening is often stored twice (two sources, or one per city). */
+export const openingKey = (j: { companyName: string; title: string }) =>
+  `${j.companyName}|${j.title}`.toLowerCase().replace(/\s+/g, " ");
+
 /** The text production would embed for this resume. */
 export function embeddingTextFor({ resumeFacts: f }: GoldenProfile): string {
   return profileEmbeddingText({
