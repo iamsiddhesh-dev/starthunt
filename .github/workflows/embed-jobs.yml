@@ -77,9 +77,10 @@ jobs:
           COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          # About 0.4 neurons a job, so at most 1,600 of the day's 10,000 free
-          # neurons a run. The chat's Workers AI fallback uses the same allowance.
-          EMBED_BGE_MAX: "4000"
+          # About 0.95 neurons a job (64 real jobs cost 61), and up to 5 runs a
+          # day, so a backfill spends at most about 6,000 of the day's 10,000
+          # free neurons. The chat's Workers AI fallback uses the same allowance.
+          EMBED_BGE_MAX: "1200"
           # Cohere docs claim 2,000 inputs/min for a trial key, but this key's
           # real observed throughput is far below that. Run conservatively and
           # let the script's retry-with-wait loop absorb 429s — fully unattended,

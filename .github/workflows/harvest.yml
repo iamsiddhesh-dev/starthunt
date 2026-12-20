@@ -70,7 +70,7 @@ jobs:
           COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          EMBED_BGE_MAX: "4000"
+          EMBED_BGE_MAX: "1200"
           EMBED_BATCH: "48"
           EMBED_PAUSE: "15"
           EMBED_BUDGET_MIN: "55"
