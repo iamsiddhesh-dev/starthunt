@@ -190,7 +190,30 @@ All 2026-12-11, run from a laptop against production. `pnpm --filter harvester m
 - A forced failure (`gh workflow run harvest.yml -f force_fail=true`, 2026-12-11 17:14 UTC, run 48833456109): the company stage threw, no board was read, expiry was skipped, the run was recorded as `failed` and the job exited with status 1. That row is in `harvest_runs` and in `measure:harvest`. The alert itself was tested the same evening, after the Healthchecks.io check was set up: a second forced failure (run 48855057267, 19:23 UTC) turned the check red, and the "DOWN" email arrived about a minute later.
 - Tests: 184 (73 in `packages/core`, 67 in `apps/web`, 42 in `apps/harvester`, 2 in `apps/cron`), by `pnpm test`.
 - "Before" for the two bug rows was read from the database just before the first run.
-- Not measured yet: new jobs per normal day, and days in a row. Both need a week of daily runs.
+- New jobs per day and days in a row were not measured that day. They are below.
+
+**Started by the cron.** The Cloudflare Worker started the workflow 9 days running, 2026-12-12 to 2026-12-20, each at 01:00:24 UTC (`gh run list --workflow harvest.yml`; run ids 48909835105 to 50562431351). All 9 finished green, harvest and embed. Measured 2026-12-20 13:18 UTC at `b5f1aac`.
+
+| Metric | Value | How to check |
+|---|---|---|
+| Days in a row | 10 (the first of them, 11 Dec, was started by hand) | `measure:harvest` |
+| New jobs per day, last 7 days | 675 | `measure:harvest` |
+| of which the Himalayas feed | 482 | the "jobs seen, new" line of `gh run view <id> --log` |
+| Closed or expired per day, last 7 days | 595 | `measure:harvest` |
+| Harvest time, 9 cron runs | median 9.0 min, longest 9.6 | `measure:harvest` |
+| Whole workflow, with embedding | 16.6 to 20.0 min | `gh run list --workflow harvest.yml` |
+| Companies that failed in a run | 0 to 4 of about 868 | `measure:harvest` |
+| Active jobs | 18,951 (16,401 after the first runs) | `measure:harvest` |
+| Active, non-duplicate jobs embedded | 100% | `measure:harvest` |
+| Duplicates hidden | 18 (0.1% of active) | `measure:harvest` |
+| Active jobs with a link found dead | 80 of 15,579 with a result (0.5%) | `measure:harvest` |
+| Database size | 296.7 MB of 500; 283.7 on 11 Dec, so about 1.5 MB a day | `pnpm --filter @starthunt/db measure:db` |
+
+- Jobs per day is the sum over the 7 daily runs after the one a week before the latest, divided by the 7.0 days between them.
+- A run is "partial" when any company failed, so most days read partial. It turns "failed", and alerts, above a quarter of companies.
+- Dead links are checked again every day, so the "swept" line of `measure:harvest` counts the same link many times and is not a rate.
+- The database figure is 9 days of growth and the cleanup of closed jobs has not started on the new ones (14 days), so it is not yet a steady rate.
+- Tests: 185 (43 in `apps/harvester`), by `pnpm test`.
 
 **Is the link checker right?** `pnpm --filter harvester check:links` samples stored jobs per board type and compares the checker's verdict with whether the board lists the job (random sample, so counts vary a little):
 
