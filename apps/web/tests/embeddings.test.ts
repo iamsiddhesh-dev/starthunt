@@ -57,6 +57,12 @@ describe("embedBge", () => {
     expect((await embedBge(["7"], { sleep: noSleep })).vectors).toEqual([[7]]);
   });
 
+  it("sends no half characters", async () => {
+    fetchMock.mockImplementation(async (_url, init) => ok(textsOf(init)));
+    await embedBge(["1 \ud83e", "2 \ud83e\udd84"]);
+    expect(textsOf(fetchMock.mock.calls[0][1])).toEqual(["1 \ufffd", "2 \ud83e\udd84"]);
+  });
+
   it("does not accept fewer vectors than texts", async () => {
     fetchMock.mockResolvedValue(ok(["1"]));
     await expect(embedBge(["1", "2"])).rejects.toThrow("1 vectors for 2 texts");

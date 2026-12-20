@@ -6,6 +6,7 @@
 //   pnpm --filter web eval:ranking -- --compare base base2  free, offline
 //   pnpm --filter web eval:ranking -- --cutoffs gated gated2  free, offline
 //
+// --vector and --run take --embedding workersai/bge-m3 (default Cohere).
 // --run takes --layout interleaved and --no-place-gates. --replay takes
 // --cutoff 70-else-60|60|50|40|none in place of the score cut-off searches use.
 //
@@ -26,6 +27,7 @@ import { EVAL_DIR, loadLabels, loadPools, loadProfiles, matchProfileFor } from "
 import {
   compareRuns,
   CUTOFFS,
+  DEFAULT_EMBEDDING,
   gated,
   mean,
   scoreRun,
@@ -37,7 +39,6 @@ import {
 } from "../eval/score";
 
 const MODEL = "openai/gpt-oss-120b";
-const EMBEDDING = "cohere/embed-v4.0";
 // Groq's free tier allows 8,000 tokens a minute and a batch is about 3,600.
 const GAP_MS = 28_000;
 const MAX_ATTEMPTS = 6;
@@ -62,7 +63,7 @@ function print(title: string, scored: Scored[]) {
   );
 }
 
-async function live(label: string, layout: "contiguous" | "interleaved", placeGates: boolean) {
+async function live(label: string, layout: "contiguous" | "interleaved", placeGates: boolean, embedding: string) {
   const { extractStructured } = await import("@/lib/llm");
   const { withUsageSink } = await import("@/lib/llm/usage");
   mkdirSync(join(EVAL_DIR, "runs"), { recursive: true });
@@ -71,6 +72,7 @@ async function live(label: string, layout: "contiguous" | "interleaved", placeGa
     : {
         label,
         model: MODEL,
+        embedding,
         layout,
         placeGates,
         createdAt: new Date().toISOString(),
@@ -78,12 +80,15 @@ async function live(label: string, layout: "contiguous" | "interleaved", placeGa
         seconds: 0,
         profiles: {},
       };
+  if ((run.embedding ?? DEFAULT_EMBEDDING) !== embedding) {
+    throw new Error(`${label} was started with another embedding model. Use a new label.`);
+  }
   const save = () => writeFileSync(runFile(label), JSON.stringify(run, null, 2) + "\n");
   let lastCall = 0;
 
   for (const profile of profiles) {
     const pool = pools.find((p) => p.profileId === profile.id)!;
-    const ranked = gated(profile, pool, EMBEDDING, run.placeGates ?? false);
+    const ranked = gated(profile, pool, embedding, run.placeGates ?? false);
     const ids = ranked.map((r) => r.cand.jobId);
     const saved = (run.profiles[profile.id] ??= { ranked: ids, batches: [] });
     if (saved.ranked.join() !== ids.join()) {
@@ -143,10 +148,13 @@ async function main() {
   const cutoff = args.includes("--cutoff") ? (after("--cutoff")[0] as Cutoff) : undefined;
   if (cutoff && !(cutoff in CUTOFFS)) throw new Error(`--cutoff is one of ${Object.keys(CUTOFFS).join(", ")}`);
 
+  const embedding = args.includes("--embedding") ? after("--embedding")[0] : DEFAULT_EMBEDDING;
+
   if (args.includes("--vector")) {
-    print("vector similarity only", scoreVector(profiles, pools, labels, EMBEDDING, "none"));
-    print("vector similarity + JD gates", scoreVector(profiles, pools, labels, EMBEDDING, "jd"));
-    print("vector similarity + JD and place gates", scoreVector(profiles, pools, labels, EMBEDDING, "jd+place"));
+    console.log(`embedding: ${embedding}`);
+    print("vector similarity only", scoreVector(profiles, pools, labels, embedding, "none"));
+    print("vector similarity + JD gates", scoreVector(profiles, pools, labels, embedding, "jd"));
+    print("vector similarity + JD and place gates", scoreVector(profiles, pools, labels, embedding, "jd+place"));
   } else if (args.includes("--replay")) {
     const runs: { label: string; scored: Scored[] }[] = [];
     for (const label of after("--replay")) {
@@ -181,7 +189,7 @@ async function main() {
     );
   } else if (args.includes("--run")) {
     const layout = args.includes("interleaved") ? "interleaved" : "contiguous";
-    await live(after("--run")[0] ?? "base", layout, !args.includes("--no-place-gates"));
+    await live(after("--run")[0] ?? "base", layout, !args.includes("--no-place-gates"), embedding);
   } else {
     console.log("Pass --vector, --replay <label...>, --cutoffs <label...>, --compare <a> <b> or --run <label>.");
     process.exit(1);

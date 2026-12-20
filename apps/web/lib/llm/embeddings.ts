@@ -81,11 +81,15 @@ async function embedBatch(texts: string[], sleep: (ms: number) => Promise<unknow
   }
 }
 
+// Job text is cut to a length, which can leave half of an emoji behind. Workers AI
+// refuses the whole batch for it ("must be valid JSON"), so swap the half for U+FFFD.
+const wellFormed = (s: string) => new TextDecoder().decode(new TextEncoder().encode(s));
+
 export async function embedBge(texts: string[], opts: EmbedOptions = {}): Promise<Embedded> {
   const sleep = opts.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
   const out: Embedded = { vectors: [], neurons: 0 };
   for (let i = 0; i < texts.length; i += BATCH) {
-    const batch = await embedBatch(texts.slice(i, i + BATCH), sleep);
+    const batch = await embedBatch(texts.slice(i, i + BATCH).map(wellFormed), sleep);
     out.vectors.push(...batch.vectors);
     out.neurons += batch.neurons;
   }

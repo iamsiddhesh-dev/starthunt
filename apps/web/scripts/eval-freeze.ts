@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { applyJdGates, seniorityDefaults, type Ranked } from "@starthunt/core";
 import { shortlistByVector } from "@/lib/agent/match";
 import { EMBEDDING_MODEL_ID, embedTexts } from "@/lib/llm";
-import { EVAL_DIR, embeddingTextFor, loadProfiles, writeGolden, type Pool } from "../eval/golden";
+import { EVAL_DIR, embeddingTextFor, loadProfiles, openingKey, writeGolden, type Pool } from "../eval/golden";
 
 const TOP = 12;
 const REACHABLE = 6;
@@ -70,13 +70,12 @@ async function main() {
       vectors[i],
       600,
     );
-    // The same opening is often stored twice (two sources, or one per city).
-    // Production shows both today; labelling both would only count it twice.
+    // Labelling both copies of an opening would only count it twice.
     const seen = new Set<string>();
     const unique = rows
       .map((r, at) => ({ ...r, rank: at + 1 }))
       .filter((r) => {
-        const key = `${r.cand.companyName}|${r.cand.title}`.toLowerCase().replace(/\s+/g, " ");
+        const key = openingKey(r.cand);
         return seen.has(key) ? false : (seen.add(key), true);
       });
 
