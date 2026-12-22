@@ -167,7 +167,7 @@ counters) and keeps the free database from pausing.
 
 This is most of the engineering, so it gets stated rather than hidden.
 
-**Every LLM call goes through one choke point** (`apps/web/lib/llm/`). Callers name a
+**Every LLM call goes through one choke point** (`packages/llm/`). Callers name a
 *task*, never a model. Each task has an ordered chain of provider/model steps,
 and each step has a pool of keys:
 
@@ -217,6 +217,11 @@ Three more things fall out of the same pressure:
   a fresh serverless isolate, so a module-level `Map` would count to one and reset
   — a limiter that works locally and does nothing in production. A composite
   primary key makes check-and-increment a single atomic `INSERT … ON CONFLICT`.
+
+**Every attempt is recorded.** Task, provider, model, prompt version, time taken,
+tokens and outcome go to Langfuse as one record per request, failures included.
+No prompt, reply, resume or user id is sent. `measure:llm` turns those records
+into the failover rate and turn times.
 
 Batch sizing is measured too: 15 jobs per re-rank call came to 8,431 tokens and
 was rejected outright against Groq's 8,000 TPM — the original production crash.
@@ -291,7 +296,7 @@ changelog nobody opens.
 | AI | Vercel AI SDK v7 · Groq · Cloudflare Workers AI · Cohere embeddings |
 | Motion | Framer Motion, plus a hand-built canvas hero |
 | Repo | pnpm workspaces · Turborepo · Vitest |
-| Ops | Vercel · GitHub Actions (CI, offline embedding backfill, sweeps) · Sentry |
+| Ops | Vercel · GitHub Actions (CI, offline embedding backfill, sweeps) · Sentry · Langfuse |
 
 ## Repository layout
 
@@ -299,6 +304,7 @@ changelog nobody opens.
 |---|---|
 | `apps/web` | The Next.js app: UI, API routes, database schema, scripts |
 | `packages/core` | Pure matching and quota logic, with no database or model calls, tested on its own |
+| `packages/llm` | The model router: chains, fallback, versioned prompts, tracing |
 | `packages/config` | Shared TypeScript and ESLint settings |
 
 Every pull request runs typecheck, lint, tests and a production build, checks

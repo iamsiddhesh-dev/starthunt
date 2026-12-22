@@ -115,6 +115,10 @@ function jobsBlock(ranked: Ranked[]): string {
     .join("\n\n");
 }
 
+// Raise this when the wording below changes (tests in packages/llm fail
+// otherwise), so traces say which prompt produced which scores.
+export const RERANK_PROMPT_ID = "rerank@1";
+
 // Exported for scripts/measure-tokens.ts and scripts/compare-rerank.ts, which
 // must count and send the exact prompt production sends.
 export function rerankPrompt(profile: MatchProfile, ranked: Ranked[]): string {

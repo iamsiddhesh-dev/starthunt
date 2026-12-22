@@ -40,6 +40,7 @@ import { db } from "@/lib/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { reportError } from "@/lib/report";
+import { traceRequest } from "@/lib/llm/trace";
 
 // Vercel Hobby caps a serverless function at 60s, and past that the platform
 // kills the request mid-stream with no chance to say anything. The turn budget
@@ -106,6 +107,7 @@ function jobsLine(jobs: { title: string; company: string }[]): string {
 
 export async function POST(req: Request) {
   const deadlineAt = Date.now() + TURN_DEADLINE_MS;
+  const trace = traceRequest("chat turn");
   const body = (await req.json()) as ChatRequest;
   // Redacted at the very edge, before anything else touches it — the message is
   // stored before the turn runs (see below) and then replayed to the providers
@@ -241,7 +243,9 @@ export async function POST(req: Request) {
     const fold = pending.slice(0, pending.length - RAW_KEEP);
     history = toModelMessages(pending.slice(-RAW_KEEP));
     try {
-      const rolled = await withUsageSink(meter.sink, () => summarizeTurns(toModelMessages(fold), priorSummary));
+      const rolled = await trace.run(() =>
+        withUsageSink(meter.sink, () => summarizeTurns(toModelMessages(fold), priorSummary)),
+      );
       summary = rolled;
       // Written only once the fold actually succeeded, and with exactly the
       // count it covers. Advancing this without a stored summary that reaches
@@ -352,7 +356,7 @@ export async function POST(req: Request) {
         }, remaining);
       });
 
-      const turn = withUsageSink(meter.sink, () => runChatTurn({
+      const turn = trace.run(() => withUsageSink(meter.sink, () => runChatTurn({
         history,
         emit: send,
         userId,
@@ -362,7 +366,7 @@ export async function POST(req: Request) {
         isAnonymous,
         callerKeys,
         onSearchCharge: (charge) => searchCharges.push(charge),
-      }));
+      })));
       // Charged when the turn settles, even one abandoned at the deadline: the
       // provider counted those tokens whether or not anyone read the answer.
       void turn.then(
@@ -386,7 +390,9 @@ export async function POST(req: Request) {
         // getting instead of their results.
         enqueue({ type: "text", message: text });
         produced.push({ role: "assistant", kind: "text", content: text });
+        trace.end("ok");
       } catch (err) {
+        trace.end("error");
         // The real error goes to the server log; the user gets one line in the
         // agent's voice. A provider's message must never reach a chat bubble.
         // Deliberately NOT stored: an error line is this request failing, not

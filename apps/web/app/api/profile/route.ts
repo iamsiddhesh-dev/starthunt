@@ -11,6 +11,7 @@ import { fetchGithubProfile, parseGithubUsername } from "@/lib/profile/github";
 import { parseLinkedinInput } from "@/lib/profile/linkedin";
 import { saveProfile } from "@/lib/profile/save";
 import { reportError } from "@/lib/report";
+import { traceRequest } from "@/lib/llm/trace";
 
 const MAX_RESUME_BYTES = 5 * 1024 * 1024;
 
@@ -88,13 +89,16 @@ export async function POST(req: Request) {
     const extension = file.name.split(".").pop() || kind;
     resumePath = await uploadResume(userId, Buffer.from(bytes), extension);
     resumeFilename = file.name;
+    const trace = traceRequest("resume upload");
     try {
       const meter = tokenMeter();
-      const parsed = await withUsageSink(meter.sink, () => parseResume(bytes, kind, userId));
+      const parsed = await trace.run(() => withUsageSink(meter.sink, () => parseResume(bytes, kind, userId)));
+      trace.end("ok");
       await chargeTokens(userId, meter.total);
       resumeText = parsed.text;
       resumeFacts = parsed.facts;
     } catch (err) {
+      trace.end("error");
       notes.push(`Couldn't parse the resume: ${(err as Error).message}`);
       reportError(err, "resume parse");
     }

@@ -17,29 +17,8 @@
 
 import { generateText, type ModelMessage } from "ai";
 import { chatModelChain, isKeyRejected } from "@/lib/llm";
-import { withTask } from "@/lib/llm/usage";
-
-const SUMMARIZE_PROMPT = `Condense this conversation between a job-hunting agent and a candidate into a short factual note, under 150 words. Anything you drop, the agent will ask for a second time — which reads as not listening. Capture, in this order of priority:
-1. The candidate's NAME, and whether a resume/github/linkedin/portfolio has been shared.
-2. Stated preferences: role focus, location and remote/hybrid/onsite/relocation stance, company stage or size.
-3. Softer qualifiers if mentioned: timeline or urgency, dealbreakers, work authorization, comp expectations.
-4. Key background facts the agent has learned, companies/jobs already shown or discussed, and anything marked applied or rejected.
-5. The candidate's current mood/energy (e.g. "frustrated after 3 rejections", "hyped about the offer", "burnt out on the search") if the conversation shows one — this keeps the agent's tone consistent after the note replaces the raw messages.
-Plain facts, no chit-chat, no commentary on the conversation itself.`;
-
-// Appended when there is already a summary to build on. The instruction to
-// EXTEND rather than replace is the whole point: the older messages that
-// produced the existing note are gone and will never be seen again, so a model
-// that treats this as "summarize the new messages" quietly drops the
-// candidate's name and everything else established early in the thread. The
-// word limit rises with the note because a fixed one would force the model to
-// evict old facts to make room for new ones — the same silent forgetting by a
-// different route.
-const EXTEND_PROMPT = `You are UPDATING an existing note, not writing a new one. The note below already covers the earlier part of this conversation; those messages are gone and cannot be re-read.
-
-Rewrite the note so it covers BOTH what it already says and the new messages. Keep every fact from the existing note unless a new message actually contradicts it — in which case the newer one wins. Do not drop the name, preferences, or history just because they are not mentioned again below. Stay under 250 words.
-
-EXISTING NOTE:`;
+import { runAttempt, withTask } from "@/lib/llm/usage";
+import { EXTEND_PROMPT, SUMMARIZE_PROMPT, SUMMARY_PROMPT_ID } from "@starthunt/llm/prompts";
 
 export async function summarizeTurns(
   turns: ModelMessage[],
@@ -60,12 +39,17 @@ export async function summarizeTurns(
   // cost this a wasted round trip per model — inside the same 45s turn budget
   // the agent call is already competing for.
   const deadKeys = new Set<string>();
+  const callId = crypto.randomUUID();
   let lastErr: unknown;
-  for (const { model, keyId } of chain) {
+  for (const [position, { model, keyId }] of chain.entries()) {
     if (deadKeys.has(keyId)) continue;
     try {
       // No SDK retries: a busy model is skipped for the next one, not waited on.
-      const { text } = await withTask("summary", () => generateText({ model, prompt, maxRetries: 0 }));
+      const { text } = await withTask(
+        "summary",
+        () => runAttempt({ callId, position, round: 0 }, () => generateText({ model, prompt, maxRetries: 0 })),
+        SUMMARY_PROMPT_ID,
+      );
       const summary = text.trim();
       // An empty completion would otherwise be stored as the new summary and
       // silently wipe everything the thread had established. Treat it as a
