@@ -8,6 +8,7 @@
 import { db } from "@/lib/db";
 import { drafts, matches, jobs, companies, runs, profiles } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
+import { traceRequest } from "@/lib/llm/trace";
 import { getOrCreateUser, UUID_RX } from "@/lib/user";
 import { agentErrorMessage } from "@/lib/chat/errors";
 import {
@@ -157,8 +158,9 @@ export async function POST(req: Request) {
   };
 
   let generated: OutreachDrafts;
+  const trace = traceRequest("outreach draft");
   try {
-    generated = await generateDrafts(
+    generated = await trace.run(() => generateDrafts(
       profile,
       {
         title: row.jobTitle,
@@ -174,8 +176,10 @@ export async function POST(req: Request) {
         rationale: row.rationale ?? "",
         gaps: row.gaps ?? [],
       },
-    );
+    ));
+    trace.end("ok");
   } catch (err) {
+    trace.end("error");
     // Same rule as the chat route: the provider's own message (which has
     // carried an API-key complaint and a billing link before now) is logged,
     // never rendered. JobCard prints this string straight into the card.

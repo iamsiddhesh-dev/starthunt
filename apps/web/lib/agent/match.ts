@@ -44,6 +44,7 @@ import {
   rerankAndSelect,
   rerankPrompt,
   rerankSchema,
+  RERANK_PROMPT_ID,
   resolveMatchOptions,
   type Candidate,
   type MatchOptionOverrides,
@@ -583,6 +584,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
     (prompt) =>
       extractStructured({
         task: "rerank",
+        promptId: RERANK_PROMPT_ID,
         prompt,
         schema: rerankSchema,
         // Same profile scored against the same batch of jobs is the same

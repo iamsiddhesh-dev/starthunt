@@ -3,7 +3,7 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
   // Workspace packages ship TypeScript source.
-  transpilePackages: ["@starthunt/core", "@starthunt/db"],
+  transpilePackages: ["@starthunt/core", "@starthunt/db", "@starthunt/llm"],
 };
 
 export default withSentryConfig(nextConfig, {

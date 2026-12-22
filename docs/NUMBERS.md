@@ -265,3 +265,14 @@ The one listed job read as dead really was a dead link: the company had switched
 |---|---|---|---|
 | `cohere/embed-v4.0` (search reads this) | 373 | 405 | 1 call of the trial key's 1,000 a month |
 | `workersai/bge-m3` | 143 | 438 | 0.23 neurons of the 10,000 free a day |
+
+## Model router
+
+2026-12-22. The first two rows are from a laptop on a test Groq key.
+
+| Metric | Value | How to check |
+|---|---|---|
+| Groq requests a day, per model, free account | 100 for `gpt-oss-120b` and for `gpt-oss-20b` (1,000 on 10 Dec) | `probe:providers -- --limits` |
+| Attempts for one new visitor (hi, resume, search) | 16 attempts for 8 answers: 7 were 429, 1 a schema failure | `dev:measure`, `measure:tokens -- --live`, count the `[llm]` lines. One run |
+| Tokens of that journey | 24,456 (25,547 on 10 Dec) | `measure:tokens -- --live` |
+| Tests | 229 (73 `core`, 22 `llm`, 89 `web`, 43 `harvester`, 2 `cron`); 207 before | `pnpm test` |
