@@ -25,6 +25,8 @@ const PROBE_MS = 60_000;
 
 interface State {
   openUntil: number;
+  /** Whether one call has to test it after the cool-off. */
+  needsTest: boolean;
   failures: number;
   trips: number;
   probeUntil: number;
@@ -45,11 +47,15 @@ export class Breaker {
     return !!s && (s.openUntil > now || s.probeUntil > now);
   }
 
-  /** Call before trying an entry. The first try after a cool-off is the test. */
+  /**
+   * Call before trying an entry. The first try after a cool-off is the test. Not
+   * after a rate limit: the provider said when it ends, and holding the others
+   * back would send parallel calls to a slower model for nothing.
+   */
   begin(keyId: string, model: string): void {
     const s = this.entries.get(`${keyId} ${model}`);
     const now = this.now();
-    if (s && s.openUntil > 0 && s.openUntil <= now) s.probeUntil = now + PROBE_MS;
+    if (s?.needsTest && s.openUntil <= now) s.probeUntil = now + PROBE_MS;
   }
 
   /** The caller gave up, which says nothing about the entry. */
@@ -72,17 +78,20 @@ export class Breaker {
       return;
     }
 
-    const s = this.entries.get(id) ?? { openUntil: 0, failures: 0, trips: 0, probeUntil: 0 };
+    const s = this.entries.get(id) ?? { openUntil: 0, needsTest: false, failures: 0, trips: 0, probeUntil: 0 };
     this.entries.set(id, s);
     s.probeUntil = 0;
 
     if (outcome === "gone" || outcome === "payment") {
       s.openUntil = now + GONE_MS;
+      s.needsTest = true;
     } else if (outcome === "busy" && retryAfterMs !== null) {
       s.openUntil = now + Math.min(retryAfterMs, MAX_BUSY_MS);
+      s.needsTest = false;
     } else if (++s.failures >= FAILURES_TO_TRIP) {
       s.openUntil = now + Math.min(FIRST_COOL_OFF_MS * 2 ** s.trips, MAX_COOL_OFF_MS);
       s.trips++;
+      s.needsTest = true;
     }
   }
 
