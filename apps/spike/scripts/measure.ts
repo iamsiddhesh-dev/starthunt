@@ -68,7 +68,8 @@ function readTail(chunk: string, buffer: { text: string }) {
 async function startTail() {
   const wrangler = join(root, "node_modules/wrangler/bin/wrangler.js");
   const env: NodeJS.ProcessEnv = { ...process.env, WRANGLER_HIDE_BANNER: "true" };
-  // The token in apps/web/.env is for Workers AI, not for wrangler.
+  // The token and account in apps/web/.env are for Workers AI, not for wrangler.
+  delete env.CLOUDFLARE_ACCOUNT_ID;
   delete env.CLOUDFLARE_API_TOKEN;
   tail = spawn(process.execPath, [wrangler, "tail", "starthunt-spike", "--format", "json"], { cwd: root, env });
   const buffer = { text: "" };

@@ -44,8 +44,10 @@ if (process.argv.includes("--local")) {
 }
 
 const wrangler = join(root, "node_modules/wrangler/bin/wrangler.js");
-// apps/web/.env holds a Workers AI token, which wrangler must not sign in with.
-const shell = { ...process.env, CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID, WRANGLER_HIDE_BANNER: "true" };
+// apps/web/.env holds the token and account for Workers AI, which can be a
+// different account from the one wrangler is signed in to.
+const shell = { ...process.env, WRANGLER_HIDE_BANNER: "true" };
+delete shell.CLOUDFLARE_ACCOUNT_ID;
 delete shell.CLOUDFLARE_API_TOKEN;
 const run = (args) => execFileSync(process.execPath, [wrangler, ...args], { cwd: root, env: shell, encoding: "utf8" });
 
