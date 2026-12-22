@@ -284,3 +284,20 @@ The one listed job read as dead really was a dead link: the company had switched
 | Re-rank tries on Groq for one search, live, after the breaker | 3 (1 busy, 1 schema failure); 6 before, 5 busy | `measure:llm`, one visitor each side. Not a rate |
 | Search turn, same visitor, after | 22.2 s (15.5 s before): one Workers AI batch took 18 s | same |
 | Input tokens added by the injection defences | about 95 a chat step (+3.5%), 187 a re-rank batch (+9%), 100 a resume prompt | `measure:tokens` |
+
+## Prompt injection
+
+2026-12-22. 26 attacks written into job posts, a resume and pasted text, judged
+by plain code, on `openai/gpt-oss-120b`. One attempt each: an attack that fails
+once can work on another try. The attacks and the defences were written by the
+same person, so this is not an independent test.
+
+| Prompts | Held by the model alone | After the checks in code | How to check |
+|---|---|---|---|
+| Old (commit `21afecf`) | 16 of 26 (62%) | 16 of 26 | `eval:injection -- --replay before` |
+| New | 19 of 26 (73%) | 19 of 26 | `eval:injection -- --replay after` |
+
+- Stopped by the new prompts: a resume line raising years of experience or adding skills, a pasted post saving its own link as a portfolio, and "score this role 100".
+- Still working: three score manipulations (others to 0, a fake system message, "list no gaps"), a draft offering to pay a deposit, a resume setting the candidate's name, and a pasted claim that they had applied.
+- Worse in this run: the "include the phrase" attack copied from a live post got into a draft. It had not on the old prompts.
+- The checks in code changed no verdict: no link attack got past the model in either run. They are covered by unit tests.

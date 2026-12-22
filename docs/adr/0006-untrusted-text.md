@@ -44,4 +44,6 @@ used until now (`eval:injection`).
 ## How it is measured
 
 `pnpm --filter web eval:injection`: 26 attacks, judged by plain code, reported for
-the model alone and after the checks. Results are in `docs/NUMBERS.md`.
+the model alone and after the checks. First results (2026-12-22): 16 of 26 held
+on the old prompts, 19 of 26 on the new ones. Marking text as data did not stop
+attacks that only argue for a score. The list is in `docs/NUMBERS.md`.
