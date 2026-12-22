@@ -41,6 +41,8 @@ used until now (`eval:injection`).
   what they pasted counts as what they typed. Only the prompt stands there.
 - A score raised by persuasion, with no tell-tale words, passes every code check.
 - Bare domains without a path are left alone, so "Cal.com" is not mangled.
+- A link the user pasted only to ask about it is removed from the reply too. Links
+  they save, and those on their job cards, are kept.
 - Look-alike characters in a fake closing tag are not normalised.
 
 ## How it is measured

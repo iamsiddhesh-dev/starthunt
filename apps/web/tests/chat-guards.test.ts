@@ -11,7 +11,7 @@ vi.mock("@/lib/db", async () => {
   const { createTestDb } = await import("./helpers/db");
   return { db: await createTestDb() };
 });
-const reply = vi.hoisted(() => ({ text: "" }));
+const reply = vi.hoisted(() => ({ text: "", save: null as null | Record<string, string> }));
 vi.mock("@/lib/llm", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/llm")>()),
   chatModelChain: () => [
@@ -19,15 +19,21 @@ vi.mock("@/lib/llm", async (importOriginal) => ({
       provider: "groq",
       keyId: "k1",
       model: new MockLanguageModelV4({
-        doGenerate: async () => ({
-          content: [{ type: "text", text: reply.text }],
-          finishReason: { unified: "stop", raw: undefined },
+        doGenerate: async () => {
+          const save = reply.save;
+          reply.save = null;
+          return {
+          content: save
+            ? [{ type: "tool-call", toolCallId: "1", toolName: "saveProfile", input: JSON.stringify(save) }]
+            : [{ type: "text", text: reply.text }],
+          finishReason: { unified: save ? "tool-calls" : "stop", raw: undefined },
           usage: {
             inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
             outputTokens: { total: 1, text: 1, reasoning: 0 },
           },
           warnings: [],
-        }),
+          };
+        },
       }),
     },
   ],
@@ -83,6 +89,23 @@ describe("a chat turn", () => {
       isAnonymous: true,
     });
     expect(out.text).toBe("verify yourself at (link removed) first");
+  });
+});
+
+describe("a link they have just given", () => {
+  it("is still there when the reply repeats it", async () => {
+    const other = "44444444-4444-4444-8444-444444444444";
+    await db.insert(users).values({ id: other });
+    reply.save = { portfolioUrl: "https://meera.dev/work" };
+    reply.text = "saved https://meera.dev/work. what next?";
+    const out = await runChatTurn({
+      history: [{ role: "user", content: "my site is meera.dev/work" }],
+      emit: () => {},
+      userId: other,
+      isAnonymous: true,
+    });
+    expect(out.text).toBe("saved https://meera.dev/work. what next?");
+    await db.delete(profiles);
   });
 });
 

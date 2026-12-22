@@ -72,6 +72,8 @@ export interface ToolContext {
   // What the user typed in the messages this turn carries. A name or link is
   // only stored when it is in here (lib/chat/guards.ts).
   theirWords?: string;
+  // Links they gave in this turn, so a reply may repeat them.
+  givenLinks?: string[];
   // One search a turn, whatever the model asks for.
   searched?: boolean;
   // Why a search did not run, said as written in place of the model's own words.
@@ -223,8 +225,17 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         const githubUrl = theirs(asked.githubUrl, asked.githubUrl ? parseGithubUsername(asked.githubUrl) : null);
         const portfolioUrl = theirs(asked.portfolioUrl);
         if (!name && !githubUrl && !portfolioUrl) {
-          return { ok: false as const, reason: "Nothing to save." };
+          const refused = asked.name || asked.githubUrl || asked.portfolioUrl;
+          return {
+            ok: false as const,
+            reason: refused ? "Not saved: they did not write that. Ask them to type it." : "Nothing to save.",
+          };
         }
+        ctx.givenLinks = [
+          ...(ctx.givenLinks ?? []),
+          ...(githubUrl ? [`https://github.com/${parseGithubUsername(githubUrl)}`] : []),
+          ...(portfolioUrl ? [portfolioUrl] : []),
+        ];
 
         const notes: string[] = [];
         let github: Awaited<ReturnType<typeof fetchGithubProfile>> | undefined;
@@ -701,7 +712,12 @@ export async function runChatTurn({
 
   // Every line the model wrote goes through this before anyone sees it.
   const shown = (text: string) =>
-    safeReply(text, [profileRow?.portfolioUrl, githubUrlOf(profileRow), ...ctx.collectedJobs.map((j) => j.applyUrl)]);
+    safeReply(text, [
+      profileRow?.portfolioUrl,
+      githubUrlOf(profileRow),
+      ...(ctx.givenLinks ?? []),
+      ...ctx.collectedJobs.map((j) => j.applyUrl),
+    ]);
 
   // Unless another search in the same step did put jobs on screen.
   if (ctx.fixedReply && ctx.collectedJobs.length === 0) return { text: ctx.fixedReply, jobs: ctx.collectedJobs };

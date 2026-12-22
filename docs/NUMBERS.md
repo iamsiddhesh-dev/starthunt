@@ -314,4 +314,4 @@ not below the 0.675 the shipped prompt scores.
 The two fenced runs differ by 11.1 points a job and the two shipped ones by 8.8
 (`--compare`), so part of the gap may be noise. Two runs cannot tell.
 
-Tests: 282 (83 `core`, 49 `llm`, 105 `web`, 43 `harvester`, 2 `cron`), by `pnpm test`.
+Tests: 288 (87 `core`, 50 `llm`, 106 `web`, 43 `harvester`, 2 `cron`), by `pnpm test`.

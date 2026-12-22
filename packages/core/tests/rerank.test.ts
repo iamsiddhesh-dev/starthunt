@@ -251,6 +251,11 @@ describe("what the model says about the candidate is checked", () => {
     expect(one({ leadProof: "x" }, { ...who, experience: [] }).leadProof).toBe("Trail-Map");
   });
 
+  it("keeps the model's words when there is nothing on file to check them against", () => {
+    const bare = { ...who, experience: [], projects: [] };
+    expect(one({ leadProof: "five years of Python" }, bare).leadProof).toBe("five years of Python");
+  });
+
   it("names a standout project only when it is one of theirs", () => {
     expect(one({ standoutProject: "trail map" }).standoutProject).toBe("Trail-Map");
     expect(one({ standoutProject: "Kubernetes operator" }).standoutProject).toBeNull();

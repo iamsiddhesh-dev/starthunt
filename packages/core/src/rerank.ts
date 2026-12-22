@@ -190,6 +190,8 @@ function grounded(
   const theirs = [...profile.projects.map((p) => p.name), ...profile.experience.flatMap((e) => [e.company, e.title])]
     .map(plain)
     .filter((name) => name.length > 1);
+  // Nothing to check against, as with only a LinkedIn file: keep the words.
+  if (theirs.length === 0) return { leadProof: stripStrangeLinks(m.leadProof), leadProofType: m.leadProofType };
   const said = plain(m.leadProof);
   if (theirs.some((name) => said.includes(name))) {
     return { leadProof: stripStrangeLinks(m.leadProof), leadProofType: m.leadProofType };
