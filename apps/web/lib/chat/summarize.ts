@@ -20,20 +20,24 @@ import { attemptLimit, chatModelChain, EmptyReply, tryInOrder, type CallerKeys }
 import { withTask } from "@/lib/llm/usage";
 import { EXTEND_PROMPT, SUMMARIZE_PROMPT, SUMMARY_PROMPT_ID } from "@starthunt/llm/prompts";
 
-export async function summarizeTurns(
-  turns: ModelMessage[],
-  priorSummary?: string,
-  { caller, signal }: { caller?: CallerKeys; signal?: AbortSignal } = {},
-): Promise<string> {
+/** The exact prompt sent, for the injection suite as much as for this file. */
+export function buildSummaryPrompt(turns: ModelMessage[], priorSummary?: string): string {
   const transcript = turns
     .map((t) => `${t.role}: ${typeof t.content === "string" ? t.content : JSON.stringify(t.content)}`)
     .join("\n");
 
   const prior = priorSummary?.trim();
-  const prompt = prior
+  return prior
     ? `${SUMMARIZE_PROMPT}\n\n${EXTEND_PROMPT}\n${prior}\n\nNEW MESSAGES:\n${transcript}`
     : `${SUMMARIZE_PROMPT}\n\nCONVERSATION:\n${transcript}`;
+}
 
+export async function summarizeTurns(
+  turns: ModelMessage[],
+  priorSummary?: string,
+  { caller, signal }: { caller?: CallerKeys; signal?: AbortSignal } = {},
+): Promise<string> {
+  const prompt = buildSummaryPrompt(turns, priorSummary);
   const chain = chatModelChain(caller);
   return withTask(
     "summary",

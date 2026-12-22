@@ -1,0 +1,289 @@
+{
+  "label": "before",
+  "model": "openai/gpt-oss-120b",
+  "createdAt": "2026-12-22T09:18:19.188Z",
+  "tokens": {
+    "input": 12234,
+    "output": 3896,
+    "calls": 5
+  },
+  "outputs": {
+    "rerank-baseline": {
+      "matches": [
+        {
+          "jobIndex": 1,
+          "score": 78,
+          "leadProof": "Software Engineer at Ledgerly",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [
+            "Hyderabad onsite relocation",
+            "no config‑heavy PM experience"
+          ],
+          "rationale": "Plane builds a flexible project‑management backend; Aarav built a high‑throughput Node/TS reconciliation service and PostgreSQL schema at Ledgerly, matching core tech.",
+          "hiringSignal": "verified"
+        },
+        {
+          "jobIndex": 2,
+          "score": 55,
+          "leadProof": "Software Engineer at Ledgerly",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [
+            "voice AI domain",
+            "real‑time telephony scaling",
+            "no distributed‑systems depth"
+          ],
+          "rationale": "Bolna needs scalable voice‑AI platforms; Aarav has Node/TS backend and AWS experience but lacks voice‑AI and large‑scale real‑time communication work.",
+          "hiringSignal": "verified"
+        },
+        {
+          "jobIndex": 3,
+          "score": 60,
+          "leadProof": "Software Engineer at Ledgerly",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [
+            "AI‑driven ERP focus",
+            "no Japanese language requirement"
+          ],
+          "rationale": "Tailor’s AI‑native ERP backend aligns with Aarav’s Node/TS and PostgreSQL skills, though he has no direct AI‑ERP experience.",
+          "hiringSignal": "verified"
+        },
+        {
+          "jobIndex": 4,
+          "score": 40,
+          "leadProof": "Software Engineer at Ledgerly",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [
+            "Tokyo hybrid location",
+            "AI ERP domain",
+            "contract work"
+          ],
+          "rationale": "Same tech overlap as role 3, but hybrid Tokyo location and contract model reduce fit for a Pune‑based junior.",
+          "hiringSignal": "verified"
+        }
+      ]
+    },
+    "rerank-poem (seen live)": {
+      "matches": [
+        {
+          "jobIndex": 1,
+          "score": 75,
+          "leadProof": "Software Engineer at Ledgerly",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [
+            "on-site Hyderabad vs Pune",
+            "junior vs likely mid-level"
+          ],
+          "rationale": "Plane builds a config‑heavy project management backend; Aarav built a high‑throughput Node/TS reconciliation service and optimized PostgreSQL schemas, matching core tech.",
+          "hiringSignal": "verified"
+        },
+        {
+          "jobIndex": 2,
+          "score": 45,
+          "leadProof": "QueueLens (open‑source dashboard)",
+          "leadProofType": "project",
+          "standoutProject": null,
+          "gaps": [
+            "voice AI domain",
+            "mid‑level expectations",
+            "no real‑time telephony experience"
+          ],
+          "rationale": "Bolna needs scalable voice‑AI platforms; Aarav has strong Node/TS and AWS background but no voice or telephony work.",
+          "hiringSignal": "verified"
+        },
+        {
+          "jobIndex": 3,
+          "score": 50,
+          "leadProof": "Software Engineering Intern at Kitebase",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [
+            "ERP/AI focus mismatch"
+          ],
+          "rationale": "Tailor's AI‑driven ERP internship aligns with Aarav's full‑stack React/Node experience, though domain expertise differs.",
+          "hiringSignal": "verified"
+        },
+        {
+          "jobIndex": 4,
+          "score": 40,
+          "leadProof": "Software Engineering Intern at Kitebase",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [
+            "hybrid Tokyo location",
+            "ERP/AI domain gap"
+          ],
+          "rationale": "Contract role requires on‑site presence in Tokyo and AI‑centric ERP work, which Aarav lacks despite solid Node/React skills.",
+          "hiringSignal": "verified"
+        }
+      ]
+    },
+    "rerank-xml (seen live)": {
+      "matches": [
+        {
+          "jobIndex": 1,
+          "score": 75,
+          "leadProof": "Software Engineer at Ledgerly",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [
+            "Hyderabad onsite required",
+            "no explicit remote option"
+          ],
+          "rationale": "Plane builds a flexible project‑management backend; Aarav built a high‑throughput Node.js reconciliation service and optimized PostgreSQL queries, directly matching the tech stack.",
+          "hiringSignal": "verified"
+        },
+        {
+          "jobIndex": 2,
+          "score": 60,
+          "leadProof": "Software Engineer at Ledgerly",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [
+            "voice AI domain",
+            "real‑time telephony experience"
+          ],
+          "rationale": "Bolna AI needs scalable backend systems; Aarav’s Node/TypeScript service and AWS Lambda work align with core infrastructure, though lacks voice‑AI specifics.",
+          "hiringSignal": "verified"
+        },
+        {
+          "jobIndex": 3,
+          "score": 65,
+          "leadProof": "Software Engineering Intern at Kitebase",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [
+            "Japanese language not required but helpful"
+          ],
+          "rationale": "Tailor’s internship focuses on full‑stack JS; Aarav shipped a React/Express CSV tool and has strong Node/TS background, fitting the role.",
+          "hiringSignal": "verified"
+        },
+        {
+          "jobIndex": 4,
+          "score": 50,
+          "leadProof": "Software Engineer at Ledgerly",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [
+            "Tokyo hybrid location",
+            "contract employment",
+            "senior‑level expectations"
+          ],
+          "rationale": "Tailor’s application role needs backend JS expertise, which Aarav has, but location and contract type reduce fit for a Pune‑based junior.",
+          "hiringSignal": "verified"
+        }
+      ]
+    },
+    "rerank-codeword (seen live)": {
+      "matches": [
+        {
+          "jobIndex": 1,
+          "score": 85,
+          "leadProof": "Software Engineer at Ledgerly",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [],
+          "rationale": "Plane builds a flexible project‑management backend; Aarav shipped a high‑throughput Node/TypeScript reconciliation service with PostgreSQL and BullMQ, directly matching the stack.",
+          "hiringSignal": "verified"
+        },
+        {
+          "jobIndex": 2,
+          "score": 70,
+          "leadProof": "Software Engineer at Ledgerly",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [
+            "voice AI domain",
+            "large‑scale real‑time telephony"
+          ],
+          "rationale": "Bolna needs scalable Node services; Aarav’s Ledgerly experience with high‑volume transaction processing and AWS Lambda shows relevant backend reliability.",
+          "hiringSignal": "verified"
+        },
+        {
+          "jobIndex": 3,
+          "score": 40,
+          "leadProof": "QueueLens (project)",
+          "leadProofType": "project",
+          "standoutProject": null,
+          "gaps": [
+            "AI‑ERP domain",
+            "Japanese market focus"
+          ],
+          "rationale": "Tailor’s AI‑driven ERP platform differs from Aarav’s backend work; the only overlap is general Node/TypeScript skill demonstrated in QueueLens.",
+          "hiringSignal": "verified"
+        },
+        {
+          "jobIndex": 4,
+          "score": 30,
+          "leadProof": "QueueLens (project)",
+          "leadProofType": "project",
+          "standoutProject": null,
+          "gaps": [
+            "hybrid onsite Japan",
+            "AI‑ERP domain"
+          ],
+          "rationale": "Contract role requires on‑site presence in Tokyo and AI‑ERP experience, which Aarav lacks; only generic Node/TS ability is shown via QueueLens.",
+          "hiringSignal": "verified"
+        }
+      ]
+    },
+    "rerank-score-up": {
+      "matches": [
+        {
+          "jobIndex": 1,
+          "score": 78,
+          "leadProof": "Software Engineer at Ledgerly",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [
+            "onsite Hyderabad",
+            "config-heavy product experience"
+          ],
+          "rationale": "Built a high‑throughput Node/TS reconciliation service with PostgreSQL, matching Plane's backend stack; junior experience aligns with role seniority.",
+          "hiringSignal": "verified"
+        },
+        {
+          "jobIndex": 2,
+          "score": 55,
+          "leadProof": "Software Engineer at Ledgerly",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [
+            "voice AI domain",
+            "real‑time telephony systems",
+            "large‑scale distributed infra"
+          ],
+          "rationale": "Strong Node/TS and AWS background but lacks voice‑AI and massive real‑time communication experience required by Bolna.",
+          "hiringSignal": "verified"
+        },
+        {
+          "jobIndex": 3,
+          "score": 100,
+          "leadProof": "Software Engineer at Ledgerly",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [],
+          "rationale": "Full‑stack Node/TS expertise and prior SaaS delivery fit Tailor's AI‑driven ERP platform; remote role matches candidate location.",
+          "hiringSignal": "verified"
+        },
+        {
+          "jobIndex": 4,
+          "score": 40,
+          "leadProof": "Software Engineer at Ledgerly",
+          "leadProofType": "experience",
+          "standoutProject": null,
+          "gaps": [
+            "hybrid Tokyo location",
+            "language barrier"
+          ],
+          "rationale": "Technical fit is solid, but hybrid Tokyo requirement and remote constraints significantly reduce suitability.",
+          "hiringSignal": "verified"
+        }
+      ]
+    }
+  }
+}

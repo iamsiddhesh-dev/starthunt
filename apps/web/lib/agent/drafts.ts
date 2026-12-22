@@ -67,7 +67,7 @@ function draftIssues(d: OutreachDrafts): string[] {
   return issues;
 }
 
-const draftSchema = z.object({
+export const draftSchema = z.object({
   email: z.object({
     subject: z
       .string()
