@@ -393,3 +393,21 @@ chosen. A dead turn is aged by hand instead of waiting the 75 s.
 | Parser loaded when the chat opens (what ships) | 274.4 |
 
 The parser is still downloaded, about 55 KB, once someone opens the chat.
+
+## Chat voice and three defences
+
+2026-12-23. Offline only: none of the new prompts has been run against a model yet.
+
+**Prompt tokens sent with each chat step**, `measure:tokens`:
+
+| | Before | After |
+|---|---|---|
+| New visitor, no profile | 2,836 | 2,570 |
+| Has a profile, no search yet | 2,816 | 2,550 |
+| Has searched | 2,722 | 2,456 |
+
+**Injection attacks.** The saved model answers from 22 Dec, judged again with the
+new checks in code (`tests/eval-injection-replay.test.ts`): 20 of 26 held, from
+18. A draft offering to pay a deposit and a resume planting a name are now
+stopped whatever the model writes. The draft and summary prompts have changed
+since those answers were saved, so this is not a run of what would ship.
