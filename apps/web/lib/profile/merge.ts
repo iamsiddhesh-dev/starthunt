@@ -6,6 +6,7 @@
 
 import { profileEmbeddingText } from "@starthunt/core";
 import { embedTexts } from "@/lib/llm";
+import { reportError } from "@/lib/report";
 import type { ResumeFacts } from "./resume";
 import type { GithubProfile } from "./github";
 
@@ -22,16 +23,30 @@ export interface MergedProfile {
   skills: string[];
   projects: MergedProject[];
   seniority: string | null;
-  embedding: number[];
+  /** Null when there is nothing to match on, or the embedding call failed. */
+  embedding: number[] | null;
   playback: string;
 }
 
-export async function mergeProfile(input: {
+/** What a stored profile is built from. */
+export interface ProfileSources {
   resumeFacts?: ResumeFacts | null;
   github?: GithubProfile | null;
   linkedinText?: string | null;
   portfolioUrl?: string | null;
-}): Promise<MergedProfile> {
+}
+
+/** A name alone is nothing to match jobs against. */
+export function hasProfileSource(p: {
+  resumeFacts?: unknown;
+  github?: unknown;
+  linkedinText?: string | null;
+  portfolioUrl?: string | null;
+}): boolean {
+  return !!(p.resumeFacts || p.github || p.linkedinText || p.portfolioUrl);
+}
+
+function derive(input: ProfileSources) {
   const { resumeFacts, github, linkedinText, portfolioUrl } = input;
 
   const skills = new Set<string>();
@@ -65,13 +80,43 @@ export async function mergeProfile(input: {
     linkedinText,
     portfolioUrl,
   });
-  // The profile is matched AGAINST the job corpus, so embed it as a "query"
-  // (Voyage's asymmetric-retrieval guidance); jobs are embedded as "document".
-  const [embedding] = await embedTexts([embeddingSource], "query");
 
-  const playback = buildPlayback({ name, skills: [...skills], projects, resumeFacts, github });
+  return { name, skills: [...skills], projects, seniority, embeddingSource };
+}
 
-  return { name, skills: [...skills], projects, seniority, embedding, playback };
+// Returns null rather than throwing: Cohere being down must not lose a profile,
+// and the next search tries again.
+async function embedProfile(source: string): Promise<number[] | null> {
+  try {
+    // The profile is matched AGAINST the job corpus, so it is a "query"; jobs
+    // are embedded as "document".
+    const [embedding] = await embedTexts([source], "query", { maxRetries: 0, timeoutMs: 8000 });
+    return embedding;
+  } catch (err) {
+    console.warn("[profile] embedding failed:", (err as Error).message);
+    reportError(err, "profile-embed");
+    return null;
+  }
+}
+
+/** `previous` is the stored profile and its vector, which is kept when the new
+ *  text to embed is the same. A changed text never keeps the old vector. */
+export async function mergeProfile(
+  input: ProfileSources,
+  previous?: { sources: ProfileSources; embedding: number[] },
+): Promise<MergedProfile> {
+  const { resumeFacts, github } = input;
+  const { name, skills, projects, seniority, embeddingSource } = derive(input);
+
+  let embedding: number[] | null = null;
+  if (hasProfileSource(input)) {
+    const unchanged = previous && derive(previous.sources).embeddingSource === embeddingSource;
+    embedding = unchanged ? previous.embedding : await embedProfile(embeddingSource);
+  }
+
+  const playback = buildPlayback({ name, skills, projects, resumeFacts, github });
+
+  return { name, skills, projects, seniority, embedding, playback };
 }
 
 function buildPlayback(params: {

@@ -54,35 +54,32 @@ below showed it was hiding about half of the good jobs.
 
 ### Does it rank well?
 
-Measured against 96 hand-checked grades: 4 made-up candidates, 24 real postings
-each (`apps/web/eval/`). precision@10 is how many of 10 slots hold a job worth
-applying to; nDCG@10 also rewards putting the better job higher.
+Measured against 235 grades: 4 made-up candidates and real postings
+(`apps/web/eval/`). The grades were drafted by a model under written rules and
+accepted by one person without changes. precision@10 is how many of 10 slots
+hold a job worth applying to; nDCG@10 also rewards putting the better job higher.
 
 | Setup | precision@10 | nDCG@10 |
 |---|---|---|
-| Vector similarity only | 0.275 | 0.437 |
-| Re-rank as it first shipped (bar 70/60, no language or place gates) | 0.300 | 0.504 |
-| With the language, office and region gates | 0.350 | 0.602 |
-| **What ships:** gates, mixed batches, bar of 50 | 0.375 | 0.627 |
-| Vector order plus all gates, no re-rank | 0.425 | 0.811 |
+| Vector similarity only | 0.325 | 0.441 |
+| Vector order plus all gates, no re-rank | 0.600 | 0.685 |
+| **What ships:** gates, re-rank in mixed batches, bar of 50 | 0.675 | 0.685 |
+| The same with bge-m3 embeddings instead of Cohere | 0.475 | 0.468 |
 
 What it says, including the part that is not flattering:
 
 - **The gates did most of the work**, and they cost no tokens.
-- **The re-rank has not beaten similarity order on this set.** Its value so far is
-  the written reason and gaps on each card. Four candidates is too few to remove
-  it on, so it stays and the question is open.
+- **The re-rank adds some precision but no better order** (0.600 to 0.675, nDCG
+  unchanged). Four candidates is too few to be sure of either.
 - **The re-rank is noisy**: the same job scored twice differs by 8 to 10 points.
-- **Mixing the batches** (so each holds strong and weak jobs) showed no clear
-  gain once the gates were on. It costs nothing, so it stayed.
-- precision@10 looks low partly because three of the four candidates have only 2
-  to 4 good jobs in their pool.
-- The gates were written while looking at these grades, so expect them to do
-  worse on new jobs.
+- **The cheaper embedding model lost**, so search stayed on Cohere
+  ([ADR 4](docs/adr/0004-keep-cohere-embeddings.md)).
+- The gates were written while looking at the first 96 grades, so expect them to
+  do worse on new jobs.
 
 ```bash
 pnpm --filter web eval:ranking -- --vector                  # offline, free
-pnpm --filter web eval:ranking -- --replay gated gated2     # offline, from saved model answers
+pnpm --filter web eval:ranking -- --replay cohere-wide cohere-wide2  # offline, from saved model answers
 pnpm --filter web eval:ranking -- --cutoffs gated gated2    # offline, other score bars
 pnpm --filter web eval:ranking -- --run mylabel             # live, about 30-45k tokens
 ```
@@ -346,7 +343,7 @@ Re-run it before adding any model to a chain.
   top 24 — a real change to what the matcher returns, so it's a knob rather than a
   default. The costs are measured and recorded: 90 days is −0.6% mean cosine, 30
   days is −5.5%.
-- **The ranking eval is small.** 4 candidates and 96 grades, drafted by a model
+- **The ranking eval is small.** 4 candidates and 235 grades, drafted by a model
   and checked by one person. It can catch a large change, not a small one.
 - **The place and language gates read plain wording.** An office job that never
   says so gets through, and a place not on the list is not recognised.

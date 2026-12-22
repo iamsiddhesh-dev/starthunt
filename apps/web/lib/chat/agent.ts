@@ -36,7 +36,8 @@ import { persistRun } from "@/lib/agent/persist";
 import { pickMeme, MEME_MOODS } from "@/lib/memes";
 import { topMatchesLine } from "@/lib/chat/top-matches";
 import { fetchGithubProfile, parseGithubUsername } from "@/lib/profile/github";
-import { saveProfile as saveProfileRow } from "@/lib/profile/save";
+import { embedStoredProfile, saveProfile as saveProfileRow } from "@/lib/profile/save";
+import { hasProfileSource } from "@/lib/profile/merge";
 import { reportError } from "@/lib/report";
 
 export interface AgentEvent {
@@ -185,6 +186,10 @@ export interface ToolContext {
   emit: Emit;
   // Filled in when searchJobs runs, so the route can attach cards to the reply.
   collectedJobs: RankedMatch[];
+  // Why a search did not run, said as written in place of the model's own words.
+  // Asked to phrase it, the closing model has invented other reasons, and once
+  // told them it had found jobs when the search had failed.
+  fixedReply?: string;
   // Hard cap backing the prompt's pacing rule. The prompt asks for at most one
   // meme every few messages; this guarantees at most one per turn even if the
   // model ignores that, since spamming memes is the failure mode that would
@@ -224,7 +229,7 @@ async function hasSearchedBefore(userId: string): Promise<boolean> {
 // Sending them anyway spends tokens from an 8k-per-minute budget to tell the
 // model about doors that are locked.
 export interface ToolGate {
-  /** A profile with an embedding exists — the matcher can actually run. */
+  /** A profile with something to match on exists. */
   canSearch: boolean;
   /** This user has run at least one search, ever. */
   hasSearched: boolean;
@@ -254,8 +259,7 @@ export function profileSnapshot(row: ProfileRow | null) {
     experience: (facts?.experience ?? []).map((e) => `${e.title} at ${e.company}`),
     hasResume: !!row.resumePath,
     hasGithub: !!row.github,
-    // Without an embedding the matcher cannot run (see build-profile.ts).
-    canSearch: !!row.embedding,
+    canSearch: hasProfileSource(row),
   };
 }
 
@@ -276,7 +280,14 @@ export function buildContextMessage(snapshot: ReturnType<typeof profileSnapshot>
   return parts.join("\n");
 }
 
+const SEARCH_SNAG = "the search itself hit a snag on my end — say that again and i'll give it another go.";
+
 export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
+  // Every way a search can fail to run ends here, so the user reads the reason.
+  const refuseSearch = (reply: string) => {
+    ctx.fixedReply = reply;
+    return { ok: false as const, reason: reply };
+  };
   const all = {
     getProfile: tool({
       description:
@@ -354,14 +365,25 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
       }),
       execute: async ({ roleFocus, locationPref, teamSizeBucket }) => {
         const row = await loadProfileRow(ctx.userId);
-        if (!row) {
-          return { ok: false as const, reason: "No profile yet — they need to share a resume, GitHub or LinkedIn first." };
+        if (!row || !hasProfileSource(row)) {
+          return refuseSearch(
+            "i need something to match against first — a resume, a github url or a linkedin pdf.",
+          );
+        }
+        // Saved while the embedding service was down: make the vector now.
+        const embedding = row.embedding ?? (await embedStoredProfile(row));
+        if (!embedding) {
+          return refuseSearch(
+            "your profile is saved, but the matching service is down right now. ask me to search again in a few minutes.",
+          );
         }
         let matchProfile;
         try {
-          matchProfile = buildMatchProfileFromRow(row);
+          matchProfile = buildMatchProfileFromRow({ ...row, embedding });
         } catch (err) {
-          return { ok: false as const, reason: (err as Error).message };
+          console.error("[chat] could not build the match profile:", err);
+          reportError(err, "search");
+          return refuseSearch(SEARCH_SNAG);
         }
 
         // The search quota is counted HERE rather than in the route, because
@@ -369,15 +391,13 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         // the profile checks above so a search that was never going to run
         // does not cost them one.
         //
-        // Returned as a tool result, not thrown: the model reads `reason` and
-        // says it in its own words, which keeps the refusal inside the
-        // conversation instead of replacing the whole turn with an error
-        // bubble. quotaMessage() gives it the honest line to work from.
+        // Refusals are returned, not thrown, so they stay inside the
+        // conversation instead of replacing the turn with an error bubble.
         // Past the site's daily soft cap, anonymous visitors stop starting
         // searches, the most expensive thing they can do (lib/usage/tokens.ts).
         if (await siteBusyBlocks({ isAnonymous: ctx.isAnonymous, caller: ctx.callerKeys })) {
           console.log(`[chat] site token cap refused an anonymous search for ${ctx.userId}`);
-          return { ok: false as const, reason: siteBusyMessage() };
+          return refuseSearch(siteBusyMessage());
         }
 
         const searchQuota = await consume(ctx.userId, "search", {
@@ -388,10 +408,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
           console.log(
             `[chat] quota refused ${ctx.userId}: ${searchQuota.used}/${searchQuota.limit} searches today`,
           );
-          return {
-            ok: false as const,
-            reason: quotaMessage("search", ctx.isAnonymous),
-          };
+          return refuseSearch(quotaMessage("search", ctx.isAnonymous));
         }
 
         ctx.onSearchCharge?.(searchQuota);
@@ -429,11 +446,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
           console.error("[chat] search failed:", err);
           reportError(err, "search");
           await refund(ctx.userId, "search", searchQuota);
-          return {
-            ok: false as const,
-            reason:
-              "the search itself hit a snag on my end — say that again and i'll give it another go.",
-          };
+          return refuseSearch(SEARCH_SNAG);
         }
 
         // Persist so each card carries a matches.id that outreach drafts can
@@ -722,7 +735,7 @@ export async function runChatTurn({
     loadProfileRow(userId),
     hasSearchedBefore(userId),
   ]);
-  const canSearch = !!profileRow?.embedding;
+  const canSearch = !!profileRow && hasProfileSource(profileRow);
 
   const tools = buildTools(ctx, { canSearch, hasSearched });
 
@@ -767,12 +780,15 @@ export async function runChatTurn({
     `byok=${Boolean(callerKeys?.groq)}`,
   );
 
+  // Unless another search in the same step did put jobs on screen.
+  if (ctx.fixedReply && ctx.collectedJobs.length === 0) return { text: ctx.fixedReply, jobs: ctx.collectedJobs };
+
   const text = result.text.trim();
   if (text) return { text, jobs: ctx.collectedJobs };
 
   // The turn ended on a search that found jobs: say so from the results. A
-  // search with no jobs falls through to closingText, because "nothing found"
-  // or a refused quota needs the model's own words.
+  // search that ran and found none falls through to closingText, because
+  // "nothing found" needs the model's own words.
   const searched = result.steps.some((st) => st.toolCalls.some((c) => c.toolName === "searchJobs"));
   if (searched && ctx.collectedJobs.length > 0) {
     return { text: topMatchesLine(ctx.collectedJobs), jobs: ctx.collectedJobs };

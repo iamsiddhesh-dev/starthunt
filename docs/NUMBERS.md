@@ -117,6 +117,8 @@ The new prompt moved scores less than running the old prompt twice does, on all 
 
 The re-rank rows in the first table were measured with the score bar searches had then (70, or 60 when under 5 reach 70). The bar is now 50; the second table gives the same runs under it.
 
+The tables in this section were measured on the first 96 grades. The set has since grown, so the commands below give other values now; check out commit `c45c2f6` to reproduce them.
+
 Commands, from the repo root:
 
 - Vector rows (offline): `pnpm --filter web eval:ranking -- --vector`
@@ -162,6 +164,23 @@ Score cut-offs applied to the `gated` and `gated2` answers, per candidate:
 | 50 (current) | 0.388 | 0.662 | 0.70 | 9.3 | 6.4 | 1.1 |
 | 40 | 0.425 | 0.719 | 0.81 | 10.8 | 6.8 | 1.9 |
 | none | 0.450 | 0.745 | 0.87 | 12.8 | 7.0 | 3.3 |
+
+## Embedding models compared
+
+2026-12-22. The same 4 candidates, 235 grades, drafted by a model and accepted unchanged by one person (139 of them from a shortened view of each posting), after `eval:pool-add` added each model's top 24. Every figure is the mean over the 4 candidates.
+
+| Setup | Cohere P@10 / nDCG@10 / recall@10 | bge-m3 P@10 / nDCG@10 / recall@10 | How to check |
+|---|---|---|---|
+| Vector order | 0.325 / 0.441 / 0.142 | 0.400 / 0.376 / 0.239 | `eval:ranking -- --vector [--embedding workersai/bge-m3]` |
+| + years and student gates | 0.400 / 0.497 / 0.225 | 0.400 / 0.406 / 0.239 | same |
+| + language, office and region gates | 0.600 / 0.685 / 0.392 | 0.450 / 0.489 / 0.294 | same |
+| Re-rank, what ships (2 runs) | 0.675 / 0.685 / 0.447 | 0.475 / 0.468 / 0.276 | `eval:ranking -- --replay cohere-wide cohere-wide2`, `-- --replay bge bge2` |
+
+| bge-m3 backfill | Value | How to check |
+|---|---|---|
+| Neurons, 20 / 21 / 22 Dec | 6,842 / 2,396 / 3,786 | `measure:embeddings -- --runs` |
+| Jobs embedded in those runs | 18,942 | same |
+| Neurons per job | 0.66 to 0.71 by day | same |
 
 ## Harvester
 

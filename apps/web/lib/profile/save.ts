@@ -10,10 +10,11 @@
 // resume, the chat tool brings a name or a GitHub URL typed mid-conversation.
 // A caller that doesn't know about a field must never blank it.
 
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles } from "@/db/schema";
-import { mergeProfile } from "./merge";
+import { hasProfileSource, mergeProfile, type ProfileSources } from "./merge";
+import { reportError } from "@/lib/report";
 import type { ResumeFacts } from "./resume";
 import type { GithubProfile } from "./github";
 
@@ -31,8 +32,36 @@ export interface ProfileInput {
 export interface SaveProfileResult {
   profileId: string;
   playback: string;
-  /** False when there's still no embedding — the matcher can't run without one. */
+  /** False when there is nothing to search on yet, such as only a name. */
   canSearch: boolean;
+}
+
+type ProfileRow = typeof profiles.$inferSelect;
+
+function sourcesOf(row: ProfileRow): ProfileSources {
+  return {
+    resumeFacts: row.resumeFacts as ResumeFacts | null,
+    github: row.github as GithubProfile | null,
+    linkedinText: row.linkedinText,
+    portfolioUrl: row.portfolioUrl ?? undefined,
+  };
+}
+
+/** Embeds a profile that was saved without a vector. Null if it still fails. */
+export async function embedStoredProfile(row: ProfileRow): Promise<number[] | null> {
+  const { embedding } = await mergeProfile(sourcesOf(row));
+  if (!embedding) return null;
+  try {
+    await db
+      .update(profiles)
+      .set({ embedding })
+      .where(and(eq(profiles.id, row.id), isNull(profiles.embedding)));
+  } catch (err) {
+    // The search can still run on it, and the next one stores it.
+    console.error("[profile] could not store the embedding:", err);
+    reportError(err, "profile-embed");
+  }
+  return embedding;
 }
 
 export async function saveProfile(
@@ -61,12 +90,11 @@ export async function saveProfile(
 
   // Re-derived from the full merged picture every time, so adding a GitHub
   // account later re-embeds against the resume too rather than in isolation.
-  const merged = await mergeProfile({
-    resumeFacts,
-    github,
-    linkedinText,
-    portfolioUrl: portfolioUrl ?? undefined,
-  });
+  const sources = { resumeFacts, github, linkedinText, portfolioUrl: portfolioUrl ?? undefined };
+  const merged = await mergeProfile(
+    sources,
+    existing?.embedding ? { sources: sourcesOf(existing), embedding: existing.embedding } : undefined,
+  );
 
   const values = {
     userId,
@@ -98,6 +126,6 @@ export async function saveProfile(
   return {
     profileId,
     playback: merged.playback,
-    canSearch: !!merged.embedding,
+    canSearch: hasProfileSource(sources),
   };
 }

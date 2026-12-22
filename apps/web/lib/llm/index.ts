@@ -565,17 +565,28 @@ const COHERE_BATCH = 96; // Cohere's hard max texts per request
 
 type InputType = "query" | "document";
 
+/** The defaults suit the backfill, which can wait. A call a person is waiting on
+ *  passes both: the retries alone outlast the chat route's 60 s. */
+export interface EmbedOptions {
+  maxRetries?: number;
+  timeoutMs?: number;
+}
+
 interface CohereResponse {
   embeddings: { float: number[][] };
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function cohereEmbedBatch(texts: string[], inputType: InputType): Promise<number[][]> {
-  const maxRetries = 6;
+async function cohereEmbedBatch(
+  texts: string[],
+  inputType: InputType,
+  { maxRetries = 6, timeoutMs }: EmbedOptions,
+): Promise<number[][]> {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(COHERE_URL, {
       method: "POST",
+      signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${process.env.COHERE_API_KEY}`,
@@ -613,10 +624,11 @@ async function cohereEmbedBatch(texts: string[], inputType: InputType): Promise<
 export async function embedTexts(
   texts: string[],
   inputType: InputType = "document",
+  options: EmbedOptions = {},
 ): Promise<number[][]> {
   const out: number[][] = [];
   for (let i = 0; i < texts.length; i += COHERE_BATCH) {
-    const vecs = await cohereEmbedBatch(texts.slice(i, i + COHERE_BATCH), inputType);
+    const vecs = await cohereEmbedBatch(texts.slice(i, i + COHERE_BATCH), inputType, options);
     out.push(...vecs);
   }
   return out;
