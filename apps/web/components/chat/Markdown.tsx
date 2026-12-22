@@ -75,7 +75,7 @@ function components(source: string, inline: boolean): Components {
     ),
     a: ({ href, children }) =>
       clickable(href, source) ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="break-all underline">
+        <a href={href} target="_blank" rel="noopener noreferrer" className="underline [overflow-wrap:anywhere]">
           {children}
         </a>
       ) : (
