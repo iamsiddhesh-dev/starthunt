@@ -176,6 +176,8 @@ Score cut-offs applied to the `gated` and `gated2` answers, per candidate:
 | + language, office and region gates | 0.600 / 0.685 / 0.392 | 0.450 / 0.489 / 0.294 | same |
 | Re-rank, what ships (2 runs) | 0.675 / 0.685 / 0.447 | 0.475 / 0.468 / 0.276 | `eval:ranking -- --replay cohere-wide cohere-wide2`, `-- --replay bge bge2` |
 
+The `eval:ranking` commands above read scores frozen in `apps/web/eval/`, so they still run. The bge-m3 client, column and `measure:embeddings` were removed afterwards: to repeat the two tables below that name it, check out commit `bf7553d`.
+
 | bge-m3 backfill | Value | How to check |
 |---|---|---|
 | Neurons, 20 / 21 / 22 Dec | 6,842 / 2,396 / 3,786 | `measure:embeddings -- --runs` |
@@ -257,9 +259,9 @@ The one listed job read as dead really was a dead link: the company had switched
 
 ## Embeddings
 
-`pnpm --filter web measure:embeddings`: 20 single queries per model, one profile per request as a profile save sends it, timed from a laptop in India (not from where the site runs). Measured 2026-12-20 at `8956fd8`.
+`pnpm --filter web measure:embeddings` (removed since; at commit `bf7553d`): 20 single queries per model, one profile per request as a profile save sends it, timed from a laptop in India (not from where the site runs). Measured 2026-12-20 at `8956fd8`.
 
 | Model | p50 ms | p95 ms | Cost per query |
 |---|---|---|---|
-| `cohere/embed-v4.0` (search reads this today) | 373 | 405 | 1 call of the trial key's 1,000 a month |
+| `cohere/embed-v4.0` (search reads this) | 373 | 405 | 1 call of the trial key's 1,000 a month |
 | `workersai/bge-m3` | 143 | 438 | 0.23 neurons of the 10,000 free a day |

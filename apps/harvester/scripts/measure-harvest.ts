@@ -31,7 +31,6 @@ async function main() {
       computed: sql<number>`count(*) filter (where is_active and required_years is not null)::int`,
       remote: sql<number>`count(*) filter (where is_active and is_remote)::int`,
       embedded: sql<number>`count(*) filter (where is_active and duplicate_of is null and embedding is not null)::int`,
-      embeddedBge: sql<number>`count(*) filter (where is_active and duplicate_of is null and embedding_bge is not null)::int`,
     })
     .from(jobs);
 
@@ -55,11 +54,11 @@ async function main() {
     .from(companies);
   console.log(`companies with a board ${boards}`);
 
-  const mb = sql<string>`coalesce(round(sum(coalesce(pg_column_size(description), 0) + coalesce(pg_column_size(embedding), 0) + coalesce(pg_column_size(embedding_bge), 0)) / 1048576.0, 1), 0)`;
+  const mb = sql<string>`coalesce(round(sum(coalesce(pg_column_size(description), 0) + coalesce(pg_column_size(embedding), 0)) / 1048576.0, 1), 0)`;
   const [closed] = await db
     .select({ rows: sql<number>`count(*)::int`, mb })
     .from(jobs)
-    .where(sql`not is_active and (description is not null or embedding is not null or embedding_bge is not null)`);
+    .where(sql`not is_active and (description is not null or embedding is not null)`);
   const [due] = await db.select({ rows: sql<number>`count(*)::int`, mb }).from(jobs).where(prunable(db, new Date()));
   console.log(`closed, with content   ${closed.rows} rows, ${closed.mb} MB`);
   console.log(`due to be emptied now  ${due.rows} rows, ${due.mb} MB`);
@@ -69,7 +68,6 @@ async function main() {
   console.log(`\nactive jobs            ${j.active} (${j.remote} remote)`);
   console.log(`gates precomputed      ${pct(j.computed, j.active)}`);
   console.log(`embedded               ${pct(j.embedded, j.active - j.duplicates)}`);
-  console.log(`embedded, bge-m3       ${pct(j.embeddedBge, j.active - j.duplicates)}`);
   console.log(`duplicates             ${j.duplicates} (${pct(j.duplicates, j.active)})`);
   console.log(`dead links, active     ${j.dead} of ${j.checked} with a result (${pct(j.dead, j.checked)})`);
   const sum = (k: "linksChecked" | "linksDead") => runs.reduce((n, r) => n + r[k], 0);

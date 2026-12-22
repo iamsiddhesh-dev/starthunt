@@ -2,11 +2,6 @@
 // the live match request. It runs in GitHub Actions, so a user search never
 // waits on embedding.
 //
-// Search is moving from Cohere to bge-m3 (Workers AI), so this fills two
-// columns: jobs.embedding_bge with bge-m3, then jobs.embedding with Cohere,
-// which search still reads. The bge-m3 pass stops at EMBED_BGE_MAX jobs or when
-// the day's free neurons are used up; a later run goes on from there.
-//
 // Cohere's docs claim 2,000 inputs/min for a trial key, but observed live
 // behavior on this key is far slower and hits 429s well before that — so this
 // runs CONSERVATIVELY paced (well under the documented limit) and leans on the
@@ -20,8 +15,7 @@
 // resumes where the last stopped and later runs pick up newly-harvested jobs.
 //
 // Run:  npm run embed-jobs
-// Env:  EMBED_MAX          cap jobs given a Cohere vector this run (default: all NULL)
-//       EMBED_BGE_MAX      cap jobs given a bge-m3 vector this run (default: all NULL)
+// Env:  EMBED_MAX          cap jobs embedded this run (default: all NULL)
 //       EMBED_BATCH        texts per request (default 48; Cohere's hard max is 96)
 //       EMBED_PAUSE        seconds between requests (default 15)
 //       EMBED_BUDGET_MIN   stop cleanly after N minutes (Actions 6h-cap guard)
@@ -30,15 +24,11 @@ import { db } from "@/lib/db";
 import { jobs, companies } from "@/db/schema";
 import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
 import { EMBEDDING_MODEL_ID, embedTexts } from "@/lib/llm";
-import { EmbeddingQuotaError, embedBge } from "@/lib/llm/embeddings";
 import { jobEmbeddingText } from "@/lib/agent/match";
-import { saveJobVectors } from "@/lib/agent/save-embeddings";
 
 const BATCH = Number(process.env.EMBED_BATCH ?? 48);
 const PAUSE_MS = Number(process.env.EMBED_PAUSE ?? 15) * 1000;
 const MAX = process.env.EMBED_MAX ? Number(process.env.EMBED_MAX) : Infinity;
-const BGE_MAX = process.env.EMBED_BGE_MAX ? Number(process.env.EMBED_BGE_MAX) : Infinity;
-const BGE_BATCH = 64;
 const BUDGET_MS = process.env.EMBED_BUDGET_MIN ? Number(process.env.EMBED_BUDGET_MIN) * 60_000 : Infinity;
 const startedAt = Date.now();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -46,7 +36,6 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // A duplicate is never shown, so it is not worth quota.
 const searchable = [eq(jobs.isActive, true), isNull(jobs.duplicateOf)];
 const needsEmbedding = and(...searchable, isNull(jobs.embedding));
-const needsBge = and(...searchable, isNull(jobs.embeddingBge));
 
 async function count(where: SQL | undefined): Promise<number> {
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(jobs).where(where);
@@ -85,35 +74,9 @@ async function pending(where: SQL | undefined, limit: number) {
   return rows.map((r) => ({ jobId: r.jobId, text: jobEmbeddingText(r) }));
 }
 
-async function embedWithBge() {
-  const remaining = await count(needsBge);
-  console.log(`bge-m3: ${remaining} jobs still need a vector`);
-  if (remaining === 0) return;
-
-  const items = await pending(needsBge, Math.min(remaining, BGE_MAX));
-  let done = 0;
-  let neurons = 0;
-  for (let i = 0; i < items.length; i += BGE_BATCH) {
-    if (Date.now() - startedAt > BUDGET_MS) break;
-    const batch = items.slice(i, i + BGE_BATCH);
-    try {
-      const out = await embedBge(batch.map((b) => b.text));
-      await saveJobVectors(db, batch.map((b) => b.jobId), out.vectors);
-      neurons += out.neurons;
-    } catch (err) {
-      if (!(err instanceof EmbeddingQuotaError)) throw err;
-      console.log("  today's free neurons are used up; a later run goes on.");
-      break;
-    }
-    done += batch.length;
-    if (done % (BGE_BATCH * 10) === 0 || done === items.length) console.log(`  embedded ${done}/${items.length}`);
-  }
-  console.log(`bge-m3: ${done} embedded, ${neurons.toFixed(0)} neurons, ${await count(needsBge)} remaining`);
-}
-
-async function embedWithCohere() {
+async function main() {
   const remaining = await count(needsEmbedding);
-  console.log(`Cohere: ${remaining} jobs still need a vector`);
+  console.log(`${remaining} jobs still need a vector`);
 
   const limit = Math.min(remaining, MAX);
   if (limit === 0) return;
@@ -178,20 +141,7 @@ async function embedWithCohere() {
   } else {
     console.log(`done. ${done} embedded this run; ${left} still remaining.`);
   }
-}
-
-// bge-m3 goes first: it takes minutes, while Cohere can spend the whole budget
-// waiting out rate limits. Its failure must not stop the Cohere pass.
-async function main() {
-  let failed = false;
-  try {
-    await embedWithBge();
-  } catch (err) {
-    failed = true;
-    console.error("bge-m3 pass failed", err);
-  }
-  await embedWithCohere();
-  process.exit(failed ? 1 : 0);
+  process.exit(0);
 }
 
 main().catch((e) => {

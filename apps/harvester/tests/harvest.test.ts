@@ -245,7 +245,7 @@ describe("prune", () => {
 
   it("empties long-closed jobs, except those a user's records point at", async () => {
     await harvestBoards(db, await targetsFor("Acme"), deps({ acme: board }), { now: daysAgo(15) });
-    await db.update(jobs).set({ embedding: vector, embeddingBge: vector, embeddingModel: "m", isActive: false });
+    await db.update(jobs).set({ embedding: vector, embeddingModel: "m", isActive: false });
     await db.update(jobs).set({ isActive: true }).where(eq(jobs.externalId, "open"));
     await db.update(jobs).set({ lastSeenAt: daysAgo(13) }).where(eq(jobs.externalId, "recent"));
     const id = new Map((await rows()).map((r) => [r.externalId, r.id]));
@@ -257,8 +257,8 @@ describe("prune", () => {
 
     expect(await pruneClosed(db, NOW)).toBe(1);
     const emptied = (await rows()).filter((r) => r.description === null);
-    expect(emptied.map((r) => [r.externalId, r.embedding, r.embeddingBge, r.embeddingModel, r.title])).toEqual([
-      ["gone", null, null, null, "Software Engineer"],
+    expect(emptied.map((r) => [r.externalId, r.embedding, r.embeddingModel, r.title])).toEqual([
+      ["gone", null, null, "Software Engineer"],
     ]);
     expect(await pruneClosed(db, NOW)).toBe(0);
 
