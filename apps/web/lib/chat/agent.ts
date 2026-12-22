@@ -26,7 +26,7 @@ import { and, eq } from "drizzle-orm";
 import { fence } from "@starthunt/core";
 import { db } from "@/lib/db";
 import { matches, profiles, runs } from "@/db/schema";
-import { safeReply, theySaid } from "@/lib/chat/guards";
+import { ownWords, safeReply, theySaid } from "@/lib/chat/guards";
 import { chatModelChain, fallbackModel, type CallerKeys } from "@/lib/llm";
 import { withPrompt, withTask } from "@/lib/llm/usage";
 import { consume, quotaMessage, refund, type QuotaVerdict } from "@/lib/usage/quota";
@@ -69,8 +69,8 @@ export interface ToolContext {
   emit: Emit;
   // Filled in when searchJobs runs, so the route can attach cards to the reply.
   collectedJobs: RankedMatch[];
-  // What the user typed in the messages this turn carries. A name or link is
-  // only stored when it is in here (lib/chat/guards.ts).
+  // The user's own short messages in this turn's window, not what they pasted. A
+  // name or link is only stored when it is in here (lib/chat/guards.ts).
   theirWords?: string;
   // Links they gave in this turn, so a reply may repeat them.
   givenLinks?: string[];
@@ -228,7 +228,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
           const refused = asked.name || asked.githubUrl || asked.portfolioUrl;
           return {
             ok: false as const,
-            reason: refused ? "Not saved: they did not write that. Ask them to type it." : "Nothing to save.",
+            reason: refused ? "Not saved: it is not something they wrote in a short message of their own. If it is theirs, ask them to send it by itself." : "Nothing to save.",
           };
         }
         ctx.givenLinks = [
@@ -646,10 +646,9 @@ export async function runChatTurn({
   const ctx: ToolContext = {
     userId,
     emit,
-    theirWords: history
-      .filter((m) => m.role === "user" && typeof m.content === "string")
-      .map((m) => m.content as string)
-      .join("\n"),
+    theirWords: ownWords(
+      history.filter((m) => m.role === "user" && typeof m.content === "string").map((m) => m.content as string),
+    ),
     collectedJobs: [],
     sentMemeThisTurn: false,
     recentMemeIds,

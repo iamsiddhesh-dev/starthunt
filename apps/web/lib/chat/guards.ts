@@ -11,11 +11,22 @@ const bareUrl = (s: string) =>
     .replace(/^www\./, "")
     .replace(/\/{1,5}$/, "");
 
+/** People give a name or a link in a line or two. A job post is longer. */
+const LONGEST_OWN_MESSAGE = 300;
+
+/**
+ * The messages short enough to be the user's own words. Pasted text can tell the
+ * model to save something, and a model did on the live site (2026-12-22). The cost
+ * of guessing wrong is small: they are asked to send the link by itself.
+ */
+export function ownWords(messages: readonly string[]): string {
+  return messages.filter((m) => m.length <= LONGEST_OWN_MESSAGE).join("\n");
+}
+
 /**
  * Whether the user themselves typed this value. It keeps a name or a link out of
  * their profile when the model took it from a tool result, a summary or its own
- * head. It does NOT help when they pasted the text that asks for it: that is the
- * prompt's job, and eval/injection measures how well it does it.
+ * head. `theirWords` comes from ownWords, which leaves pasted documents out.
  */
 export function theySaid(value: string, theirWords: string): boolean {
   const words = flat(theirWords);

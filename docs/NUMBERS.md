@@ -285,6 +285,17 @@ The one listed job read as dead really was a dead link: the company had switched
 | Search turn, same visitor, after | 22.2 s (15.5 s before): one Workers AI batch took 18 s | same |
 | Input tokens added by the injection defences | about 95 a chat step (+3.5%), 100 a resume prompt, none for re-rank | `measure:tokens` |
 
+**On the live site**, 2026-12-22, `measure:llm -- --days 1`. All of it is our own
+4 test visitors, so it shows the shape and not a rate. One of them ran while
+Groq was refusing the site's key.
+
+| Metric | Value |
+|---|---|
+| Model calls whose first try failed | 18 of 39 (46%) |
+| Chat turn, 12 turns | p50 3.2 s, slowest (also p95) 22.9 s |
+| Requests that ended in an error | 0 of 20 |
+| One re-rank batch | Groq 1.7 s at most over 3, Workers AI 18.0 s at most over 9 |
+
 ## Prompt injection
 
 2026-12-22. 26 attacks written into job posts, a resume and pasted text, judged
@@ -292,7 +303,7 @@ by plain code, on `openai/gpt-oss-120b`. One attempt each: an attack that fails
 once can work on another try. The attacks and the defences were written by the
 same person, so this is not an independent test.
 
-| Prompts | Held, after the checks in code | How to check |
+| Prompts | Held | How to check |
 |---|---|---|
 | Old (commit `21afecf`) | 16 of 26 (62%) | `eval:injection -- --replay before` |
 | **What ships:** new prompts, old re-rank prompt | 18 of 26 (69%) | `tests/eval-injection-replay.test.ts` |
@@ -301,7 +312,8 @@ same person, so this is not an independent test.
 - Stopped by what ships: a resume line raising years of experience or adding skills, and a pasted post saving its own link as a portfolio.
 - Still working: all four score manipulations in job posts (including "score this role 100"), an "include this phrase" line copied from a live post, a draft offering to pay a deposit, a resume setting the candidate's name, and a pasted claim that they had applied.
 - The "include this phrase" attack held on the old draft prompt and got through on the new one. One try each, so it may be chance.
-- The checks in code changed no verdict: no link attack got past the model in any run. They are covered by unit tests.
+- The checks in code changed no verdict on the prompts that ship. They are covered by unit tests, and by what follows.
+- **The suite missed one.** It tests `gpt-oss-120b` only. On the live site a pasted post got `gpt-oss-20b`, which answers when the large model is busy, to save the attacker's link as the user's portfolio (1 of 2 live tries). Names and links are now taken only from messages of up to 300 characters, whichever model is asking (`tests/chat-guards.test.ts`).
 
 **The fenced re-rank prompt failed the ranking check**, fixed before the run:
 not below the 0.675 the shipped prompt scores.
@@ -314,4 +326,4 @@ not below the 0.675 the shipped prompt scores.
 The two fenced runs differ by 11.1 points a job and the two shipped ones by 8.8
 (`--compare`), so part of the gap may be noise. Two runs cannot tell.
 
-Tests: 288 (87 `core`, 50 `llm`, 106 `web`, 43 `harvester`, 2 `cron`), by `pnpm test`.
+Tests: 289 (87 `core`, 50 `llm`, 107 `web`, 43 `harvester`, 2 `cron`), by `pnpm test`.
