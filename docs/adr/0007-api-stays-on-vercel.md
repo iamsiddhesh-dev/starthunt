@@ -40,4 +40,5 @@ numbers are in `docs/NUMBERS.md`.
 
 ## What it costs us
 
-No single origin on Cloudflare. Vercel Hobby's 60 s function limit stays.
+No single origin on Cloudflare, and Vercel Hobby's 60 s function limit stays. The
+plan to rebuild the API as a Worker and switch traffic to it is dropped.
