@@ -327,3 +327,24 @@ The two fenced runs differ by 11.1 points a job and the two shipped ones by 8.8
 (`--compare`), so part of the gap may be noise. Two runs cannot tell.
 
 Tests: 289 (87 `core`, 50 `llm`, 107 `web`, 43 `harvester`, 2 `cron`), by `pnpm test`.
+
+## Cloudflare Workers free plan: CPU and subrequests
+
+`pnpm --filter spike measure`: the app's real chat and usage handlers in a Worker, 100 requests each, one at a time, CPU time from `wrangler tail`. Model replies are stand-ins (`apps/spike/src/stub.ts`), the database is the live one. Sentry is left out, so real use would cost more. Raw samples: `apps/spike/scripts/results/`. The free plan allows 10 ms CPU and 50 subrequests a request.
+
+| Date | Commit | Request | Database queries | Subrequests | CPU ms p50 / p95 / p99 | Stopped for CPU |
+|---|---|---|---|---|---|---|
+| 2026-12-22 | `4517239` | does nothing | 0 | 0 | 0 / 1 / 1 | 0 of 100 |
+| 2026-12-22 | `4517239` | 1 query | 2 | 0 | 5 / 9 / 11 | 0 of 100 |
+| 2026-12-22 | `4517239` | 11 queries | 12 | 0 | 9 / 13 / 15 | 0 of 100 |
+| 2026-12-22 | `4517239` | 30 queries | 31 | 0 | 19 / 25 / 29 | 0 of 100 |
+| 2026-12-22 | `4517239` | `/api/usage` | 11 | 0 (max 1) | 18 / 26 / 48 | 0 of 100 |
+| 2026-12-22 | `4517239` | chat "hi" | 17 | 2 (max 3) | 20 / 50 / 60 | 0 of 100 |
+| 2026-12-22 | `4517239` | chat search | 30 | 8 (max 9) | 179 / 301 / 440, of the 35 that finished | 59 of 100 |
+| 2026-12-22 | `4517239` | chat search, Langfuse off | 30 | 7 | 5 finished | 87 of 100 |
+
+- The other searches that did not finish (6 and 8) answered 503 or were cut off, with no record in the tail.
+- The first request after a deploy used 41 ms. Bundle 599 KiB gzipped, startup 116 ms.
+- One request made 100 database queries through Hyperdrive without an error, and the 51st `fetch` failed: queries do not count toward the 50 (`/probe/db`, `/probe/fetch`).
+- 5 searches against the real models after the run could not check the stand-ins: 4 were stopped for CPU and in 1 the model did not search.
+
