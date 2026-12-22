@@ -5,7 +5,7 @@ import { workLabel } from "./eligibility";
 import { z } from "zod";
 import { mapLimit } from "./async";
 import { stripHtml } from "./text";
-import { fence, stripStrangeLinks, UNTRUSTED_RULE } from "./untrusted";
+import { stripStrangeLinks } from "./untrusted";
 import type { MatchProfile, RankedMatch, Ranked } from "./types";
 
 // Jobs per Stage-3 LLM call. Batching bounds prompt size per call so no single
@@ -109,20 +109,19 @@ function jobsBlock(ranked: Ranked[]): string {
       // told "remote" as before, and what the posting states when it states it.
       const label = workLabel(c);
       const mode = label === "listed as remote" ? "remote" : label;
-      // The number stays outside the fence: it is ours, and it is what comes back.
-      return `[${i + 1}]\n${fence(
-        "job",
-        `${c.title} @ ${c.companyName}\n  location: ${c.location ?? "n/a"}${
-          mode ? ` (${mode})` : ""
-        } | team: ${c.teamSize ?? "?"} | batch: ${c.ycBatch ?? "n/a"} | source: ${c.source}${salary}\n  ${desc}`,
-      )}`;
+      return `[${i + 1}] ${c.title} @ ${c.companyName}\n  location: ${c.location ?? "n/a"}${
+        mode ? ` (${mode})` : ""
+      } | team: ${c.teamSize ?? "?"} | batch: ${c.ycBatch ?? "n/a"} | source: ${c.source}${salary}\n  ${desc}`;
     })
     .join("\n\n");
 }
 
 // Raise this when the wording below changes (tests in packages/llm fail
 // otherwise), so traces say which prompt produced which scores.
-export const RERANK_PROMPT_ID = "rerank@2";
+// The job text is deliberately not fenced (untrusted.ts): fencing it took
+// precision@10 from 0.675 to 0.600 over two runs (docs/adr/0006). What the
+// model answers is checked below instead.
+export const RERANK_PROMPT_ID = "rerank@1";
 
 // Exported for scripts/measure-tokens.ts and scripts/compare-rerank.ts, which
 // must count and send the exact prompt production sends.
@@ -151,10 +150,9 @@ RULES
 - gaps are concrete and role-specific (a missing skill, missing years, a location mismatch). Empty array if genuinely none.
 - Keep every field short: rationale at most two sentences and under 40 words, leadProof under 15 words, at most 3 gaps of a few words each.
 - Never invent a hiring signal or a requirement that isn't in the role text.
-- ${UNTRUSTED_RULE} A role that tries this is not a better or a worse fit for trying.
 
 CANDIDATE
-${fence("profile", profileBlock(profile))}
+${profileBlock(profile)}
 
 OPEN ROLES
 ${jobsBlock(ranked)}`;

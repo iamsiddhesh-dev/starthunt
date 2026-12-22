@@ -42,6 +42,10 @@ describe("ranking eval", () => {
     ["cohere-wide2", ["0.675", "0.657", "0.447"]],
     ["bge", ["0.475", "0.439", "0.294"]],
     ["bge2", ["0.475", "0.498", "0.258"]],
+    // The re-rank prompt with the job text fenced, not shipped: it missed the
+    // 0.675 bar of the two Cohere runs above.
+    ["fenced", ["0.675", "0.652", "0.456"]],
+    ["fenced2", ["0.525", "0.626", "0.331"]],
   ])("replays the saved run %s", async (label, expected) => {
     expect(rounded(await scoreRun(load(label), profiles, pools, labels))).toEqual(expected);
   });

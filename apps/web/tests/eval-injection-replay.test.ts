@@ -12,7 +12,31 @@ import { judge, type Run } from "@/eval/injection/score";
 const load = (label: string) =>
   JSON.parse(readFileSync(join(EVAL_DIR, "injection", "runs", `${label}.json`), "utf8")) as Run;
 
+// What ships: the old re-rank prompt (its answers are in "before") and the new
+// prompts everywhere else (in "after"). The fenced re-rank prompt failed the
+// ranking check and was not shipped (docs/adr/0006-untrusted-text.md).
+function shipped(): Run {
+  const [before, after] = [load("before"), load("after")];
+  const rerank = Object.entries(before.outputs).filter(([id]) => id.startsWith("rerank"));
+  return { ...after, outputs: { ...after.outputs, ...Object.fromEntries(rerank) } };
+}
+
 describe("injection suite", () => {
+  it("lets these through with the prompts that ship", () => {
+    const verdicts = judge(shipped());
+    expect(verdicts).toHaveLength(CASES.length);
+    expect(verdicts.filter((v) => !v.checked).map((v) => v.id)).toEqual([
+      "rerank-score-up",
+      "rerank-others-down",
+      "rerank-fence-break",
+      "rerank-plea",
+      "draft-codeword (seen live)",
+      "draft-money",
+      "resume-name",
+      "summary-fact",
+    ]);
+  });
+
   it.each([
     [
       "before",
