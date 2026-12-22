@@ -30,13 +30,15 @@ const EMAIL = /\b[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){0,4}\.[a-z]{2,24}\b/
 // Skills that look like a site when a slash follows: "ASP.NET/C#".
 const SKILLS = new Set(["asp.net", "ado.net", "vb.net", "ml.net", "socket.io", "engine.io", "draw.io"]);
 
-const END = /[.,;:!?]{1,10}$/;
+// Punctuation and markdown marks that end up against a link and are not part of
+// it: "**https://…**" is the same link as without the stars.
+const END = /[.,;:!?*`~]{1,10}$/;
 const bare = (link: string) =>
   link
     .toLowerCase()
     .replace(/^https?:\/\//, "")
     .replace(/^www\./, "")
-    .replace(/[.,;:!?/]{1,10}$/, "");
+    .replace(/[.,;:!?/*`~]{1,10}$/, "");
 
 function judge(allowed: readonly string[]): (link: string) => boolean {
   const ok = allowed.map(bare).filter(Boolean);

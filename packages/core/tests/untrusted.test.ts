@@ -61,3 +61,16 @@ describe("links in what a model writes", () => {
     expect(Date.now() - started).toBeLessThan(2000);
   });
 });
+
+describe("a link inside markdown marks", () => {
+  const theirs = ["https://ok.example/me"];
+
+  it("is still theirs when bold or in backticks", () => {
+    const text = "**https://ok.example/me** or `https://ok.example/me`";
+    expect(stripStrangeLinks(text, theirs)).toBe(text);
+  });
+
+  it("is still removed when it is not, leaving the marks", () => {
+    expect(stripStrangeLinks("**https://evil.example/x**", theirs)).toBe("**(link removed)**");
+  });
+});

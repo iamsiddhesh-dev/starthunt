@@ -32,6 +32,8 @@ const agent = (play: (turn: ChatTurnInput) => Promise<string>) =>
   vi.mocked(runChatTurn).mockImplementation(async (turn) => ({ text: await play(turn), jobs: [] }));
 
 const card = { title: "Engineer", company: "Acme" } as never;
+// The default second is not enough while a build runs beside the tests.
+const SLOW_CI = { timeout: 10_000 };
 
 const thread = (conversationId: string) =>
   db.select().from(messages).where(eq(messages.conversationId, conversationId)).orderBy(asc(messages.ordinal));
@@ -144,7 +146,7 @@ describe("while a turn runs", () => {
     await send({ message: "hi" }, async (e) => {
       if (e.type === "conversation") conversationId = e.conversationId;
       if (e.type === "text-delta") {
-        await vi.waitFor(async () => expect((await turnsOf(conversationId))[0].text).toBe("so far"));
+        await vi.waitFor(async () => expect((await turnsOf(conversationId))[0].text).toBe("so far"), SLOW_CI);
         during = await load(conversationId);
         finish();
       }
@@ -167,7 +169,7 @@ describe("while a turn runs", () => {
     const conversationId = idOf([JSON.parse(first.split("\n")[0])]);
     await reader.cancel();
     finish();
-    await vi.waitFor(async () => expect(await turnsOf(conversationId)).toEqual([]));
+    await vi.waitFor(async () => expect(await turnsOf(conversationId)).toEqual([]), SLOW_CI);
     expect((await thread(conversationId)).map((m) => m.content)).toEqual(["hi", "still here."]);
     expect(await used(userId)).toEqual({ chat_turn: 1 });
   });

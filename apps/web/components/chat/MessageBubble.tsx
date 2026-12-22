@@ -1,7 +1,8 @@
 import type { ChatMessage } from "./types";
 import JobCard from "./JobCard";
+import Markdown from "./LazyMarkdown";
 
-export default function MessageBubble({ message }: { message: ChatMessage }) {
+export default function MessageBubble({ message, streaming }: { message: ChatMessage; streaming?: boolean }) {
   const isAgent = message.role === "agent";
 
   if (message.kind === "jobs" && message.jobs) {
@@ -29,7 +30,9 @@ export default function MessageBubble({ message }: { message: ChatMessage }) {
             className="block max-h-64 w-full max-w-[220px] object-cover"
           />
           {message.text && (
-            <p className="px-3.5 py-2 text-[15px] leading-snug text-white">{message.text}</p>
+            <div className="px-3.5 py-2 text-[15px] leading-snug text-white">
+              <Markdown text={message.text} />
+            </div>
           )}
         </div>
       </div>
@@ -39,13 +42,15 @@ export default function MessageBubble({ message }: { message: ChatMessage }) {
   return (
     <div className={`flex px-3 ${isAgent ? "justify-start" : "justify-end"}`}>
       <div
-        className={`max-w-[78%] whitespace-pre-wrap rounded-[18px] px-3.5 py-2 text-[15px] leading-snug ${
+        // min-w-0 lets a wide code block or table scroll inside the bubble.
+        className={`min-w-0 max-w-[78%] rounded-[18px] px-3.5 py-2 text-[15px] leading-snug ${
           isAgent
             ? "rounded-bl-[4px] bg-[var(--chat-agent-bg,#3f3f46)] text-white"
-            : "rounded-br-[4px] bg-[var(--chat-accent,#0b84ff)] text-white"
+            : "whitespace-pre-wrap rounded-br-[4px] bg-[var(--chat-accent,#0b84ff)] text-white"
         }`}
       >
-        {message.text}
+        {/* What they typed is shown as typed. */}
+        {isAgent ? <Markdown text={message.text ?? ""} streaming={streaming} /> : message.text}
         {message.cut && <span className="mt-1 block text-[12px] text-zinc-400">cut off</span>}
       </div>
     </div>

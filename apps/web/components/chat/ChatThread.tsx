@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { loadMarkdown } from "./LazyMarkdown";
 import MessageBubble from "./MessageBubble";
 import type { ThreadState } from "./thread";
 import TypingIndicator from "./TypingIndicator";
@@ -24,6 +25,11 @@ export default function ChatThread({
   // Whether to keep the newest words in view. Off once they scroll up to read.
   const followRef = useRef(true);
   const { messages, draft, step } = thread;
+
+  useEffect(() => {
+    // Ahead of the first reply.
+    void loadMarkdown();
+  }, []);
 
   useEffect(() => {
     followRef.current = true;
@@ -66,7 +72,7 @@ export default function ChatThread({
       </div>
       {draft && (
         <div aria-hidden className="mt-2.5">
-          <MessageBubble message={{ id: "draft", role: "agent", kind: "text", text: draft }} />
+          <MessageBubble streaming message={{ id: "draft", role: "agent", kind: "text", text: draft }} />
         </div>
       )}
       {busy && !draft && (
