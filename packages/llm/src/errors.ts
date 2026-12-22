@@ -15,11 +15,30 @@ export type AttemptOutcome =
   | "bug";
 
 export function statusOf(err: unknown): number | undefined {
-  const status = (err as { statusCode?: unknown })?.statusCode;
+  const e = err as { statusCode?: unknown; status_code?: unknown } | null | undefined;
+  const status = e?.statusCode ?? e?.status_code;
   return typeof status === "number" ? status : undefined;
 }
 
-const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
+// An error sent inside a stream is a plain object, not an Error.
+const messageOf = (err: unknown) => {
+  const message = (err as { message?: unknown } | null | undefined)?.message;
+  return typeof message === "string" ? message : String(err);
+};
+
+/**
+ * A reply that broke after the provider accepted the request: an error sent
+ * inside the stream, or a connection that dropped. The status is the provider's
+ * when it sent one.
+ */
+export class StreamFailure extends Error {
+  override name = "StreamFailure";
+  statusCode?: number;
+  constructor(cause: unknown) {
+    super(`the model's stream failed: ${messageOf(cause)}`, { cause });
+    this.statusCode = statusOf(cause);
+  }
+}
 
 // Exported so the chat route can tell "every free key is tapped" apart from a
 // real bug and say the honest thing about it, rather than showing a stack trace.
@@ -90,7 +109,7 @@ export class AttemptTimeout extends Error {
 }
 
 // What the AI SDK and undici say when the request never got an HTTP answer.
-const NETWORK_FAILURE = /cannot connect to api|fetch failed|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|socket hang up|other side closed/i;
+const NETWORK_FAILURE = /cannot connect to api|fetch failed|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|socket hang up|other side closed|\bterminated\b/i;
 
 export const isNetworkFailure = (err: unknown) => statusOf(err) === undefined && NETWORK_FAILURE.test(messageOf(err));
 
@@ -102,7 +121,13 @@ export const isNetworkFailure = (err: unknown) => statusOf(err) === undefined &&
 // A genuine code bug must throw on the first hop instead of being retried down
 // the chain and surfacing as a quota problem.
 export function shouldFailOver(err: unknown): boolean {
-  return looksLikeQuotaOrServerError(err) || isSchemaFailure(err) || isNetworkFailure(err) || err instanceof AttemptTimeout;
+  return (
+    looksLikeQuotaOrServerError(err) ||
+    isSchemaFailure(err) ||
+    isNetworkFailure(err) ||
+    err instanceof AttemptTimeout ||
+    err instanceof StreamFailure
+  );
 }
 
 // How long the provider asked us to wait, or null if it did not say.
@@ -131,5 +156,6 @@ export function classifyAttempt(err: unknown, aborted = false): AttemptOutcome {
   if (status !== undefined && status >= 500) return "server";
   if (isSchemaFailure(err)) return "schema";
   if (isNetworkFailure(err)) return "network";
-  return looksLikeQuotaOrServerError(err) ? "busy" : "bug";
+  if (looksLikeQuotaOrServerError(err)) return "busy";
+  return err instanceof StreamFailure ? "server" : "bug";
 }

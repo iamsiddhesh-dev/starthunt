@@ -97,6 +97,7 @@ function record(kind: TraceKind, startedAt: number, endedAt: number, outcome: st
               }),
           metadata: {
             provider: a.provider,
+            firstMs: a.firstMs,
             outcome: a.outcome,
             status: a.status,
             position: a.position,

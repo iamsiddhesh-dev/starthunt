@@ -3,6 +3,7 @@
 import { wrapLanguageModel, type LanguageModel } from "ai";
 import { breaker as sharedBreaker, type Breaker } from "./breaker";
 import { AttemptTimeout, classifyAttempt, isKeyRejected, retryAfterMs, shouldFailOver, statusOf } from "./errors";
+import { guardStream, openStream } from "./stream";
 import type { ProviderName } from "./providers";
 import { attemptLimit } from "./routes";
 import { runAttempt } from "./usage";
@@ -24,6 +25,8 @@ export interface ChatModelChoice {
 // than a slow one.
 export const CHAT_WAIT_MS = 20_000;
 export const OFFLINE_WAIT_MS = 45_000;
+/** The longest a reply that has started may go quiet. */
+export const STREAM_IDLE_MS = 10_000;
 
 function pause(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -61,6 +64,8 @@ export interface TryOptions {
   attemptMs?: number | ((entryPosition: number) => number);
   /** Null turns the breaker off (for the drill that measures what it saves). */
   breaker?: Breaker | null;
+  /** The caller reports success itself: a stream is not a success until it ends. */
+  holdSuccess?: boolean;
 }
 
 /**
@@ -80,7 +85,7 @@ export async function tryInOrder<E extends { keyId: string; modelId?: string }, 
   call: (entry: E, signal?: AbortSignal) => PromiseLike<T>,
   signal?: AbortSignal,
   maxWaitMs: number = CHAT_WAIT_MS,
-  { attemptMs, breaker = sharedBreaker }: TryOptions = {},
+  { attemptMs, breaker = sharedBreaker, holdSuccess = false }: TryOptions = {},
 ): Promise<T> {
   // Keys the provider refused. One key appears once per model, so this saves a
   // pointless round trip for each of its other entries.
@@ -105,7 +110,7 @@ export async function tryInOrder<E extends { keyId: string; modelId?: string }, 
         const result = await runAttempt({ callId, position, round, signal }, () =>
           withLimit((s) => call(entry, s), typeof attemptMs === "function" ? attemptMs(position) : attemptMs, signal),
         );
-        tracked?.breaker.record(entry.keyId, tracked.model, "ok");
+        if (!holdSuccess) tracked?.breaker.record(entry.keyId, tracked.model, "ok");
         return result;
       } catch (err) {
         if (signal?.aborted) {
@@ -153,7 +158,10 @@ export async function tryInOrder<E extends { keyId: string; modelId?: string }, 
  * between them; moving the whole turn to the next model re-ran the tools that
  * had already run, including a job search.
  */
-export function fallbackModel(chain: ChatModelChoice[]): ProviderModel {
+export function fallbackModel(
+  chain: ChatModelChoice[],
+  { idleMs = STREAM_IDLE_MS }: { idleMs?: number } = {},
+): ProviderModel {
   if (chain.length === 0) {
     throw new Error("No chat-capable API key configured. Set GROQ_API_KEYS (comma-separated) in .env.");
   }
@@ -169,6 +177,34 @@ export function fallbackModel(chain: ChatModelChoice[]): ProviderModel {
           CHAT_WAIT_MS,
           { attemptMs: (i) => attemptLimit("chat", chain[i].provider) },
         ),
+      // A streamed call can only change model until it shows something: after
+      // that, another model would add a second half reply to the first. So the
+      // attempt limit is the time to the first word or tool call.
+      wrapStream: async ({ params }) => {
+        const opened = await tryInOrder(
+          chain,
+          async (entry, abortSignal) => ({
+            entry,
+            result: await openStream((entry.model as ProviderModel).doStream({ ...params, abortSignal })),
+          }),
+          params.abortSignal,
+          CHAT_WAIT_MS,
+          { attemptMs: (i) => attemptLimit("chat", chain[i].provider), holdSuccess: true },
+        );
+        const { entry, result } = opened;
+        return {
+          ...result,
+          stream: guardStream(result.stream, {
+            idleMs,
+            signal: params.abortSignal,
+            onEnd: (err) => {
+              if (!entry.modelId) return;
+              if (err === "cancelled") return sharedBreaker.release(entry.keyId, entry.modelId);
+              sharedBreaker.record(entry.keyId, entry.modelId, err ? classifyAttempt(err) : "ok");
+            },
+          }),
+        };
+      },
     },
   });
 }
