@@ -1,6 +1,8 @@
 // The outreach draft prompt, and the facts it is built from.
 
-export const DRAFT_PROMPT_ID = "draft@1";
+import { fence, UNTRUSTED_RULE } from "@starthunt/core";
+
+export const DRAFT_PROMPT_ID = "draft@2";
 
 export const LINKEDIN_MAX_CHARS = 300; // LinkedIn connection-note hard limit
 
@@ -113,13 +115,10 @@ Real projects (proof of work — you may ONLY reference these, never invent one)
 ${projectsBlock(profile.projects)}
 
 THE OPENING
-Role: ${job.title}
-Company: ${job.company}
-Location: ${job.location ?? "n/a"}
-What they're building / role details:
-"""
-${desc}
-"""
+${fence(
+    "job",
+    `Role: ${job.title}\nCompany: ${job.company}\nLocation: ${job.location ?? "n/a"}\nWhat they're building / role details:\n${desc}`,
+  )}
 
 WHY IT'S A FIT (found by the matcher — use this as the spine of the hook)
 Lead with this ${match.leadProofType === "experience" ? "real experience" : "project"}: ${match.leadProof}
@@ -143,5 +142,6 @@ LinkedIn DM:
 HARD RULES
 - Output NO square-bracket placeholders. Every detail must be real and specific to ${job.company} and to ${profile.name ?? "the candidate"}'s actual projects. If you don't have a real value for something, rewrite the sentence so it isn't needed — never leave a "[...]" slot.
 - The email and DM must be specific enough that they could not be sent to any other company unchanged.
-- Never claim experience, metrics, or a link that isn't in the candidate data above.${correctionBlock}`;
+- Never claim experience, metrics, or a link that isn't in the candidate data above.
+- ${UNTRUSTED_RULE}${correctionBlock}`;
 }

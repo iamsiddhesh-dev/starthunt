@@ -5,6 +5,7 @@ import { workLabel } from "./eligibility";
 import { z } from "zod";
 import { mapLimit } from "./async";
 import { stripHtml } from "./text";
+import { stripStrangeLinks } from "./untrusted";
 import type { MatchProfile, RankedMatch, Ranked } from "./types";
 
 // Jobs per Stage-3 LLM call. Batching bounds prompt size per call so no single
@@ -117,6 +118,9 @@ function jobsBlock(ranked: Ranked[]): string {
 
 // Raise this when the wording below changes (tests in packages/llm fail
 // otherwise), so traces say which prompt produced which scores.
+// The job text is deliberately not fenced (untrusted.ts): fencing it took
+// precision@10 from 0.675 to 0.600 over two runs (docs/adr/0006). What the
+// model answers is checked below instead.
 export const RERANK_PROMPT_ID = "rerank@1";
 
 // Exported for scripts/measure-tokens.ts and scripts/compare-rerank.ts, which
@@ -175,13 +179,40 @@ export function layoutBatches(
   return Array.from({ length: batches }, (_, b) => positions.filter((i) => i % batches === b));
 }
 
+// What the model says about its own evidence is checked before anyone reads it:
+// the lead has to be a real project or job of this candidate.
+const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+function grounded(
+  m: { leadProof: string; leadProofType: "experience" | "project" },
+  profile: MatchProfile,
+): Pick<RankedMatch, "leadProof" | "leadProofType"> {
+  const theirs = [...profile.projects.map((p) => p.name), ...profile.experience.flatMap((e) => [e.company, e.title])]
+    .map(plain)
+    .filter((name) => name.length > 1);
+  // Nothing to check against, as with only a LinkedIn file: keep the words.
+  if (theirs.length === 0) return { leadProof: stripStrangeLinks(m.leadProof), leadProofType: m.leadProofType };
+  const said = plain(m.leadProof);
+  if (theirs.some((name) => said.includes(name))) {
+    return { leadProof: stripStrangeLinks(m.leadProof), leadProofType: m.leadProofType };
+  }
+  const job = profile.experience[0];
+  if (job) return { leadProof: `${job.title} at ${job.company}`, leadProofType: "experience" };
+  return { leadProof: profile.projects[0]?.name ?? "", leadProofType: "project" };
+}
+
 /**
  * Maps each batch's 1-based indices back onto the overall `ranked` array,
  * dropping any out-of-range or duplicate index the model might hallucinate.
  * `layout[i]` lists the positions of `ranked` that `results[i]` answers.
  * Returned best first; equal scores keep the vector order.
  */
-export function mapBatchScores(layout: number[][], results: RerankResult[], ranked: Ranked[]): RankedMatch[] {
+export function mapBatchScores(
+  layout: number[][],
+  results: RerankResult[],
+  ranked: Ranked[],
+  profile: MatchProfile,
+): RankedMatch[] {
   const seen = new Set<number>();
   const scored: RankedMatch[] = [];
   results.forEach(({ matches }, batchIdx) => {
@@ -203,11 +234,11 @@ export function mapBatchScores(layout: number[][], results: RerankResult[], rank
         source: c.source,
         score: m.score,
         vectorScore: ranked[idx].vectorScore,
-        leadProof: m.leadProof,
-        leadProofType: m.leadProofType,
-        standoutProject: m.standoutProject,
-        gaps: m.gaps,
-        rationale: m.rationale,
+        ...grounded(m, profile),
+        standoutProject:
+          profile.projects.find((p) => plain(p.name) === plain(m.standoutProject ?? ""))?.name ?? null,
+        gaps: m.gaps.map((g) => stripStrangeLinks(g)),
+        rationale: stripStrangeLinks(m.rationale),
         hiringSignal: m.hiringSignal,
       });
     }
@@ -270,6 +301,6 @@ export async function rerankAndSelect(
   if (layout.length > 0 && failedBatches === layout.length) {
     throw new Error(`All ${layout.length} rerank batch(es) failed.`);
   }
-  const scored = mapBatchScores(layout, results, ranked);
+  const scored = mapBatchScores(layout, results, ranked, profile);
   return { ...selectByThreshold(scored, opts), scored, batches: layout.length, failedBatches };
 }

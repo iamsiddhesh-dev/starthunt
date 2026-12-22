@@ -24,7 +24,8 @@ entry goes to the back of the chain.
 | Our own bad request, or a reply that does not fit the schema | never |
 
 After a cool-off one call is the test; others keep the entry at the back until
-it reports.
+it reports. A rate limit needs no test, since the provider said when it ends:
+with one, the second of two parallel calls went to the slower backup.
 
 Each attempt also has a time limit, and a network failure now moves to the next
 model. The limit is tight for Groq (10 to 20 s by task) and loose for Workers AI

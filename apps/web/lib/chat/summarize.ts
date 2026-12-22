@@ -15,25 +15,34 @@
 // keeps it on the same (cheap, tool-capable) keys as the conversation itself
 // rather than spending a separate task's budget.
 
+import { fence } from "@starthunt/core";
 import { generateText, type ModelMessage } from "ai";
 import { attemptLimit, chatModelChain, EmptyReply, tryInOrder, type CallerKeys } from "@/lib/llm";
 import { withTask } from "@/lib/llm/usage";
 import { EXTEND_PROMPT, SUMMARIZE_PROMPT, SUMMARY_PROMPT_ID } from "@starthunt/llm/prompts";
+
+/** The exact prompt sent, for the injection suite as much as for this file. */
+export function buildSummaryPrompt(turns: ModelMessage[], priorSummary?: string): string {
+  // Fenced as one block: a message may quote a job post that gives orders.
+  const transcript = fence(
+    "chat",
+    turns
+      .map((t) => `${t.role}: ${typeof t.content === "string" ? t.content : JSON.stringify(t.content)}`)
+      .join("\n"),
+  );
+
+  const prior = priorSummary?.trim();
+  return prior
+    ? `${SUMMARIZE_PROMPT}\n\n${EXTEND_PROMPT}\n${prior}\n\nNEW MESSAGES:\n${transcript}`
+    : `${SUMMARIZE_PROMPT}\n\nCONVERSATION:\n${transcript}`;
+}
 
 export async function summarizeTurns(
   turns: ModelMessage[],
   priorSummary?: string,
   { caller, signal }: { caller?: CallerKeys; signal?: AbortSignal } = {},
 ): Promise<string> {
-  const transcript = turns
-    .map((t) => `${t.role}: ${typeof t.content === "string" ? t.content : JSON.stringify(t.content)}`)
-    .join("\n");
-
-  const prior = priorSummary?.trim();
-  const prompt = prior
-    ? `${SUMMARIZE_PROMPT}\n\n${EXTEND_PROMPT}\n${prior}\n\nNEW MESSAGES:\n${transcript}`
-    : `${SUMMARIZE_PROMPT}\n\nCONVERSATION:\n${transcript}`;
-
+  const prompt = buildSummaryPrompt(turns, priorSummary);
   const chain = chatModelChain(caller);
   return withTask(
     "summary",

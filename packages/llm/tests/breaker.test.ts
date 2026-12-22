@@ -32,6 +32,13 @@ describe("a busy model", () => {
     expect(open()).toBe(false);
   });
 
+  it("is open to every caller once the wait is over, with no test call", () => {
+    breaker.record("k1", "big", "busy", 2_000);
+    now += 2_000;
+    breaker.begin("k1", "big");
+    expect(open()).toBe(false);
+  });
+
   it("is never believed for more than an hour", () => {
     breaker.record("k1", "big", "busy", 24 * 60 * 60_000);
     now += MAX_BUSY_MS;

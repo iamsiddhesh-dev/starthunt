@@ -11,4 +11,5 @@ export * from "./options";
 export * from "./rerank";
 export * from "./text";
 export * from "./types";
+export * from "./untrusted";
 export * from "./website";
