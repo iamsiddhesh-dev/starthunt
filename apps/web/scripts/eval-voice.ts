@@ -50,7 +50,7 @@ function score(run: Run) {
   const sorted = [...counts].sort((a, b) => a - b);
   console.log(
     `${run.label}: words a reply, median ${sorted[Math.floor(sorted.length / 2)]}, longest ${sorted.at(-1)}; ` +
-      `Hindi words in ${english.length} replies to English: ${hindi}; markdown in ${run.replies.filter((r) => /\*\*|^#|^\s*[-*] /m.test(r)).length}`,
+      `Hindi words in ${english.length} replies to English: ${hindi}; replies using markdown: ${run.replies.filter((r) => /\*\*|`|^#|^\s*(?:[-*]|\d+\.) /m.test(r)).length}`,
   );
 }
 
