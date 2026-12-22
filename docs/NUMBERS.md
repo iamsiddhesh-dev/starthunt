@@ -383,3 +383,13 @@ chosen. A dead turn is aged by hand instead of waiting the 75 s.
 - The first run on the new code lost 1 of 20: the server died between storing the
   cards and recording that they were shown. Both are now one transaction
   (`scripts/results/crash-after-first-run.json`).
+
+**What markdown costs**, `measure:bundle`, gzipped JavaScript on first load:
+
+| | KB |
+|---|---|
+| Before markdown | 274.1 |
+| Parser imported with the chat | 329.1 |
+| Parser loaded when the chat opens (what ships) | 274.4 |
+
+The parser is still downloaded, about 55 KB, once someone opens the chat.
