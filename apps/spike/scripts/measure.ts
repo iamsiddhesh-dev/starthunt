@@ -165,6 +165,11 @@ interface Sample {
 }
 
 const SCENARIOS = {
+  // To see where the time goes: the Worker doing nothing, then only queries.
+  noop: { path: "/probe/db?n=0", message: undefined, langfuse: true, reset: false },
+  "db-1": { path: "/probe/db?n=1", message: undefined, langfuse: true, reset: false },
+  "db-11": { path: "/probe/db?n=11", message: undefined, langfuse: true, reset: false },
+  "db-30": { path: "/probe/db?n=30", message: undefined, langfuse: true, reset: false },
   usage: { path: "/api/usage", message: undefined, langfuse: true, reset: false },
   hi: { path: "/api/chat", message: "hi there", langfuse: true, reset: true },
   search: { path: "/api/chat", message: "find me full-stack roles", langfuse: true, reset: true },
@@ -222,6 +227,8 @@ const spread = (values: number[]) => {
 async function main() {
   if (!args.local) await startTail();
   await seed();
+  for (let waited = 0; !args.local && waited < 10_000 && !events.get("setup"); waited += 250) await sleep(250);
+  console.log("first request (cold start):", events.get("setup")?.cpuTime, "ms CPU");
   const names = (args.only ? args.only.split(",") : Object.keys(SCENARIOS)) as Name[];
   const out: Record<string, unknown> = {};
   for (const name of names) {
