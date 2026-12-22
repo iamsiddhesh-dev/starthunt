@@ -1,6 +1,5 @@
 // The search's SQL filters on the columns the harvester fills.
 
-import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { companies, jobs } from "@/db/schema";
 
@@ -61,21 +60,6 @@ describe("shortlist filters", () => {
     const got = await shortlist();
     expect(got.has("too-senior")).toBe(true);
     expect(got.has("dead-link") || got.has("duplicate")).toBe(false);
-  });
-
-  it("ranks by the vector column it is given", async () => {
-    const { db } = await import("@/lib/db");
-    const { shortlistByVector } = await import("@/lib/agent/match");
-    const other = embedding.map((_, i) => (i === 1 ? 1 : 0));
-    await db.update(jobs).set({ embeddingBge: other }).where(eq(jobs.title, "fits"));
-    await db.update(jobs).set({ embeddingBge: embedding }).where(eq(jobs.title, "checked-long-ago"));
-
-    const rows = await shortlistByVector(opts, false, null, other, 50, anyone, jobs.embeddingBge);
-    // Rows with no vector in that column are left out.
-    expect(rows.map((r) => [r.cand.title, r.vectorScore])).toEqual([
-      ["fits", 1],
-      ["checked-long-ago", 0],
-    ]);
   });
 
   it("marks a link fresh only if checked in the last day", async () => {

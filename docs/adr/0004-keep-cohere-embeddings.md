@@ -31,8 +31,10 @@ Do not switch. Search keeps reading `jobs.embedding`.
   when it is down: the profile is stored without a vector and the next search
   makes it (`apps/web/lib/profile/save.ts`). Search itself still needs Cohere
   once for a new or changed profile.
-- The bge-m3 column and its embedding pass still run. Keep them only if a next
-  attempt (other input text, another model) is going to use them.
+- The bge-m3 column, its client and its embedding pass were removed on
+  2026-12-22, with the vectors. A next attempt starts with a new backfill (the
+  first took three days). The removed code is at commit `bf7553d`, and the
+  scores behind the table above stay in `apps/web/eval/`.
 
 ## Limits of this test
 

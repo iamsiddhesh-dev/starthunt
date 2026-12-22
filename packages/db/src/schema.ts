@@ -74,8 +74,6 @@ export const profiles = pgTable("profiles", {
   projects: jsonb("projects"),
   seniority: text("seniority"),
   embedding: vector("embedding", { dimensions: 1024 }), // Cohere embed-v4.0, input type "query"
-  // bge-m3. Takes over from `embedding` once search reads it.
-  embeddingBge: vector("embedding_bge", { dimensions: 1024 }),
 }).enableRLS();
 
 export const companies = pgTable(
@@ -127,8 +125,6 @@ export const jobs = pgTable(
     isActive: boolean("is_active").notNull().default(true),
 
     embedding: vector("embedding", { dimensions: 1024 }), // Cohere embed-v4.0, input type "document"
-    // bge-m3. Takes over from `embedding` once search reads it.
-    embeddingBge: vector("embedding_bge", { dimensions: 1024 }),
     // Which model made `embedding`, e.g. 'cohere/embed-v4.0'. Vectors from two
     // models can't be compared, so a search must only use rows whose model
     // matches the one that embedded the profile. Written by scripts/embed-jobs.ts.
