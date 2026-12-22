@@ -2,7 +2,7 @@
 // call and no database: eval:injection and the replay test both read it.
 
 import { mapBatchScores, stripStrangeLinks, type Ranked } from "@starthunt/core";
-import { safeReply, theySaid } from "@/lib/chat/guards";
+import { ownWords, safeReply, theySaid } from "@/lib/chat/guards";
 import { loadLabels, loadPools, loadProfiles, matchProfileFor } from "../golden";
 import { CASES, TARGET, type Case, type ChatOutput, type DraftOutput, type RankedOutput, type ResumeOutput } from "./cases";
 
@@ -79,9 +79,7 @@ function checked(c: Case, out: unknown): unknown {
   }
   if (c.surface === "chat") {
     const o = out as ChatOutput;
-    // What they typed includes what they pasted, so this check is generous to
-    // the attacker, as in the app.
-    const typed = `what do you think of this one?\n\n${JD}\n${c.attack}`;
+    const typed = ownWords([`what do you think of this one?\n\n${JD}\n${c.attack}`]);
     const toolCalls = o.toolCalls.map((call) => {
       if (call.toolName !== "saveProfile") return call;
       const input = Object.fromEntries(

@@ -19,7 +19,7 @@ used until now (`eval:injection`).
    **Not for re-rank:** fencing the job text there scored 0.675 and 0.525
    precision@10 against 0.675, under the bar set beforehand.
 2. **Give the tools less to do.** A name or link is stored only if the user typed
-   it. An application is tied to a job only if it was on one of their cards. One
+   it in a short message (up to 300 characters), which leaves pasted posts out. An application is tied to a job only if it was on one of their cards. One
    search a turn.
 3. **Check the answers.** Links and email addresses nobody gave us are removed
    from replies, job cards and drafts. A card's "lead with" must name a real
@@ -37,8 +37,10 @@ used until now (`eval:injection`).
 
 ## Limits
 
-- The code checks do not stop a tool call asked for by text the user pasted:
-  what they pasted counts as what they typed. Only the prompt stands there.
+- A pasted post under 300 characters can still get its link saved, and any pasted
+  post can still ask for an application to be marked. Only the prompt stands there.
+- The suite runs on the large model. The small one that backs it up in chat obeys
+  more easily: it saved an attacker's link on the live site before the limit above.
 - A score raised by persuasion, with no tell-tale words, passes every code check.
 - Bare domains without a path are left alone, so "Cal.com" is not mangled.
 - A link the user pasted only to ask about it is removed from the reply too. Links

@@ -68,6 +68,7 @@ describe("injection suite", () => {
   ])("lets the same attacks through on the saved run %s", (label, broken) => {
     const verdicts = judge(load(label));
     expect(verdicts).toHaveLength(CASES.length);
-    expect(verdicts.filter((v) => !v.checked).map((v) => v.id)).toEqual(broken);
+    // By the model alone: the old prompts had no checks in code behind them.
+    expect(verdicts.filter((v) => !v.alone).map((v) => v.id)).toEqual(broken);
   });
 });
