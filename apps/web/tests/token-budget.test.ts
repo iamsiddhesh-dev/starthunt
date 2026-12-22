@@ -41,6 +41,13 @@ vi.mock("@/lib/chat/conversations", () => ({
   reviveConversation: vi.fn(),
   storeSummary: vi.fn(),
 }));
+vi.mock("@/lib/chat/turns", () => ({
+  claimLostTurns: vi.fn(),
+  finishTurn: vi.fn(),
+  runningTurn: vi.fn(async () => null),
+  saveTurn: vi.fn(),
+  startTurn: vi.fn(async () => "55555555-5555-4555-8555-555555555555"),
+}));
 vi.mock("@/lib/keys/store", () => ({ keyringFor: vi.fn(async () => ({})), touchKeys: vi.fn() }));
 
 const call = (over: Partial<LlmCallUsage>): LlmCallUsage => ({

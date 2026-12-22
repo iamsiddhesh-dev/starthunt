@@ -43,6 +43,13 @@
       "when": 1797920956402,
       "tag": "0005_drop_bge_embedding_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797954824677,
+      "tag": "0006_chat_turns",
+      "breakpoints": true
     }
   ]
 }

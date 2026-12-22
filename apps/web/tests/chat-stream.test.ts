@@ -38,7 +38,7 @@ async function turn(...calls: Said[][]) {
     () =>
       runChatTurn({
         history: [{ role: "user", content: "hi" }],
-        emit: (e) => events.push(e),
+        emit: (e) => void events.push(e),
         userId: USER,
         isAnonymous: true,
       }),

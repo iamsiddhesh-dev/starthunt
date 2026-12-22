@@ -52,7 +52,8 @@ import {
 
 export type AgentEvent = Exclude<ChatEvent, { type: "conversation" }>;
 
-export type Emit = (event: AgentEvent) => void;
+// A card or a meme is saved before it is sent, so tools wait for those.
+export type Emit = (event: AgentEvent) => void | Promise<void>;
 
 export interface ToolContext {
   userId: string;
@@ -376,7 +377,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         }
 
         ctx.collectedJobs = jobs;
-        ctx.emit({ type: "jobs", jobs });
+        await ctx.emit({ type: "jobs", jobs });
 
         // Hand the model a compact summary, NOT the full objects — it only
         // needs enough to comment intelligently, and the cards carry the rest.
@@ -462,7 +463,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
 
         ctx.sentMemeThisTurn = true;
         if (picked.id) ctx.recentMemeIds.push(picked.id);
-        ctx.emit({
+        await ctx.emit({
           type: "meme",
           url: picked.url,
           alt: picked.alt,

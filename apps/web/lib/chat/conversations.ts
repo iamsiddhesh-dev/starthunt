@@ -33,7 +33,8 @@ export type MessageDisplay =
   // 'text'. Present only when the rendered bubble differs from the model-facing
   // text: a resume upload shows "📎 cv.pdf" to the user while the model is told
   // what was actually parsed out of it.
-  | { text?: string }
+  // 'text' also carries `cut` on a reply that broke off before its end.
+  | { text?: string; cut?: boolean }
   // 'jobs'. Ids into `matches`, NOT the hydrated cards — see hydrateJobCards.
   | { matchIds?: string[] }
   // 'meme'.
@@ -56,6 +57,8 @@ export interface ThreadMessage {
   jobs?: RankedMatch[];
   imageUrl?: string;
   imageAlt?: string;
+  /** The reply stopped before its end. */
+  cut?: boolean;
 }
 
 export interface ConversationSummary {
@@ -222,12 +225,17 @@ export async function reviveConversation(conversationId: string): Promise<void> 
     .where(eq(conversations.id, conversationId));
 }
 
-export async function appendMessages(conversationId: string, toAppend: NewMessage[]): Promise<void> {
+export async function appendMessages(
+  conversationId: string,
+  toAppend: NewMessage[],
+  // A transaction, when the append has to happen with something else.
+  client: Pick<typeof db, "insert" | "update"> = db,
+): Promise<void> {
   if (toAppend.length === 0) return;
 
   // One statement, so the sequence assigns ordinals in array order and a meme
   // can never land after the reply it was a reaction to.
-  await db.insert(messages).values(
+  await client.insert(messages).values(
     toAppend.map((m) => ({
       conversationId,
       role: m.role,
@@ -237,7 +245,7 @@ export async function appendMessages(conversationId: string, toAppend: NewMessag
     })),
   );
 
-  await db
+  await client
     .update(conversations)
     .set({ updatedAt: new Date() })
     .where(eq(conversations.id, conversationId));
@@ -435,6 +443,7 @@ export async function loadThread(userId: string, conversationId: string): Promis
       url?: string;
       alt?: string;
       caption?: string;
+      cut?: boolean;
     };
     const role: MessageRole = r.role === "assistant" ? "assistant" : "user";
 
@@ -470,6 +479,7 @@ export async function loadThread(userId: string, conversationId: string): Promis
       // come back after a reload as the "(system: i uploaded my resume…)"
       // narration the model was given, instead of the "📎 cv.pdf" the user sent.
       text: display.text ?? r.content,
+      ...(display.cut ? { cut: true } : {}),
     };
   });
 }
