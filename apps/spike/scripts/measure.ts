@@ -8,7 +8,6 @@
 // Writes the samples to scripts/results/.
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -67,7 +66,7 @@ function readTail(chunk: string, buffer: { text: string }) {
 }
 
 async function startTail() {
-  const wrangler = createRequire(import.meta.url).resolve("wrangler/bin/wrangler.js");
+  const wrangler = join(root, "node_modules/wrangler/bin/wrangler.js");
   const env: NodeJS.ProcessEnv = { ...process.env, WRANGLER_HIDE_BANNER: "true" };
   // The token in apps/web/.env is for Workers AI, not for wrangler.
   delete env.CLOUDFLARE_API_TOKEN;

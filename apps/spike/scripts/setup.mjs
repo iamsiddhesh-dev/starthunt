@@ -8,7 +8,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
@@ -44,7 +43,7 @@ if (process.argv.includes("--local")) {
   process.exit(0);
 }
 
-const wrangler = createRequire(import.meta.url).resolve("wrangler/bin/wrangler.js", { paths: [root] });
+const wrangler = join(root, "node_modules/wrangler/bin/wrangler.js");
 // apps/web/.env holds a Workers AI token, which wrangler must not sign in with.
 const shell = { ...process.env, CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID, WRANGLER_HIDE_BANNER: "true" };
 delete shell.CLOUDFLARE_API_TOKEN;
