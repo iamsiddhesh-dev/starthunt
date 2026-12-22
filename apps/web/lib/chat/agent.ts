@@ -186,8 +186,9 @@ export interface ToolContext {
   emit: Emit;
   // Filled in when searchJobs runs, so the route can attach cards to the reply.
   collectedJobs: RankedMatch[];
-  // Said as written, in place of the model's own words. Asked to phrase a
-  // failed search, the closing model has made up a different reason.
+  // Why a search did not run, said as written in place of the model's own words.
+  // Asked to phrase it, the closing model has invented other reasons, and once
+  // told them it had found jobs when the search had failed.
   fixedReply?: string;
   // Hard cap backing the prompt's pacing rule. The prompt asks for at most one
   // meme every few messages; this guarantees at most one per turn even if the
@@ -279,7 +280,14 @@ export function buildContextMessage(snapshot: ReturnType<typeof profileSnapshot>
   return parts.join("\n");
 }
 
+const SEARCH_SNAG = "the search itself hit a snag on my end — say that again and i'll give it another go.";
+
 export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
+  // Every way a search can fail to run ends here, so the user reads the reason.
+  const refuseSearch = (reply: string) => {
+    ctx.fixedReply = reply;
+    return { ok: false as const, reason: reply };
+  };
   const all = {
     getProfile: tool({
       description:
@@ -358,20 +366,24 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
       execute: async ({ roleFocus, locationPref, teamSizeBucket }) => {
         const row = await loadProfileRow(ctx.userId);
         if (!row || !hasProfileSource(row)) {
-          return { ok: false as const, reason: "No profile yet — they need to share a resume, GitHub or LinkedIn first." };
+          return refuseSearch(
+            "i need something to match against first — a resume, a github url or a linkedin pdf.",
+          );
         }
         // Saved while the embedding service was down: make the vector now.
         const embedding = row.embedding ?? (await embedStoredProfile(row));
         if (!embedding) {
-          ctx.fixedReply =
-            "your profile is saved, but the matching service is down right now. ask me to search again in a few minutes.";
-          return { ok: false as const, reason: ctx.fixedReply };
+          return refuseSearch(
+            "your profile is saved, but the matching service is down right now. ask me to search again in a few minutes.",
+          );
         }
         let matchProfile;
         try {
           matchProfile = buildMatchProfileFromRow({ ...row, embedding });
         } catch (err) {
-          return { ok: false as const, reason: (err as Error).message };
+          console.error("[chat] could not build the match profile:", err);
+          reportError(err, "search");
+          return refuseSearch(SEARCH_SNAG);
         }
 
         // The search quota is counted HERE rather than in the route, because
@@ -379,15 +391,13 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         // the profile checks above so a search that was never going to run
         // does not cost them one.
         //
-        // Returned as a tool result, not thrown: the model reads `reason` and
-        // says it in its own words, which keeps the refusal inside the
-        // conversation instead of replacing the whole turn with an error
-        // bubble. quotaMessage() gives it the honest line to work from.
+        // Refusals are returned, not thrown, so they stay inside the
+        // conversation instead of replacing the turn with an error bubble.
         // Past the site's daily soft cap, anonymous visitors stop starting
         // searches, the most expensive thing they can do (lib/usage/tokens.ts).
         if (await siteBusyBlocks({ isAnonymous: ctx.isAnonymous, caller: ctx.callerKeys })) {
           console.log(`[chat] site token cap refused an anonymous search for ${ctx.userId}`);
-          return { ok: false as const, reason: siteBusyMessage() };
+          return refuseSearch(siteBusyMessage());
         }
 
         const searchQuota = await consume(ctx.userId, "search", {
@@ -398,10 +408,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
           console.log(
             `[chat] quota refused ${ctx.userId}: ${searchQuota.used}/${searchQuota.limit} searches today`,
           );
-          return {
-            ok: false as const,
-            reason: quotaMessage("search", ctx.isAnonymous),
-          };
+          return refuseSearch(quotaMessage("search", ctx.isAnonymous));
         }
 
         ctx.onSearchCharge?.(searchQuota);
@@ -439,11 +446,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
           console.error("[chat] search failed:", err);
           reportError(err, "search");
           await refund(ctx.userId, "search", searchQuota);
-          return {
-            ok: false as const,
-            reason:
-              "the search itself hit a snag on my end — say that again and i'll give it another go.",
-          };
+          return refuseSearch(SEARCH_SNAG);
         }
 
         // Persist so each card carries a matches.id that outreach drafts can
@@ -777,14 +780,15 @@ export async function runChatTurn({
     `byok=${Boolean(callerKeys?.groq)}`,
   );
 
-  if (ctx.fixedReply) return { text: ctx.fixedReply, jobs: ctx.collectedJobs };
+  // Unless another search in the same step did put jobs on screen.
+  if (ctx.fixedReply && ctx.collectedJobs.length === 0) return { text: ctx.fixedReply, jobs: ctx.collectedJobs };
 
   const text = result.text.trim();
   if (text) return { text, jobs: ctx.collectedJobs };
 
   // The turn ended on a search that found jobs: say so from the results. A
-  // search with no jobs falls through to closingText, because "nothing found"
-  // or a refused quota needs the model's own words.
+  // search that ran and found none falls through to closingText, because
+  // "nothing found" needs the model's own words.
   const searched = result.steps.some((st) => st.toolCalls.some((c) => c.toolName === "searchJobs"));
   if (searched && ctx.collectedJobs.length > 0) {
     return { text: topMatchesLine(ctx.collectedJobs), jobs: ctx.collectedJobs };
