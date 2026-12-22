@@ -1,0 +1,74 @@
+{
+  "search": {
+    "summary": {
+      "sent": 5,
+      "good": 0,
+      "outcomes": {
+        "ok": 1,
+        "exceededCpu": 4
+      },
+      "problems": [
+        "no job cards",
+        "events conversation: {\"type\":\"conversation\",\"conversationId\":\"e4f61c62-3651-4d4b-a892-83a4f9075894\"}\n",
+        "status 503: <!DOCTYPE html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 8]>    <html class=\"no-",
+        "events conversation: {\"type\":\"conversation\",\"conversationId\":\"031f1442-a068-4448-8596-36ac93322d5c\"}\n"
+      ]
+    },
+    "samples": [
+      {
+        "cpu": 126,
+        "wall": 3141,
+        "ms": 1520,
+        "outcome": "ok",
+        "fetches": {
+          "mogvixgzwppnindomctt.supabase.co": 1,
+          "api.groq.com": 1,
+          "us.cloud.langfuse.com": 1
+        },
+        "subrequests": 3,
+        "queries": 17,
+        "problem": "no job cards"
+      },
+      {
+        "cpu": 20,
+        "wall": 236,
+        "ms": 333,
+        "outcome": "exceededCpu",
+        "fetches": {},
+        "subrequests": 0,
+        "queries": 0,
+        "problem": "events conversation: {\"type\":\"conversation\",\"conversationId\":\"e4f61c62-3651-4d4b-a892-83a4f9075894\"}\n"
+      },
+      {
+        "cpu": 20,
+        "wall": 191,
+        "ms": 290,
+        "outcome": "exceededCpu",
+        "fetches": {},
+        "subrequests": 0,
+        "queries": 0,
+        "problem": "status 503: <!DOCTYPE html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 8]>    <html class=\"no-"
+      },
+      {
+        "cpu": 20,
+        "wall": 260,
+        "ms": 322,
+        "outcome": "exceededCpu",
+        "fetches": {},
+        "subrequests": 0,
+        "queries": 0,
+        "problem": "events conversation: {\"type\":\"conversation\",\"conversationId\":\"031f1442-a068-4448-8596-36ac93322d5c\"}\n"
+      },
+      {
+        "cpu": 20,
+        "wall": 136,
+        "ms": 243,
+        "outcome": "exceededCpu",
+        "fetches": {},
+        "subrequests": 0,
+        "queries": 0,
+        "problem": "status 503: <!DOCTYPE html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 8]>    <html class=\"no-"
+      }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "extends": "@starthunt/config/tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "types": ["node"],
+    "jsx": "react-jsx",
+    "paths": {
+      "@/lib/db": ["./src/shims/db.ts"],
+      "@/lib/llm/trace": ["./src/shims/trace.ts"],
+      "@/*": ["../web/*"]
+    }
+  },
+  "include": ["src/**/*.ts", "scripts/**/*.ts"]
+}

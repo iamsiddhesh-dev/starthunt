@@ -1,0 +1,19 @@
+// A throwaway Worker: it runs the app's real chat and usage handlers to measure
+// CPU time and subrequests on the free plan. Not the API the site uses.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "starthunt-spike",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "tsconfig": "tsconfig.json",
+  "alias": {
+    "next/headers": "./src/shims/next-headers.ts",
+    "next/server": "./src/shims/next-server.ts",
+    "@sentry/nextjs": "./src/shims/sentry.ts"
+  },
+  "vars": { "VERCEL_ENV": "spike" },
+  "observability": { "enabled": true }
+  // scripts/setup.mjs writes wrangler.local.jsonc with the Hyperdrive binding added.
+}
