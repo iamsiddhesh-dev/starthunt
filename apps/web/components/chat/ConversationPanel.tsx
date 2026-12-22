@@ -16,11 +16,12 @@
 // picks a turn back up after a reload or a dropped connection.
 
 import { uploadNarration } from "@/lib/chat/narration";
+import type { ChatAction } from "@starthunt/core";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { fetchThread, streamTurn } from "./api";
 import ChatThread from "./ChatThread";
-import Composer from "./Composer";
-import FollowupsBanner from "./FollowupsBanner";
+import Composer, { type ComposerHandle } from "./Composer";
+import SinceLastVisit from "./SinceLastVisit";
 import { emptyThread, reduceThread, type StoredMessage } from "./thread";
 import type { AttachKind } from "./types";
 
@@ -69,6 +70,7 @@ export default function ConversationPanel({
   const conversationIdRef = useRef<string | null>(conversationId);
   // The last thing sent, to send again if it never arrived.
   const lastSentRef = useRef<{ message: string; displayText?: string } | null>(null);
+  const composerRef = useRef<ComposerHandle>(null);
   const aliveRef = useRef(true);
 
   // Kept in a ref so the mount effect below can call it without listing it as a
@@ -240,6 +242,11 @@ export default function ConversationPanel({
     await send(value);
   }
 
+  function handleAction(action: ChatAction) {
+    if (action === "attach-resume") return composerRef.current?.attachResume();
+    void handleSubmit("remote only, search again.");
+  }
+
   // Resume upload. Parsed server-side, then the result is narrated into the
   // thread as a user turn so the agent responds to it naturally rather than the
   // UI printing a canned confirmation.
@@ -270,9 +277,11 @@ export default function ConversationPanel({
 
   return (
     <>
-      <FollowupsBanner />
-      <ChatThread thread={thread} busy={busy} sends={sends} onRetry={tryAgain} />
+      {/* Out of the way once they are talking. */}
+      {sends === 0 && !busy && !loading && <SinceLastVisit onSearch={() => handleSubmit("search for new roles for me again.")} />}
+      <ChatThread thread={thread} busy={busy} sends={sends} onRetry={tryAgain} onAction={handleAction} />
       <Composer
+        ref={composerRef}
         // Composer seeds its textarea from initialValue on FIRST render only,
         // so without a remount here the opener would never appear: the first
         // render happens while the stored thread is still loading, when there

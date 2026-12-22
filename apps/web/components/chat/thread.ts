@@ -1,7 +1,7 @@
 // What is on screen in a thread, and how each event from /api/chat changes it.
 // Pure, so it is tested without a browser (tests/chat-thread.test.ts).
 
-import type { ChatEvent } from "@starthunt/core";
+import type { ChatAction, ChatEvent } from "@starthunt/core";
 import type { ChatMessage, RankedMatch } from "./types";
 
 export interface ThreadState {
@@ -10,11 +10,13 @@ export interface ThreadState {
   draft: string;
   /** What a search is doing. */
   step: string | null;
+  /** Buttons under the newest reply, until they say something else. */
+  actions: ChatAction[];
   /** For the ids of messages made here. */
   next: number;
 }
 
-export const emptyThread: ThreadState = { messages: [], draft: "", step: null, next: 1 };
+export const emptyThread: ThreadState = { messages: [], draft: "", step: null, actions: [], next: 1 };
 
 /** A message as /api/conversations/:id returns it. */
 export interface StoredMessage {
@@ -62,7 +64,7 @@ function load(state: ThreadState, stored: StoredMessage[], running: RunningTurn 
     cut: m.cut,
     retry: !running && !!m.cut && i === stored.length - 1,
   }));
-  const loaded = { ...state, messages, draft: running?.text ?? "", step: running?.step ?? null };
+  const loaded = { ...state, messages, draft: running?.text ?? "", step: running?.step ?? null, actions: [] };
   const end = messages.at(-1);
   // Every turn ends in words from the agent. Anything else last, with nothing
   // running, means they never came.
@@ -73,7 +75,7 @@ function load(state: ThreadState, stored: StoredMessage[], running: RunningTurn 
 export function reduceThread(state: ThreadState, action: ThreadAction): ThreadState {
   switch (action.type) {
     case "said":
-      return push({ ...state, draft: "", step: null }, { role: "user", kind: "text", text: action.text });
+      return push({ ...state, draft: "", step: null, actions: [] }, { role: "user", kind: "text", text: action.text });
     case "step":
       return { ...state, step: action.message };
     case "text-delta":
@@ -107,6 +109,8 @@ export function reduceThread(state: ThreadState, action: ThreadAction): ThreadSt
       return push({ ...state, draft: "", step: null }, { role: "agent", kind: "text", text: action.text, retry: action.retry });
     case "loaded":
       return load(state, action.messages, action.running);
+    case "actions":
+      return { ...state, actions: action.actions };
     case "conversation":
       return state;
   }

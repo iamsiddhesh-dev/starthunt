@@ -1,5 +1,6 @@
 "use client";
 
+import type { ChatAction } from "@starthunt/core";
 import { useEffect, useRef } from "react";
 import { loadMarkdown } from "./LazyMarkdown";
 import MessageBubble from "./MessageBubble";
@@ -9,22 +10,41 @@ import TypingIndicator from "./TypingIndicator";
 // Within this many pixels of the end counts as reading the newest message.
 const AT_END_PX = 80;
 
+const ACTION_LABELS: Record<ChatAction, string> = {
+  "attach-resume": "attach resume",
+  "remote-only": "remote only",
+};
+
+function Pill({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-full bg-[var(--chat-field-bg,#3f3f46)] px-3.5 py-1.5 text-[13px] font-semibold text-zinc-100"
+    >
+      {label}
+    </button>
+  );
+}
+
 export default function ChatThread({
   thread,
   busy,
   sends,
   onRetry,
+  onAction,
 }: {
   thread: ThreadState;
   busy: boolean;
   /** Goes up when they send something. */
   sends: number;
   onRetry: () => void;
+  onAction: (action: ChatAction) => void;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   // Whether to keep the newest words in view. Off once they scroll up to read.
   const followRef = useRef(true);
-  const { messages, draft, step } = thread;
+  const { messages, draft, step, actions } = thread;
 
   useEffect(() => {
     // Ahead of the first reply.
@@ -41,7 +61,7 @@ export default function ChatThread({
     // Words arrive many times a second, so they are followed without animation.
     const still = draft || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     box.scrollTo({ top: box.scrollHeight, behavior: still ? "auto" : "smooth" });
-  }, [messages, draft, step, busy, sends]);
+  }, [messages, draft, step, actions, busy, sends]);
 
   const offerRetry = !busy && messages.at(-1)?.retry;
 
@@ -80,15 +100,12 @@ export default function ChatThread({
           <TypingIndicator step={step} />
         </div>
       )}
-      {offerRetry && (
-        <div className="mt-2 px-3">
-          <button
-            type="button"
-            onClick={onRetry}
-            className="rounded-full bg-[var(--chat-field-bg,#3f3f46)] px-3.5 py-1.5 text-[13px] font-semibold text-zinc-100"
-          >
-            try again
-          </button>
+      {!busy && (offerRetry || actions.length > 0) && (
+        <div className="mt-2 flex flex-wrap gap-2 px-3">
+          {offerRetry && <Pill label="try again" onClick={onRetry} />}
+          {actions.map((action) => (
+            <Pill key={action} label={ACTION_LABELS[action]} onClick={() => onAction(action)} />
+          ))}
         </div>
       )}
     </div>

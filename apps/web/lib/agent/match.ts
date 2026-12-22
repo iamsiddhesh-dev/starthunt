@@ -30,7 +30,7 @@
 
 import { db } from "@/lib/db";
 import { jobs, companies } from "@/db/schema";
-import { and, eq, or, ilike, sql, notInArray, isNotNull, isNull, lte, type SQL } from "drizzle-orm";
+import { and, count, eq, gt, or, ilike, sql, notInArray, isNotNull, isNull, lte, type SQL } from "drizzle-orm";
 import { extractStructured, type CallerKeys } from "@/lib/llm";
 import { CACHE_TTL_MS } from "@/lib/llm/cache";
 import {
@@ -82,6 +82,8 @@ export interface MatchOptions extends MatchOptionOverrides {
   // match-quality plan, not here. Measured costs are documented next to
   // IMPLAUSIBLE_POSTED_BEFORE.
   maxPostingAgeDays?: number;
+  /** Only jobs the harvester first saw after this. */
+  firstSeenAfter?: Date;
   verifyLinks?: boolean; // live-check the final apply URLs; default true
   /** Told what the search is doing, in words the person searching can read. */
   onStep?: (message: string) => void;
@@ -340,6 +342,7 @@ function matchConditions(
       ? undefined
       : sql`${jobs.postedAt} > now() - make_interval(days => ${opts.maxPostingAgeDays}::int)`,
     roleCond,
+    opts.firstSeenAfter ? gt(jobs.firstSeenAt, opts.firstSeenAfter) : undefined,
     locationCondition(opts.locationPref, profileLocation),
     teamSizeCondition(opts.teamSizeBucket),
     // The same opening from a second source, and links the harvester found closed.
@@ -456,6 +459,21 @@ export async function shortlistByVector(
     // similarity, which is also what the JS `cosine()` returned.
     vectorScore: 1 - Number(d),
   }));
+}
+
+/** How many jobs the same filters let through, without ranking them. */
+export async function countShortlist(
+  opts: MatchOptions,
+  dropSeniorTitles: boolean,
+  profileLocation: string | null,
+  gates?: JdGateValues,
+): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(jobs)
+    .innerJoin(companies, eq(jobs.companyId, companies.id))
+    .where(and(...matchConditions(opts, dropSeniorTitles, profileLocation, gates)));
+  return row.n;
 }
 
 // ---------------------------------------------------------------------------

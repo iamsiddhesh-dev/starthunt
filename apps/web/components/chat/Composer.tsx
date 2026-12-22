@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { AttachKind } from "./types";
 
 // Always-on composer for the open-ended conversation. There is no "input mode"
@@ -10,12 +10,19 @@ import type { AttachKind } from "./types";
 // The field is a textarea, not an input: an <input> is a single-line element
 // that cannot wrap, so a long message scrolled sideways and hid its own start.
 // It auto-grows with the content up to a cap, then scrolls internally.
+export interface ComposerHandle {
+  /** Open the file picker for a resume. Call it from a click. */
+  attachResume: () => void;
+}
+
 export default function Composer({
+  ref,
   disabled,
   initialValue,
   onSubmit,
   onAttach,
 }: {
+  ref?: Ref<ComposerHandle>;
   disabled: boolean;
   initialValue?: string;
   onSubmit: (value: string) => void;
@@ -29,6 +36,13 @@ export default function Composer({
   const [kind, setKind] = useState<AttachKind>("resume");
   const fileRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
+
+  useImperativeHandle(ref, () => ({
+    attachResume: () => {
+      setKind("resume");
+      fileRef.current?.click();
+    },
+  }));
 
   // Height must be reset before measuring: scrollHeight only ever grows against
   // an explicit height, so without the reset the box can never shrink back.

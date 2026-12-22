@@ -47,6 +47,8 @@ export interface RankedMatch {
   // drafts request can point at a real matches.id (Phase 6). The matcher itself
   // leaves this undefined — it doesn't persist anything.
   matchId?: string | null;
+  // Set on a card loaded from a stored thread, when they have since applied.
+  applied?: boolean;
   jobId: string;
   title: string;
   company: string;

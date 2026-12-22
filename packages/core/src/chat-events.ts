@@ -3,6 +3,9 @@
 
 import type { RankedMatch } from "./types";
 
+/** A button under the newest reply. Chosen by code, never by the model. */
+export type ChatAction = "attach-resume" | "remote-only";
+
 export type ChatEvent =
   | { type: "conversation"; conversationId: string }
   /** What a search is doing right now. Each one replaces the one before. */
@@ -14,6 +17,7 @@ export type ChatEvent =
   | { type: "text"; message: string; cut?: boolean }
   | { type: "jobs"; jobs: RankedMatch[] }
   | { type: "meme"; url: string; alt?: string; caption?: string; memeId?: string }
+  | { type: "actions"; actions: ChatAction[] }
   /** `retry` when their message was stored, so it can be answered again. */
   | { type: "error"; message: string; retry?: boolean };
 

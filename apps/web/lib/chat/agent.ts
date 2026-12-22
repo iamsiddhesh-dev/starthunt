@@ -23,7 +23,7 @@ import {
 } from "ai";
 import { z } from "zod";
 import { and, eq } from "drizzle-orm";
-import { createReleaser, fence, type ChatEvent } from "@starthunt/core";
+import { createReleaser, fence, type ChatAction, type ChatEvent } from "@starthunt/core";
 import { db } from "@/lib/db";
 import { matches, profiles, runs } from "@/db/schema";
 import { ownWords, safeReply, theySaid } from "@/lib/chat/guards";
@@ -67,6 +67,10 @@ export interface ToolContext {
   givenLinks?: string[];
   // One search a turn, whatever the model asks for.
   searched?: boolean;
+  // Where the search looked, and whether there is now anything to search with:
+  // which buttons the reply gets.
+  searchedIn?: LocationPref;
+  canSearch?: boolean;
   // Why a search did not run, said as written in place of the model's own words.
   // Asked to phrase it, the closing model has invented other reasons, and once
   // told them it had found jobs when the search had failed.
@@ -244,6 +248,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
           ...(github ? { github } : {}),
           ...(portfolioUrl ? { portfolioUrl } : {}),
         });
+        ctx.canSearch = saved.canSearch;
 
         return {
           ok: true as const,
@@ -377,6 +382,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         }
 
         ctx.collectedJobs = jobs;
+        ctx.searchedIn = locationPref as LocationPref;
         await ctx.emit({ type: "jobs", jobs });
 
         // Hand the model a compact summary, NOT the full objects — it only
@@ -550,6 +556,7 @@ async function streamReply(options: Parameters<typeof streamText>[0], releaser: 
 export interface ChatTurnResult {
   text: string;
   jobs: RankedMatch[];
+  actions?: ChatAction[];
 }
 
 export interface ChatTurnInput {
@@ -688,6 +695,13 @@ export async function runChatTurn({
     hasSearchedBefore(userId),
   ]);
   const canSearch = !!profileRow && hasProfileSource(profileRow);
+  ctx.canSearch = canSearch;
+  const done = (text: string): ChatTurnResult => {
+    const actions: ChatAction[] = [];
+    if (!ctx.canSearch) actions.push("attach-resume");
+    if (ctx.collectedJobs.length > 0 && ctx.searchedIn !== "remote") actions.push("remote-only");
+    return { text, jobs: ctx.collectedJobs, actions };
+  };
 
   const tools = buildTools(ctx, { canSearch, hasSearched });
 
@@ -750,17 +764,17 @@ export async function runChatTurn({
   );
 
   // Unless another search in the same step did put jobs on screen.
-  if (ctx.fixedReply && ctx.collectedJobs.length === 0) return { text: ctx.fixedReply, jobs: ctx.collectedJobs };
+  if (ctx.fixedReply && ctx.collectedJobs.length === 0) return done(ctx.fixedReply);
 
   const text = finalText.trim();
-  if (text) return { text: shown(text), jobs: ctx.collectedJobs };
+  if (text) return done(shown(text));
 
   // The turn ended on a search that found jobs: say so from the results. A
   // search that ran and found none falls through to closingText, because
   // "nothing found" needs the model's own words.
   const searched = steps.some((st) => st.toolCalls.some((c) => c.toolName === "searchJobs"));
   if (searched && ctx.collectedJobs.length > 0) {
-    return { text: topMatchesLine(ctx.collectedJobs), jobs: ctx.collectedJobs };
+    return done(topMatchesLine(ctx.collectedJobs));
   }
 
   // Tracing for whether the step budget is what's actually running out — the
@@ -771,8 +785,8 @@ export async function runChatTurn({
     toolCalls: toolCalls.map((c) => c.toolName),
   });
 
-  return {
-    text: shown(await closingText({
+  return done(
+    shown(await closingText({
       model,
       system,
       history: messages,
@@ -783,6 +797,5 @@ export async function runChatTurn({
       releaser,
       emit,
     })),
-    jobs: ctx.collectedJobs,
-  };
+  );
 }
