@@ -27,8 +27,10 @@ Do not switch. Search keeps reading `jobs.embedding`.
 
 ## What this leaves open
 
-- Saving a profile still fails when Cohere is down. That can be fixed without
-  changing the model.
+- Cohere is still the only embedding service. A profile save no longer fails
+  when it is down: the profile is stored without a vector and the next search
+  makes it (`apps/web/lib/profile/save.ts`). Search itself still needs Cohere
+  once for a new or changed profile.
 - The bge-m3 column and its embedding pass still run. Keep them only if a next
   attempt (other input text, another model) is going to use them.
 
