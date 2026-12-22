@@ -141,10 +141,10 @@ async function main() {
   } else {
     console.log(`done. ${done} embedded this run; ${left} still remaining.`);
   }
-  process.exit(0);
 }
 
-main().catch((e) => {
+// Exit on every path: the open database connection would keep the run alive.
+main().then(() => process.exit(0)).catch((e) => {
   console.error("EMBED-JOBS FAILED");
   console.error(e);
   process.exit(1);
