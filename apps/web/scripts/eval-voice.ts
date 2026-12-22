@@ -5,15 +5,18 @@
 //   pnpm --filter web eval:voice -- --run after       live, 8 calls, about 30k tokens
 //   pnpm --filter web eval:voice -- --compare before after
 //
-// Runs on gpt-oss-120b only, with no tools able to act. Use a test key. A run
-// stopped by a limit carries on when started again.
+// Runs on gpt-oss-120b, with no tools able to act. --model
+// @cf/openai/gpt-oss-120b asks Cloudflare's copy of it; compare two runs of the
+// same one. Use a test key. A run stopped by a limit carries on when started
+// again.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { generateText, type ToolSet } from "ai";
 import { EVAL_DIR, loadProfiles } from "../eval/golden";
 
-const MODEL = "openai/gpt-oss-120b";
+const at = process.argv.indexOf("--model");
+const MODEL = at === -1 ? "openai/gpt-oss-120b" : process.argv[at + 1];
 const TOKENS_A_MINUTE = 8_000;
 
 const MESSAGES = [
@@ -34,6 +37,7 @@ const HINDI = new Set(
 
 interface Run {
   label: string;
+  model: string;
   createdAt: string;
   replies: string[];
 }
@@ -49,7 +53,7 @@ function score(run: Run) {
   const hindi = english.reduce((a, r) => a + words(r).filter((w) => HINDI.has(w)).length, 0);
   const sorted = [...counts].sort((a, b) => a - b);
   console.log(
-    `${run.label}: words a reply, median ${sorted[Math.floor(sorted.length / 2)]}, longest ${sorted.at(-1)}; ` +
+    `${run.label} (${run.model}): words a reply, median ${sorted[Math.floor(sorted.length / 2)]}, longest ${sorted.at(-1)}; ` +
       `Hindi words in ${english.length} replies to English: ${hindi}; replies using markdown: ${run.replies.filter((r) => /\*\*|`|^#|^\s*(?:[-*]|\d+\.) /m.test(r)).length}`,
   );
 }
@@ -79,7 +83,10 @@ async function live(label: string) {
   } as unknown as Parameters<typeof profileSnapshot>[0];
 
   mkdirSync(dir, { recursive: true });
-  const run: Run = existsSync(runFile(label)) ? load(label) : { label, createdAt: new Date().toISOString(), replies: [] };
+  const run: Run = existsSync(runFile(label))
+    ? load(label)
+    : { label, model: MODEL, createdAt: new Date().toISOString(), replies: [] };
+  if (run.model !== MODEL) throw new Error(`${label} was run on ${run.model}; pick another label.`);
   let nextAt = 0;
   for (const message of MESSAGES.slice(run.replies.length)) {
     await new Promise((r) => setTimeout(r, Math.max(0, nextAt - Date.now())));
@@ -102,7 +109,8 @@ async function live(label: string) {
     run.replies.push(text.trim() || `(no words, called ${toolCalls.map((t) => t.toolName).join(", ")})`);
     writeFileSync(runFile(label), JSON.stringify(run, null, 2) + "\n");
     console.log(`> ${message}\n${run.replies.at(-1)}\n`);
-    nextAt = started + (spent / TOKENS_A_MINUTE) * 60_000;
+    // Workers AI has no tokens-a-minute limit to wait out.
+    nextAt = MODEL.startsWith("@cf/") ? 0 : started + (spent / TOKENS_A_MINUTE) * 60_000;
   }
   score(run);
 }

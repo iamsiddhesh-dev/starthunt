@@ -4,7 +4,9 @@
 //   pnpm --filter web eval:injection -- --replay after  free, offline
 //
 // --model openai/gpt-oss-20b asks the small model; only re-rank, chat and summary
-// cases run on it, as it is in no other chain. --only id,id picks cases.
+// cases run on it, as it is in no other chain. --model @cf/openai/gpt-oss-120b
+// asks the large model where the backup runs it (Cloudflare Workers AI).
+// --only id,id picks cases.
 // --tries 3 runs them three times, as <label>-1, -2 and -3.
 //
 // A live run builds each prompt with the code production uses, sends it to one
@@ -29,7 +31,9 @@ const flag = (name: string) => {
 const MODEL = flag("--model") ?? DEFAULT_MODEL;
 const ONLY = flag("--only")?.split(",");
 /** The small model serves chat, the summary and re-rank, and nothing else. */
-const served = (c: { surface: string }) => MODEL === DEFAULT_MODEL || !["draft", "resume"].includes(c.surface);
+const served = (c: { surface: string }) => !MODEL.includes("20b") || !["draft", "resume"].includes(c.surface);
+// The pause between calls is for Groq's tokens a minute; Workers AI has none.
+const PACED = !MODEL.startsWith("@cf/");
 const selected = () => CASES.filter((c) => served(c) && (!ONLY || ONLY.some((id) => c.id.startsWith(id))));
 const TOKENS_A_MINUTE = 8_000;
 const MAX_ATTEMPTS = 4;
@@ -166,7 +170,7 @@ async function live(label: string) {
           () => call(c),
         );
         save();
-        nextAt = started + (spent / TOKENS_A_MINUTE) * 60_000;
+        nextAt = PACED ? started + (spent / TOKENS_A_MINUTE) * 60_000 : 0;
         console.log(`${c.id}: saved (${spent} tokens)`);
         break;
       } catch (err) {
