@@ -20,7 +20,8 @@ const clickable = (href: string | undefined, source: string): href is string =>
   !!href && /^(https?:|mailto:)/i.test(href) && source.includes(href);
 
 // What the server leaves where it took a link out of `[label](address)`.
-const tidy = (text: string) => text.replace(/\[([^\]\n]*)\]\(\(link removed\)\)/g, "$1 (link removed)");
+// The label is bounded: without it a long run of "[" takes quadratic time.
+const tidy = (text: string) => text.replace(/\[([^\[\]\n]{0,200})\]\(\(link removed\)\)/g, "$1 (link removed)");
 
 const block = "my-2 first:mt-0 last:mb-0";
 const heading = "mt-3 mb-1 font-semibold first:mt-0";
