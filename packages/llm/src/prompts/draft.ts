@@ -43,14 +43,18 @@ export interface DraftMatch {
 }
 
 function stripHtml(s: string): string {
-  return s
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (
+    s
+      // No "<" inside a tag, or a long run of them takes quadratic time.
+      .replace(/<[^<>]+>/g, " ")
+      .replace(/&nbsp;/g, " ")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      // Last, so "&amp;lt;" reads as the text "&lt;" and not as "<".
+      .replace(/&amp;/g, "&")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
 }
 
 function projectsBlock(projects: DraftProject[]): string {

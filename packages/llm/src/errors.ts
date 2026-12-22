@@ -97,7 +97,7 @@ export function retryAfterMs(err: unknown): number | null {
   const seconds = Number(header);
   if (header && Number.isFinite(seconds)) return seconds * 1000;
 
-  const m = messageOf(err).match(/(?:retry|try again) in\s*(?:(\d+)m)?\s*([\d.]+)s/i);
+  const m = messageOf(err).match(/(?:retry|try again) in\s*(?:(\d+)m\s*)?([\d.]+)s/i);
   if (m) return (Number(m[1] ?? 0) * 60 + Number(m[2])) * 1000;
 
   // A server error clears by itself often enough to be worth one short pause.

@@ -8,7 +8,6 @@
 // left because its free plan lets Google use prompts to improve its products,
 // with human reviewers, and every chain here carries resume or profile data.
 
-import { createHash } from "node:crypto";
 import { createGroq } from "@ai-sdk/groq";
 import { wrapLanguageModel, type LanguageModel } from "ai";
 import type { ProviderModel } from "./chain";
@@ -124,8 +123,15 @@ export function nextStart(provider: ProviderName, keyCount: number): number {
   return i;
 }
 
-// Short, stable, and NOT the key. Only used to tell entries in one chain apart
-// and to name a dead key in a log line without printing a credential.
-export function keyFingerprint(provider: ProviderName, key: string): string {
-  return `${provider}:${createHash("sha256").update(key).digest("hex").slice(0, 8)}`;
+// Names a key without printing it, or anything derived from it. A shared key is
+// named by its place in the env list ("groq:2" is the second), so the log says
+// which one to fix. Anyone else's key gets a number for the life of the process.
+const otherKeys = new Map<string, number>();
+
+export function keyName(provider: ProviderName, key: string): string {
+  const place = sharedKeys(provider).indexOf(key);
+  if (place >= 0) return `${provider}:${place + 1}`;
+  let n = otherKeys.get(key);
+  if (!n) otherKeys.set(key, (n = otherKeys.size + 1));
+  return `${provider}:own-${n}`;
 }

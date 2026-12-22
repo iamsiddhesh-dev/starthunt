@@ -10,7 +10,7 @@ export type ProviderModel = ReturnType<typeof wrapLanguageModel>;
 export interface ChatModelChoice {
   model: LanguageModel;
   provider: ProviderName;
-  /** Stable per-key fingerprint. Safe to log — a hash, never the key. */
+  /** Names the key in logs (providers.ts keyName). Never the key itself. */
   keyId: string;
 }
 

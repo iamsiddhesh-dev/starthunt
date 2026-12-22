@@ -8,7 +8,7 @@
 //   - draftGeneration:  outreach note text.
 
 import type { ChatModelChoice } from "./chain";
-import { clientFor, isOwnKey, keyFingerprint, keysFor, type CallerKeys, type ProviderName } from "./providers";
+import { clientFor, isOwnKey, keyName, keysFor, type CallerKeys, type ProviderName } from "./providers";
 
 // IMPORTANT: every model named here MUST support enforced json_schema output,
 // and must be verified against a REAL schema from this codebase — a toy schema
@@ -127,7 +127,7 @@ export function chatModelChain(caller?: CallerKeys): ChatModelChoice[] {
     keysFor(provider, caller).map((key) => ({
       model: clientFor(provider, key, isOwnKey(provider, key, caller))(model),
       provider,
-      keyId: keyFingerprint(provider, key),
+      keyId: keyName(provider, key),
     })),
   );
 }

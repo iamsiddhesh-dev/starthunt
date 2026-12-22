@@ -4,7 +4,7 @@
 import { generateObject } from "ai";
 import type { ZodTypeAny, z } from "zod";
 import { CHAT_WAIT_MS, OFFLINE_WAIT_MS, tryInOrder } from "./chain";
-import { clientFor, isOwnKey, keyFingerprint, keysFor, nextStart, type CallerKeys } from "./providers";
+import { clientFor, isOwnKey, keyName, keysFor, nextStart, type CallerKeys } from "./providers";
 import { TASK_OPTIONS, TASK_ROUTES, type LlmTask } from "./routes";
 import { withTask } from "./usage";
 
@@ -44,7 +44,7 @@ export async function generateStructured<S extends ZodTypeAny>(params: Structure
     const start = nextStart(step.provider, keys.length);
     return keys.map((_, n) => {
       const apiKey = keys[(start + n) % keys.length];
-      return { step, apiKey, keyId: keyFingerprint(step.provider, apiKey) };
+      return { step, apiKey, keyId: keyName(step.provider, apiKey) };
     });
   });
 
