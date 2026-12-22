@@ -37,8 +37,8 @@ Do not switch. Search keeps reading `jobs.embedding`.
 ## Limits of this test
 
 - 4 made-up candidates. One of them can move the mean by a lot.
-- 139 of the grades were drafted by an AI from a shortened view of each posting
-  and accepted without changes.
+- 139 of the grades were drafted by a model from a shortened view of each
+  posting and accepted without changes.
 - 96 of the pooled jobs were first picked by Cohere's ranking. Both models' own
   top 24 were added to make up for it.
 - One setup of bge-m3 was tested: the same text Cohere gets, with no instruction

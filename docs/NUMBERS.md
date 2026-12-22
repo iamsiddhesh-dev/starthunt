@@ -167,7 +167,7 @@ Score cut-offs applied to the `gated` and `gated2` answers, per candidate:
 
 ## Embedding models compared
 
-2026-12-22. The same 4 candidates, 235 grades (96 hand-checked, 139 AI-drafted and accepted unchanged), after `eval:pool-add` added each model's top 24. Every figure is the mean over the 4 candidates.
+2026-12-22. The same 4 candidates, 235 grades, drafted by a model and accepted unchanged by one person (139 of them from a shortened view of each posting), after `eval:pool-add` added each model's top 24. Every figure is the mean over the 4 candidates.
 
 | Setup | Cohere P@10 / nDCG@10 / recall@10 | bge-m3 P@10 / nDCG@10 / recall@10 | How to check |
 |---|---|---|---|

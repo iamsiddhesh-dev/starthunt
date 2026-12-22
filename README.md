@@ -55,8 +55,8 @@ below showed it was hiding about half of the good jobs.
 ### Does it rank well?
 
 Measured against 235 grades: 4 made-up candidates and real postings
-(`apps/web/eval/`). 96 were checked by hand. 139 were drafted by an AI under the
-written rules and accepted without changes. precision@10 is how many of 10 slots
+(`apps/web/eval/`). The grades were drafted by a model under written rules and
+accepted by one person without changes. precision@10 is how many of 10 slots
 hold a job worth applying to; nDCG@10 also rewards putting the better job higher.
 
 | Setup | precision@10 | nDCG@10 |
@@ -343,7 +343,7 @@ Re-run it before adding any model to a chain.
   top 24 — a real change to what the matcher returns, so it's a knob rather than a
   default. The costs are measured and recorded: 90 days is −0.6% mean cosine, 30
   days is −5.5%.
-- **The ranking eval is small.** 4 candidates and 96 grades, drafted by a model
+- **The ranking eval is small.** 4 candidates and 235 grades, drafted by a model
   and checked by one person. It can catch a large change, not a small one.
 - **The place and language gates read plain wording.** An office job that never
   says so gets through, and a place not on the list is not recognised.
