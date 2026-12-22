@@ -1,7 +1,6 @@
 // When a search does not run, the user reads why in our words. Asked to phrase
 // it, a model once said it had found jobs when the search had failed.
 
-import { MockLanguageModelV4 } from "ai/test";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { profiles, users } from "@/db/schema";
 import { runMatch } from "@/lib/agent/match";
@@ -9,6 +8,7 @@ import { buildTools, runChatTurn, type ToolContext } from "@/lib/chat/agent";
 import { db } from "@/lib/db";
 import { consume, quotaMessage } from "@/lib/usage/quota";
 import { siteBusyBlocks, siteBusyMessage } from "@/lib/usage/tokens";
+import { streamingModel } from "./helpers/model";
 
 vi.mock("@/lib/db", async () => {
   const { createTestDb } = await import("./helpers/db");
@@ -28,35 +28,13 @@ vi.mock("@/lib/agent/match", async (importOriginal) => ({
   runMatch: vi.fn(),
 }));
 
-const usage = {
-  inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
-  outputTokens: { total: 1, text: 1, reasoning: 0 },
-};
 const MODELS_WORDS = "found a handful of gigs for you";
 // Searches when it has tools; without them it is being asked for a closing line.
-const model = new MockLanguageModelV4({
-  doGenerate: async ({ tools }) =>
-    tools?.length
-      ? {
-          content: [
-            {
-              type: "tool-call",
-              toolCallId: "1",
-              toolName: "searchJobs",
-              input: JSON.stringify({ roleFocus: "backend", locationPref: "local", teamSizeBucket: "any" }),
-            },
-          ],
-          finishReason: { unified: "tool-calls", raw: undefined },
-          usage,
-          warnings: [],
-        }
-      : {
-          content: [{ type: "text", text: MODELS_WORDS }],
-          finishReason: { unified: "stop", raw: undefined },
-          usage,
-          warnings: [],
-        },
-});
+const model = streamingModel(({ tools }) =>
+  tools?.length
+    ? [{ type: "tool-call", toolName: "searchJobs", input: { roleFocus: "backend", locationPref: "local", teamSizeBucket: "any" } }]
+    : [{ type: "text", text: MODELS_WORDS }],
+);
 vi.mock("@/lib/llm", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/llm")>()),
   chatModelChain: () => [{ model, provider: "groq", keyId: "k1" }],

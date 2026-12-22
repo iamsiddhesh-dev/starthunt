@@ -265,6 +265,8 @@ export interface RerankOptions {
   concurrency: number; // batches in flight at once
   layout?: BatchLayout;
   onBatchError?: (err: unknown, batchIdx: number) => void;
+  /** Called as each batch comes back, with how many jobs have been read. */
+  onBatch?: (jobsRead: number) => void;
 }
 
 /**
@@ -283,6 +285,7 @@ export async function rerankAndSelect(
 ) {
   const layout = layoutBatches(ranked.length, opts.layout);
   let failedBatches = 0;
+  let jobsRead = 0;
   const results = await mapLimit(layout, opts.concurrency, async (positions, batchIdx) => {
     try {
       return await scoreBatch(
@@ -296,6 +299,9 @@ export async function rerankAndSelect(
       failedBatches++;
       opts.onBatchError?.(err, batchIdx);
       return { matches: [] };
+    } finally {
+      jobsRead += positions.length;
+      opts.onBatch?.(jobsRead);
     }
   });
   if (layout.length > 0 && failedBatches === layout.length) {

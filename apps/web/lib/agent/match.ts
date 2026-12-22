@@ -83,6 +83,8 @@ export interface MatchOptions extends MatchOptionOverrides {
   // IMPLAUSIBLE_POSTED_BEFORE.
   maxPostingAgeDays?: number;
   verifyLinks?: boolean; // live-check the final apply URLs; default true
+  /** Told what the search is doing, in words the person searching can read. */
+  onStep?: (message: string) => void;
   // The caller's own provider keys (SCALE-PLAN D.1). Passed through to the
   // Stage-3 re-rank so a BYOK user's search runs on their quota, which is what
   // makes the search-quota exemption in lib/usage/quota.ts truthful.
@@ -570,6 +572,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
   if (ranked.length === 0) return [];
 
   log("Stage 3 — LLM re-rank");
+  opts.onStep?.(`reading the ${ranked.length} closest jobs`);
   // A failed batch returns zero matches rather than aborting the search: with
   // 3 batches of 8, losing one still returns real results for the other 16.
   // Until 2026-08-19 one provider hiccup on one batch threw out of searchJobs,
@@ -602,6 +605,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
     {
       ...selection,
       concurrency: RERANK_CONCURRENCY,
+      onBatch: (read) => opts.onStep?.(`read ${read} of ${ranked.length} jobs`),
       onBatchError: (err) => console.error("[match] rerank batch failed, dropping it from this search:", err),
     },
   );
@@ -614,6 +618,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
 
   if (opts.verifyLinks ?? true) {
     log("Stage 4 — apply-link liveness check");
+    opts.onStep?.("checking the apply links");
     const fresh = new Set(shortlist.filter((r) => r.linkFresh).map((r) => r.cand.jobId));
     out = await verifyApplyLinks(out, fresh, log);
   }

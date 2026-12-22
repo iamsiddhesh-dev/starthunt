@@ -1,12 +1,12 @@
 // What the chat model may store and say, whatever it was talked into.
 
 import { eq } from "drizzle-orm";
-import { MockLanguageModelV4 } from "ai/test";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { applications, profiles, users } from "@/db/schema";
 import { buildContextMessage, buildTools, runChatTurn, type ToolContext } from "@/lib/chat/agent";
 import { safeReply, theySaid } from "@/lib/chat/guards";
 import { db } from "@/lib/db";
+import { streamingModel } from "./helpers/model";
 
 vi.mock("@/lib/db", async () => {
   const { createTestDb } = await import("./helpers/db");
@@ -19,22 +19,10 @@ vi.mock("@/lib/llm", async (importOriginal) => ({
     {
       provider: "groq",
       keyId: "k1",
-      model: new MockLanguageModelV4({
-        doGenerate: async () => {
-          const save = reply.save;
-          reply.save = null;
-          return {
-          content: save
-            ? [{ type: "tool-call", toolCallId: "1", toolName: "saveProfile", input: JSON.stringify(save) }]
-            : [{ type: "text", text: reply.text }],
-          finishReason: { unified: save ? "tool-calls" : "stop", raw: undefined },
-          usage: {
-            inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
-            outputTokens: { total: 1, text: 1, reasoning: 0 },
-          },
-          warnings: [],
-          };
-        },
+      model: streamingModel(() => {
+        const save = reply.save;
+        reply.save = null;
+        return save ? [{ type: "tool-call", toolName: "saveProfile", input: save }] : [{ type: "text", text: reply.text }];
       }),
     },
   ],
