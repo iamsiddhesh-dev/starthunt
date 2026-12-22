@@ -27,7 +27,15 @@ import {
   storeSummary,
   type NewMessage,
 } from "@/lib/chat/conversations";
-import { claimLostTurns, finishTurn, runningTurn, saveTurn, startTurn, type TurnCharge } from "@/lib/chat/turns";
+import {
+  claimLostTurns,
+  finishTurn,
+  keepShown,
+  runningTurn,
+  saveTurn,
+  startTurn,
+  type TurnCharge,
+} from "@/lib/chat/turns";
 import { agentErrorMessage } from "@/lib/chat/errors";
 import { topMatchesLine } from "@/lib/chat/top-matches";
 import type { RankedMatch } from "@/lib/agent/match";
@@ -349,10 +357,10 @@ export async function POST(req: Request) {
       };
       // Cards and memes, stored in the order they were shown.
       let cards = Promise.resolve();
-      const show = (event: ChatEvent, row: NewMessage) => {
+      const show = (event: ChatEvent, row: NewMessage, hasCards = false) => {
         cards = cards.then(async () => {
           try {
-            await appendMessages(conversationId, [row]);
+            await keepShown(turnId, conversationId, row, hasCards);
           } catch (err) {
             console.error("[chat] failed to persist a card:", err);
             reportError(err, "persist turn");
@@ -391,10 +399,9 @@ export async function POST(req: Request) {
             save({ step: event.message });
             return enqueue(event);
           case "jobs":
-            if (event.jobs.length) {
-              cardsDelivered = event.jobs;
-              save({ shown: true });
-            }
+            if (event.jobs.length) cardsDelivered = event.jobs;
+            // A search that found nothing is stored for the model to see, but
+            // puts nothing on screen.
             return show(event, {
               role: "assistant",
               kind: "jobs",
@@ -407,7 +414,7 @@ export async function POST(req: Request) {
                 // rows that already gate the draft button.
                 matchIds: event.jobs.map((j) => j.matchId).filter((id): id is string => typeof id === "string"),
               },
-            });
+            }, event.jobs.length > 0);
           case "meme":
             return show(event, {
               role: "assistant",

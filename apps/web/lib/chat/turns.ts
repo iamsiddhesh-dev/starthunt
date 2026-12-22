@@ -41,6 +41,18 @@ export async function saveTurn(turnId: string, patch: TurnPatch): Promise<void> 
   await db.update(chatTurns).set(patch).where(eq(chatTurns.id, turnId));
 }
 
+/**
+ * Store a card or a meme before it is sent. That job cards were shown is
+ * recorded in the same step: a turn that dies between two separate writes would
+ * be taken for one that showed nothing.
+ */
+export async function keepShown(turnId: string, conversationId: string, row: NewMessage, cards: boolean): Promise<void> {
+  await db.transaction(async (tx) => {
+    await appendMessages(conversationId, [row], tx);
+    if (cards) await tx.update(chatTurns).set({ shown: true }).where(eq(chatTurns.id, turnId));
+  });
+}
+
 /** Store the reply and drop the running turn, together or not at all. */
 export async function finishTurn(turnId: string, conversationId: string, reply?: NewMessage): Promise<void> {
   await db.transaction(async (tx) => {

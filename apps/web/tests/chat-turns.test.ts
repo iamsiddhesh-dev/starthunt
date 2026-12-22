@@ -106,17 +106,26 @@ beforeEach(async () => {
 
 describe("while a turn runs", () => {
   it("has a card stored before the browser gets it", async () => {
+    let finish = () => {};
+    const hold = new Promise<void>((resolve) => (finish = resolve));
     agent(async ({ emit }) => {
       await emit({ type: "jobs", jobs: [card] });
+      await hold;
       return "one there.";
     });
     let storedAtSight: string[] = [];
+    let shownAtSight = false;
     let conversationId = "";
     await send({ message: "search" }, async (e) => {
       if (e.type === "conversation") conversationId = e.conversationId;
-      if (e.type === "jobs") storedAtSight = (await thread(conversationId)).map((m) => m.kind);
+      if (e.type === "jobs") {
+        storedAtSight = (await thread(conversationId)).map((m) => m.kind);
+        shownAtSight = (await turnsOf(conversationId))[0].shown;
+        finish();
+      }
     });
     expect(storedAtSight).toEqual(["text", "jobs"]);
+    expect(shownAtSight).toBe(true);
     expect((await thread(conversationId)).map((m) => m.kind)).toEqual(["text", "jobs", "text"]);
     expect(await turnsOf(conversationId)).toEqual([]);
   });

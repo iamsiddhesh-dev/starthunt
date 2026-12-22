@@ -222,7 +222,7 @@ export default function ConversationPanel({
     }
     dispatch({ type: "loaded", messages: stored, running: null });
     const end = stored.at(-1);
-    if (end && (end.role === "user" || end.cut)) return runTurn({ retry: true });
+    if (end && (end.role === "user" || end.kind !== "text" || end.cut)) return runTurn({ retry: true });
     // The reply had arrived after all, and is now on screen.
     setBusy(false);
   }

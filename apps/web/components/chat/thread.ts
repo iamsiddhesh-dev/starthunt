@@ -63,7 +63,10 @@ function load(state: ThreadState, stored: StoredMessage[], running: RunningTurn 
     retry: !running && !!m.cut && i === stored.length - 1,
   }));
   const loaded = { ...state, messages, draft: running?.text ?? "", step: running?.step ?? null };
-  if (running || messages.at(-1)?.role !== "user") return loaded;
+  const end = messages.at(-1);
+  // Every turn ends in words from the agent. Anything else last, with nothing
+  // running, means they never came.
+  if (running || !end || (end.role === "agent" && end.kind === "text")) return loaded;
   return push(loaded, { role: "agent", kind: "text", text: UNANSWERED, retry: true });
 }
 

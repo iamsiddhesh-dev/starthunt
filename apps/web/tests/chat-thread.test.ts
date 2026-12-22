@@ -67,6 +67,17 @@ describe("a stored thread", () => {
     expect(state.messages.at(-1)).toMatchObject({ text: UNANSWERED, retry: true });
   });
 
+  it("says so when cards or a meme were the last thing to arrive", () => {
+    for (const kind of ["jobs", "meme"] as const) {
+      const state = play({
+        type: "loaded",
+        messages: [stored("user", "hi"), stored("assistant", "", { id: kind, kind })],
+        running: null,
+      });
+      expect(state.messages.at(-1)).toMatchObject({ text: UNANSWERED, retry: true });
+    }
+  });
+
   it("offers to try again when it ends on a cut reply", () => {
     const state = play({ type: "loaded", messages: [stored("user", "hi"), stored("assistant", "half", { cut: true })], running: null });
     expect(state.messages.at(-1)?.retry).toBe(true);

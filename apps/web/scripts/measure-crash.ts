@@ -18,6 +18,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import postgres from "postgres";
+import { emptyThread, reduceThread, UNANSWERED, type StoredMessage } from "@/components/chat/thread";
 import { Session } from "./lib/session";
 
 const arg = (name: string, fallback: string) => {
@@ -130,19 +131,12 @@ async function sendAndKill(server: ChildProcess, message: string, moment: Moment
   return seen;
 }
 
-interface Stored {
-  role: string;
-  kind: string;
-  text: string;
-  jobs?: unknown[];
-}
-
 /** Load the thread as the page does after a reload, and judge what is there. */
 async function reload(message: string, seen: Seen) {
   const list = (await (await session.fetch("/api/conversations")).json()) as { conversations: { id: string }[] };
   const id = seen.conversationId ?? list.conversations[0]?.id;
-  let messages: Stored[] = [];
-  let running: unknown = null;
+  let messages: StoredMessage[] = [];
+  let running: { text: string; step: string | null } | null = null;
   if (id) {
     // A dead turn is settled 75 s after it began. Age it instead of waiting.
     const [{ table }] = await sql`select to_regclass('public.chat_turns') as table`;
@@ -155,8 +149,9 @@ async function reload(message: string, seen: Seen) {
 
   const received = sent >= 0;
   const cardsLost = seen.cards && !after.some((m) => m.kind === "jobs" && m.jobs?.length);
-  // The new page adds its own line when a thread ends on their message.
-  const notice = !oldPage && received && after.length === 0 && !running;
+  // Asked of the page's own code: does it say that a reply is missing?
+  const page = reduceThread(emptyThread, { type: "loaded", messages, running });
+  const notice = !oldPage && received && page.messages.at(-1)?.text === UNANSWERED;
   return {
     received,
     cardsSeen: seen.cards,
