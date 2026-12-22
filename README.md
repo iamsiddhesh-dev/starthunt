@@ -169,7 +169,7 @@ This is most of the engineering, so it gets stated rather than hidden.
 
 **Every LLM call goes through one choke point** (`packages/llm/`). Callers name a
 *task*, never a model. Each task has an ordered chain of provider/model steps,
-and each step has a pool of keys:
+and each step can hold more than one key:
 
 | Task | Chain |
 |---|---|
@@ -180,9 +180,10 @@ and each step has a pool of keys:
 | chat (tool-calling) | Groq `gpt-oss-120b` → `gpt-oss-20b` → Workers AI `gpt-oss-120b` |
 | embeddings | Cohere `embed-v4.0` @ 1024-dim |
 
-Keys are the **inner** loop and models the outer one, which is the whole trick: a
-rate limit is per key, so when key #1 is throttled, key #2 on another account
-answers immediately — far better than degrading to a weaker model.
+Keys are the **inner** loop and models the outer one, so a refused or revoked key
+is skipped without dropping to a weaker model. Extra keys add no capacity: Groq's
+limits are per account, and its terms forbid using several accounts to get past
+them.
 
 **A busy model is left, not waited on.** Each call tries the next entry at once,
 and only when every one is busy does it wait for the shortest delay a provider

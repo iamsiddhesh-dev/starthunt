@@ -26,8 +26,8 @@ export interface StructuredParams<S extends ZodTypeAny> {
 }
 
 // The chain is the task's models, best fit first, and within each model every
-// key for its provider. A rate limit is per key, so another key for the same
-// model is better than a weaker model. tryInOrder walks it.
+// key for its provider, so a refused key does not cost a step down to a weaker
+// model. tryInOrder walks it.
 export async function generateStructured<S extends ZodTypeAny>(params: StructuredParams<S>): Promise<z.infer<S>> {
   const chain = TASK_ROUTES[params.task]
     .filter((step) => !params.onlyModel || step.model === params.onlyModel)

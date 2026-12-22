@@ -14,14 +14,14 @@ import type { ProviderModel } from "./chain";
 import { usageMiddleware } from "./usage";
 import { createWorkersAi } from "./workers-ai";
 
-// --- Multi-key pools ---------------------------------------------------------
-// Free-tier caps are PER KEY (per account), so the single highest-leverage
-// scaling knob is more keys from separate accounts: 3 Groq keys is 3x the
-// tokens-per-minute.
+// --- Key lists ---------------------------------------------------------------
+// A list is for replacing a key without downtime: a refused one is skipped. It
+// is not a way to get more capacity. Groq's limits are per account, and its
+// acceptable use policy forbids getting past them with several accounts.
 //
 // Each provider reads a comma-separated list, falling back to the original
 // single-key name so existing .env files keep working:
-//   GROQ_API_KEYS=key1,key2,key3          (or GROQ_API_KEY=key1)
+//   GROQ_API_KEYS=new_key,old_key         (or GROQ_API_KEY=key)
 //   CLOUDFLARE_API_TOKEN=token            (with CLOUDFLARE_ACCOUNT_ID=...)
 export type ProviderName = "groq" | "workersai";
 
