@@ -14,7 +14,8 @@ export type ChatEvent =
   | { type: "text"; message: string; cut?: boolean }
   | { type: "jobs"; jobs: RankedMatch[] }
   | { type: "meme"; url: string; alt?: string; caption?: string; memeId?: string }
-  | { type: "error"; message: string };
+  /** `retry` when their message was stored, so it can be answered again. */
+  | { type: "error"; message: string; retry?: boolean };
 
 const isSpace = (char: string) => /\s/.test(char);
 

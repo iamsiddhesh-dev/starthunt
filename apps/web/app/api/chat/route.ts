@@ -534,7 +534,7 @@ export async function POST(req: Request) {
           reportError(err, "persist turn");
         }
         if (reply) enqueue({ type: "text", message: reply.text, ...(reply.cut ? { cut: true } : {}) });
-        if (failure) enqueue({ type: "error", message: failure });
+        if (failure) enqueue({ type: "error", message: failure, retry: true });
         if (!closed) controller.close();
         closed = true;
         done(charged);

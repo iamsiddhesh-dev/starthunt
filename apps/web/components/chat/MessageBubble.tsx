@@ -46,6 +46,7 @@ export default function MessageBubble({ message }: { message: ChatMessage }) {
         }`}
       >
         {message.text}
+        {message.cut && <span className="mt-1 block text-[12px] text-zinc-400">cut off</span>}
       </div>
     </div>
   );

@@ -11,16 +11,18 @@
 // loads it on mount and sends only what is new. Resume upload still goes
 // through /api/profile (a file can't travel in a chat message), and its outcome
 // is narrated back into the thread so the agent can react to it next turn.
+//
+// What is on screen is decided by thread.ts. This component sends, streams, and
+// picks a turn back up after a reload or a dropped connection.
 
 import { uploadNarration } from "@/lib/chat/narration";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { fetchThread, streamTurn } from "./api";
 import ChatThread from "./ChatThread";
 import Composer from "./Composer";
 import FollowupsBanner from "./FollowupsBanner";
-import type { AttachKind, ChatMessage, RankedMatch } from "./types";
-
-let idCounter = 0;
-const nextId = () => `m${++idCounter}`;
+import { emptyThread, reduceThread, type StoredMessage } from "./thread";
+import type { AttachKind } from "./types";
 
 // Pre-filled into the composer when the panel opens — the user confirms by
 // hitting Enter/Send, nothing is sent automatically. Every REPLY after this is
@@ -29,15 +31,10 @@ const nextId = () => `m${++idCounter}`;
 // agent to react to yet.
 export const OPENER_DRAFT = "hey — i'm here, help me find startup jobs";
 
-interface ThreadMessage {
-  id: string;
-  role: "user" | "assistant";
-  kind: "text" | "jobs" | "meme";
-  text: string;
-  jobs?: RankedMatch[];
-  imageUrl?: string;
-  imageAlt?: string;
-}
+// How often a turn that is running elsewhere is asked after.
+const POLL_MS = 1_500;
+
+const DROPPED = "lost you there — connection dropped. try that again?";
 
 interface ConversationPanelProps {
   /**
@@ -56,25 +53,31 @@ export default function ConversationPanel({
   conversationId = null,
   onConversationChange,
 }: ConversationPanelProps) {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [isTyping, setIsTyping] = useState(false);
+  const [thread, dispatch] = useReducer(reduceThread, emptyThread);
   const [busy, setBusy] = useState(false);
   // Blocks the composer until the stored thread is on screen, so a fast typer
   // cannot start a second conversation in the half-second before their first
   // one loads.
   const [loading, setLoading] = useState(true);
+  // Set when they send, so the thread jumps down to it.
+  const [sends, setSends] = useState(0);
 
   // The one piece of conversation state the client still holds: which thread
   // this is. Everything in it lives in Postgres. A ref rather than state
   // because runTurn reads it in the same tick it is set — the first turn of a
   // new thread learns the id from the stream itself.
   const conversationIdRef = useRef<string | null>(conversationId);
+  // The last thing sent, to send again if it never arrived.
+  const lastSentRef = useRef<{ message: string; displayText?: string } | null>(null);
+  const aliveRef = useRef(true);
 
   // Kept in a ref so the mount effect below can call it without listing it as a
   // dependency and re-running the whole thread load every time the parent
   // hands down a new closure.
   const onChangeRef = useRef(onConversationChange);
-  onChangeRef.current = onConversationChange;
+  useEffect(() => {
+    onChangeRef.current = onConversationChange;
+  }, [onConversationChange]);
 
   // Every write to conversationIdRef goes through here, so the parent can never
   // be holding an id the panel has already moved on from.
@@ -83,8 +86,24 @@ export default function ConversationPanel({
     onChangeRef.current?.(id);
   }
 
-  function pushMessage(msg: Omit<ChatMessage, "id">) {
-    setMessages((prev) => [...prev, { id: nextId(), ...msg }]);
+  // Wait for a turn that is being answered without us: after a reload, or a
+  // dropped connection. Each look updates the words and the step.
+  async function follow(id: string) {
+    setBusy(true);
+    try {
+      while (aliveRef.current) {
+        await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+        const { messages, running } = await fetchThread(id);
+        if (!aliveRef.current) return;
+        dispatch({ type: "loaded", messages, running });
+        if (!running) return;
+      }
+    } catch (err) {
+      console.error("[chat] could not follow the running turn:", err);
+      dispatch({ type: "note", text: DROPPED, retry: true });
+    } finally {
+      setBusy(false);
+    }
   }
 
   // Load the thread this panel is for: the one named by the prop, or the most
@@ -94,6 +113,7 @@ export default function ConversationPanel({
   // with a key, so this runs again for the new thread.
   useEffect(() => {
     let cancelled = false;
+    aliveRef.current = true;
 
     (async () => {
       try {
@@ -111,22 +131,12 @@ export default function ConversationPanel({
         }
         if (!openId || cancelled) return;
 
-        const threadRes = await fetch(`/api/conversations/${openId}`);
-        if (!threadRes.ok || cancelled) return;
-        const thread = (await threadRes.json()) as { messages: ThreadMessage[] };
+        const { messages, running } = await fetchThread(openId);
+        if (cancelled) return;
 
         setConversationId(openId);
-        setMessages(
-          thread.messages.map((m) => ({
-            id: m.id,
-            role: m.role === "assistant" ? ("agent" as const) : ("user" as const),
-            kind: m.kind,
-            text: m.text || undefined,
-            jobs: m.jobs,
-            imageUrl: m.imageUrl,
-            imageAlt: m.imageAlt,
-          })),
-        );
+        dispatch({ type: "loaded", messages, running });
+        if (running) void follow(openId);
       } catch (err) {
         // An empty panel is a survivable failure — they can still type, and the
         // first turn will start a fresh thread. Losing the old one silently is
@@ -139,101 +149,93 @@ export default function ConversationPanel({
 
     return () => {
       cancelled = true;
+      aliveRef.current = false;
     };
   }, [conversationId]);
 
-  // One agent turn: send the new message, stream NDJSON events back and fold
-  // them into the thread. The server appends both sides to the conversation, so
-  // nothing here needs to keep a model-facing copy.
-  async function runTurn(message: string, displayText?: string) {
+  // One agent turn. The server stores both sides as it goes, so when the stream
+  // is lost, what happened is read back from the thread.
+  async function runTurn(request: { message?: string; displayText?: string; retry?: boolean }) {
     setBusy(true);
-    setIsTyping(true);
+    let ended = false;
     try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          conversationId: conversationIdRef.current,
-          message,
-          ...(displayText ? { displayText } : {}),
-        }),
+      ended = await streamTurn({ conversationId: conversationIdRef.current, ...request }, (event) => {
+        // Sent once, on the turn that created the thread. Without it the next
+        // message would start another one.
+        if (event.type === "conversation") setConversationId(event.conversationId);
+        dispatch(event);
       });
-      if (!res.body) throw new Error("no response stream from /api/chat");
+    } catch (err) {
+      console.error("[chat] turn request failed:", err);
+    }
+    if (!ended) await recover();
+    setBusy(false);
+  }
 
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
+  // The stream stopped without an ending. The turn may well still be running.
+  async function recover() {
+    const id = conversationIdRef.current;
+    if (id) {
+      try {
+        const { messages, running } = await fetchThread(id);
+        if (running) {
+          dispatch({ type: "loaded", messages, running });
+          return follow(id);
+        }
+      } catch {
+        // Still offline: the button below asks again.
+      }
+    }
+    dispatch({ type: "note", text: DROPPED, retry: true });
+  }
 
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? "";
-
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          const event = JSON.parse(line) as {
-            type: "conversation" | "status" | "jobs" | "text" | "error" | "meme";
-            message?: string;
-            jobs?: RankedMatch[];
-            url?: string;
-            alt?: string;
-            caption?: string;
-            memeId?: string;
-            conversationId?: string;
-          };
-
-          if (event.type === "conversation" && event.conversationId) {
-            // Sent once, on the turn that created the thread. Without it the
-            // next message would start another one.
-            setConversationId(event.conversationId);
-          } else if (event.type === "status") {
-            // Internal instrumentation (which pipeline stage is running, candidate
-            // counts, etc.) — never a UI concern. The typing indicator already
-            // communicates "working on it" without exposing implementation detail.
-          } else if (event.type === "jobs" && event.jobs) {
-            setIsTyping(false);
-            pushMessage({ role: "agent", kind: "jobs", jobs: event.jobs });
-          } else if (event.type === "meme" && event.url) {
-            setIsTyping(false);
-            pushMessage({
-              role: "agent",
-              kind: "meme",
-              imageUrl: event.url,
-              imageAlt: event.alt,
-              text: event.caption,
-            });
-          } else if (event.type === "text" && event.message) {
-            setIsTyping(false);
-            pushMessage({ role: "agent", kind: "text", text: event.message });
-          } else if (event.type === "error" && event.message) {
-            // Already written in the agent's voice by lib/chat/errors.ts, with
-            // the real error left in the server log. Render it as-is: prefixing
-            // it turns a normal-sounding line back into a crash report.
-            setIsTyping(false);
-            pushMessage({ role: "agent", kind: "text", text: event.message });
-          }
+  // "try again": find out how far it got, then ask for only what is missing.
+  async function tryAgain() {
+    const id = conversationIdRef.current;
+    const last = lastSentRef.current;
+    setBusy(true);
+    setSends((n) => n + 1);
+    let stored: StoredMessage[] = [];
+    try {
+      if (id) {
+        const { messages, running } = await fetchThread(id);
+        stored = messages;
+        if (running) {
+          dispatch({ type: "loaded", messages, running });
+          return follow(id);
         }
       }
     } catch (err) {
-      // Network-level failure, so there is no server-authored line to show —
-      // stay in voice here too rather than printing a fetch error.
-      console.error("[chat] turn request failed:", err);
-      pushMessage({
-        role: "agent",
-        kind: "text",
-        text: "lost you there — connection dropped. try that again?",
-      });
-    } finally {
-      setIsTyping(false);
+      console.error("[chat] could not reload the thread:", err);
+      dispatch({ type: "note", text: DROPPED, retry: true });
       setBusy(false);
+      return;
     }
+
+    const theirs = [...stored].reverse().find((m) => m.role === "user");
+    const arrived = !last || theirs?.text === (last.displayText ?? last.message);
+    if (!arrived) {
+      // It never reached the server, so it is sent as new.
+      dispatch({ type: "loaded", messages: stored, running: null });
+      dispatch({ type: "said", text: last.displayText ?? last.message });
+      return runTurn(last);
+    }
+    dispatch({ type: "loaded", messages: stored, running: null });
+    const end = stored.at(-1);
+    if (end && (end.role === "user" || end.cut)) return runTurn({ retry: true });
+    // The reply had arrived after all, and is now on screen.
+    setBusy(false);
+  }
+
+  async function send(message: string, displayText?: string) {
+    lastSentRef.current = { message, displayText };
+    await runTurn({ message, displayText });
   }
 
   async function handleSubmit(value: string) {
-    pushMessage({ role: "user", kind: "text", text: value });
-    await runTurn(value);
+    dispatch({ type: "said", text: value });
+    setSends((n) => n + 1);
+    await send(value);
   }
 
   // Resume upload. Parsed server-side, then the result is narrated into the
@@ -247,9 +249,9 @@ export default function ConversationPanel({
   async function handleAttach(file: File, attachKind: AttachKind) {
     const label = attachKind === "linkedin" ? "linkedin pdf" : "resume";
     const bubble = `📎 ${file.name}`;
-    pushMessage({ role: "user", kind: "text", text: bubble });
+    dispatch({ type: "said", text: bubble });
+    setSends((n) => n + 1);
     setBusy(true);
-    setIsTyping(true);
 
     const form = new FormData();
     form.set(attachKind, file);
@@ -257,23 +259,17 @@ export default function ConversationPanel({
     try {
       const res = await fetch("/api/profile", { method: "POST", body: form });
       const json = await res.json();
-      setIsTyping(false);
-      setBusy(false);
-
-      const narration = uploadNarration(label, { ...json, ok: res.ok });
-
-      await runTurn(narration, bubble);
+      await send(uploadNarration(label, { ...json, ok: res.ok }), bubble);
     } catch (err) {
-      setIsTyping(false);
       setBusy(false);
-      pushMessage({ role: "agent", kind: "text", text: `upload failed: ${(err as Error).message}` });
+      dispatch({ type: "note", text: `upload failed: ${(err as Error).message}`, retry: false });
     }
   }
 
   return (
     <>
       <FollowupsBanner />
-      <ChatThread messages={messages} isTyping={isTyping} />
+      <ChatThread thread={thread} busy={busy} sends={sends} onRetry={tryAgain} />
       <Composer
         // Composer seeds its textarea from initialValue on FIRST render only,
         // so without a remount here the opener would never appear: the first
@@ -281,8 +277,8 @@ export default function ConversationPanel({
         // is nothing to seed yet. Remounting is free — the box is empty and
         // disabled for that whole window.
         key={loading ? "loading" : "ready"}
-        disabled={busy || isTyping || loading}
-        initialValue={!loading && messages.length === 0 ? OPENER_DRAFT : undefined}
+        disabled={busy || loading}
+        initialValue={!loading && thread.messages.length === 0 ? OPENER_DRAFT : undefined}
         onSubmit={handleSubmit}
         onAttach={handleAttach}
       />

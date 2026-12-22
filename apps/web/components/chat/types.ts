@@ -10,6 +10,10 @@ export interface ChatMessage {
   // "meme" only. `text` doubles as the caption under the image.
   imageUrl?: string;
   imageAlt?: string;
+  /** The reply stopped before its end. */
+  cut?: boolean;
+  /** Offer to have their last message answered again. */
+  retry?: boolean;
 }
 
 // A LinkedIn PDF export and a resume are both parsed as PDFs but land in
