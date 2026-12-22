@@ -36,7 +36,8 @@ import { persistRun } from "@/lib/agent/persist";
 import { pickMeme, MEME_MOODS } from "@/lib/memes";
 import { topMatchesLine } from "@/lib/chat/top-matches";
 import { fetchGithubProfile, parseGithubUsername } from "@/lib/profile/github";
-import { saveProfile as saveProfileRow } from "@/lib/profile/save";
+import { embedStoredProfile, saveProfile as saveProfileRow } from "@/lib/profile/save";
+import { hasProfileSource } from "@/lib/profile/merge";
 import { reportError } from "@/lib/report";
 
 export interface AgentEvent {
@@ -185,6 +186,9 @@ export interface ToolContext {
   emit: Emit;
   // Filled in when searchJobs runs, so the route can attach cards to the reply.
   collectedJobs: RankedMatch[];
+  // Said as written, in place of the model's own words. Asked to phrase a
+  // failed search, the closing model has made up a different reason.
+  fixedReply?: string;
   // Hard cap backing the prompt's pacing rule. The prompt asks for at most one
   // meme every few messages; this guarantees at most one per turn even if the
   // model ignores that, since spamming memes is the failure mode that would
@@ -224,7 +228,7 @@ async function hasSearchedBefore(userId: string): Promise<boolean> {
 // Sending them anyway spends tokens from an 8k-per-minute budget to tell the
 // model about doors that are locked.
 export interface ToolGate {
-  /** A profile with an embedding exists — the matcher can actually run. */
+  /** A profile with something to match on exists. */
   canSearch: boolean;
   /** This user has run at least one search, ever. */
   hasSearched: boolean;
@@ -254,8 +258,7 @@ export function profileSnapshot(row: ProfileRow | null) {
     experience: (facts?.experience ?? []).map((e) => `${e.title} at ${e.company}`),
     hasResume: !!row.resumePath,
     hasGithub: !!row.github,
-    // Without an embedding the matcher cannot run (see build-profile.ts).
-    canSearch: !!row.embedding,
+    canSearch: hasProfileSource(row),
   };
 }
 
@@ -354,12 +357,19 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
       }),
       execute: async ({ roleFocus, locationPref, teamSizeBucket }) => {
         const row = await loadProfileRow(ctx.userId);
-        if (!row) {
+        if (!row || !hasProfileSource(row)) {
           return { ok: false as const, reason: "No profile yet — they need to share a resume, GitHub or LinkedIn first." };
+        }
+        // Saved while the embedding service was down: make the vector now.
+        const embedding = row.embedding ?? (await embedStoredProfile(row));
+        if (!embedding) {
+          ctx.fixedReply =
+            "your profile is saved, but the matching service is down right now. ask me to search again in a few minutes.";
+          return { ok: false as const, reason: ctx.fixedReply };
         }
         let matchProfile;
         try {
-          matchProfile = buildMatchProfileFromRow(row);
+          matchProfile = buildMatchProfileFromRow({ ...row, embedding });
         } catch (err) {
           return { ok: false as const, reason: (err as Error).message };
         }
@@ -722,7 +732,7 @@ export async function runChatTurn({
     loadProfileRow(userId),
     hasSearchedBefore(userId),
   ]);
-  const canSearch = !!profileRow?.embedding;
+  const canSearch = !!profileRow && hasProfileSource(profileRow);
 
   const tools = buildTools(ctx, { canSearch, hasSearched });
 
@@ -766,6 +776,8 @@ export async function runChatTurn({
     `steps=${result.steps.length} tools=${Object.keys(tools).length}`,
     `byok=${Boolean(callerKeys?.groq)}`,
   );
+
+  if (ctx.fixedReply) return { text: ctx.fixedReply, jobs: ctx.collectedJobs };
 
   const text = result.text.trim();
   if (text) return { text, jobs: ctx.collectedJobs };

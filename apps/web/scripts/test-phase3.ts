@@ -36,7 +36,7 @@ async function main() {
   const github = await fetchGithubProfile(GITHUB_HANDLE);
   const merged = await mergeProfile({ resumeFacts: facts, github });
   console.log(
-    `  name=${merged.name} seniority=${merged.seniority} yoe=${facts.yearsOfExperience} skills=${merged.skills.length} projects=${merged.projects.length} embedding=${merged.embedding.length}d`,
+    `  name=${merged.name} seniority=${merged.seniority} yoe=${facts.yearsOfExperience} skills=${merged.skills.length} projects=${merged.projects.length} embedding=${merged.embedding?.length ?? 0}d`,
   );
 
   const profile: MatchProfile = {
@@ -48,7 +48,7 @@ async function main() {
     skills: merged.skills,
     projects: merged.projects,
     experience: facts.experience,
-    embedding: merged.embedding,
+    embedding: merged.embedding!,
     summaryText: buildSummaryText(facts),
   };
 

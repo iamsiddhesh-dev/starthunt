@@ -41,7 +41,7 @@ async function main() {
   console.log(`Projects (${merged.projects.length}):`);
   for (const p of merged.projects) console.log(`  - [${p.source}] ${p.name}: ${p.description}`);
   console.log(`Seniority: ${merged.seniority}`);
-  console.log(`Embedding dims: ${merged.embedding.length}`);
+  console.log(`Embedding dims: ${merged.embedding?.length ?? 0}`);
   console.log(`\nPlayback:\n${merged.playback}`);
 
   console.log(

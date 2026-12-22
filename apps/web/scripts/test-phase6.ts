@@ -63,7 +63,7 @@ async function main() {
     skills: merged.skills,
     projects: merged.projects,
     experience: facts.experience,
-    embedding: merged.embedding,
+    embedding: merged.embedding!,
     summaryText: buildSummaryText(facts),
   };
 

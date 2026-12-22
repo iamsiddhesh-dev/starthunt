@@ -14,7 +14,7 @@ const profileRow = {
   seniority: "junior",
   skills: ["TypeScript"],
   projects: [],
-  resumeFacts: null,
+  resumeFacts: { name: "Aarav" },
   resumePath: "x",
   github: null,
   embedding: [0.1],
