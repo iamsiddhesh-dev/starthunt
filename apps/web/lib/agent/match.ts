@@ -347,7 +347,8 @@ function matchConditions(
     // The same opening from a second source, and links the harvester found closed.
     isNull(jobs.duplicateOf),
     sql`${jobs.linkStatus} is distinct from 'dead'`,
-    gates && or(isNull(jobs.requiredYears), lte(jobs.requiredYears, gates.maxYears)),
+    // Rounded down because the column is an integer: Postgres rejects "3.5".
+    gates && or(isNull(jobs.requiredYears), lte(jobs.requiredYears, Math.floor(gates.maxYears))),
     // `is not true` keeps NULL, which `<> true` would drop.
     gates && !gates.isCurrentStudent ? sql`${jobs.requiresEnrollment} is not true` : undefined,
   ];

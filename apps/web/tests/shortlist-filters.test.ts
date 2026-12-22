@@ -47,6 +47,12 @@ describe("shortlist filters", () => {
     expect([...(await shortlist(anyone)).keys()].sort()).toEqual(["checked-long-ago", "fits", "not-computed-yet"]);
   });
 
+  // A resume can read as 2.5 years; the column it is compared with is an integer.
+  it("takes a part year of experience", async () => {
+    const got = await shortlist({ ...anyone, maxYears: 2.5 });
+    expect([got.has("fits"), got.has("too-senior")]).toEqual([true, false]);
+  });
+
   it("keeps student roles for a student", async () => {
     expect((await shortlist({ ...anyone, isCurrentStudent: true })).has("students-only")).toBe(true);
   });
