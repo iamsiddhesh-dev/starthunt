@@ -35,6 +35,7 @@ import {
   type ResumeFacts,
 } from "@/lib/profile/resume";
 import type { LlmCallUsage } from "@/lib/llm/usage";
+import { Session } from "./lib/session";
 
 const FIXTURES = join(process.cwd(), "scripts", "fixtures");
 export const USAGE_LOG = join(process.cwd(), ".next", "llm-usage.jsonl");
@@ -138,29 +139,6 @@ function offline() {
 // ---------------------------------------------------------------------------
 // Live
 // ---------------------------------------------------------------------------
-
-// Just enough of a cookie jar to stay one anonymous user across requests.
-class Session {
-  private cookies = new Map<string, string>();
-  constructor(private base: string) {}
-
-  async fetch(path: string, init: RequestInit = {}): Promise<Response> {
-    const headers = new Headers(init.headers);
-    if (this.cookies.size) {
-      headers.set("cookie", [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "));
-    }
-    const res = await fetch(this.base + path, { ...init, headers, redirect: "manual" });
-    for (const raw of res.headers.getSetCookie()) {
-      const [pair] = raw.split(";");
-      const eq = pair.indexOf("=");
-      const name = pair.slice(0, eq).trim();
-      const value = pair.slice(eq + 1).trim();
-      if (/max-age=0|expires=thu, 01 jan 1970/i.test(raw) || value === "") this.cookies.delete(name);
-      else this.cookies.set(name, value);
-    }
-    return res;
-  }
-}
 
 interface TurnOutcome {
   texts: string[];
@@ -270,12 +248,7 @@ async function live(base: string) {
   });
 
   // Clean up the throwaway account and everything it wrote.
-  const del = await s.fetch("/api/account", {
-    method: "DELETE",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ confirm: "delete everything" }),
-  });
-  console.log(`account cleanup: ${del.status}`);
+  console.log(`account cleanup: ${await s.deleteAccount()}`);
 
   console.log("\nLIVE: measured from the usage the SDK returned on each call.\n");
   console.log(`${"stage".padEnd(24)}${pad("calls", 6)}${pad("input")}${pad("cached")}${pad("uncach")}${pad("output")}${pad("reason")}`);
