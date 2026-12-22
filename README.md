@@ -270,6 +270,11 @@ changelog nobody opens.
   the product before deciding to sign in; a Google sign-in *upgrades* the same
   account rather than replacing it, with a real merge path for rows created
   before the identity existed.
+- **Replies stream, and a dead server loses nothing shown.** Words appear as
+  they are written and a search says what it is doing. The turn is saved as it
+  goes: cards before they are sent, the words about once a second. With the
+  server killed mid-turn 20 times, 18 turns were lost before and none after
+  ([decision record](docs/adr/0008-streamed-replies.md), `measure:crash`).
 - **Durable conversations with a rolling summary.** Threads persist across
   refreshes. Each turn folds only what newly fell out of the raw context window
   into the summary, tracked by exactly how many messages the summary covers — get
