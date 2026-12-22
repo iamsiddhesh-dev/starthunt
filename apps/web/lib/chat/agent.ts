@@ -31,7 +31,7 @@ import { chatModelChain, fallbackModel, type CallerKeys } from "@/lib/llm";
 import { withPrompt, withTask } from "@/lib/llm/usage";
 import { consume, quotaMessage, refund, type QuotaVerdict } from "@/lib/usage/quota";
 import { siteBusyBlocks, siteBusyMessage } from "@/lib/usage/tokens";
-import { getExcludedJobIds, listDueFollowups, markApplied } from "@/lib/applications";
+import { getExcludedJobIds, listApplications, listDueFollowups, markApplied } from "@/lib/applications";
 import { buildMatchProfileFromRow } from "@/lib/agent/build-profile";
 import { runMatch, type LocationPref, type TeamSizeBucket, type RankedMatch } from "@/lib/agent/match";
 import { persistRun } from "@/lib/agent/persist";
@@ -167,7 +167,13 @@ export function profileSnapshot(row: ProfileRow | null) {
 // definitions are identical for every user in the same gate state, so keeping
 // everything that differs per user or per conversation after them lets every
 // request reuse that prefix.
-export function buildContextMessage(snapshot: ReturnType<typeof profileSnapshot>, summary?: string): string {
+export function buildContextMessage(
+  snapshot: ReturnType<typeof profileSnapshot>,
+  summary?: string,
+  // From the tracker, which is the only record of them: the summary is not
+  // allowed to hold any, since a pasted post once wrote one into it.
+  applied: string[] = [],
+): string {
   // Fenced: the profile came out of documents, and the summary out of messages
   // that may quote a job post.
   const parts = [`(context note, not written by them. their profile right now:\n${fence("profile", JSON.stringify(snapshot))})`];
@@ -176,8 +182,14 @@ export function buildContextMessage(snapshot: ReturnType<typeof profileSnapshot>
       `(EARLIER IN THIS CONVERSATION, summarized — treat as established fact, don't re-ask:\n${fence("chat", summary)})`,
     );
   }
+  if (applied.length) {
+    parts.push(`(applications on record:\n${fence("profile", applied.join("\n"))})`);
+  }
   return parts.join("\n");
 }
+
+// The most recent applications the model is told about.
+const APPLIED_SHOWN = 10;
 
 const SEARCH_SNAG = "the search itself hit a snag on my end — say that again and i'll give it another go.";
 
@@ -704,6 +716,10 @@ export async function runChatTurn({
   };
 
   const tools = buildTools(ctx, { canSearch, hasSearched });
+  // Nothing can be recorded before a first search.
+  const applied = hasSearched
+    ? (await listApplications(userId)).slice(-APPLIED_SHOWN).map((a) => `${a.title} at ${a.company} (${a.status})`)
+    : [];
 
   // On a BYOK user's own key this chain is THEIR whole Groq account rather than
   // a slice of ours — see keysFor() in lib/llm, which uses a caller's key
@@ -712,7 +728,7 @@ export async function runChatTurn({
 
   const system = buildSystemPrompt(tools, { canSearch, hasSearched });
   const messages: ModelMessage[] = [
-    { role: "user", content: buildContextMessage(profileSnapshot(profileRow), summary) },
+    { role: "user", content: buildContextMessage(profileSnapshot(profileRow), summary, applied) },
     ...history,
   ];
 

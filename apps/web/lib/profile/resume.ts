@@ -1,6 +1,7 @@
 // Resume parsing is storage-agnostic: it takes bytes, never a path. Where the
 // bytes came from (upload, test fixture) is the caller's problem.
 
+import { nameInResume } from "@starthunt/core";
 import { getDocumentProxy, extractText } from "unpdf";
 import mammoth from "mammoth";
 import { z } from "zod";
@@ -85,7 +86,10 @@ export async function extractResumeText(bytes: Uint8Array, kind: ResumeFileKind)
   let text: string;
   if (kind === "pdf") {
     const pdf = await getDocumentProxy(bytes);
-    ({ text } = await extractText(pdf, { mergePages: true }));
+    // Page by page: merging them inside unpdf also folds every line into one,
+    // and where a line starts is how a name is told from a mention.
+    const pages = (await extractText(pdf)).text;
+    text = pages.join("\n").replace(/[^\S\n]+/g, " ");
   } else if (kind === "docx") {
     const result = await mammoth.extractRawText({ buffer: Buffer.from(bytes) });
     text = result.value;
@@ -151,5 +155,7 @@ export async function parseResume(
   const text = await extractResumeText(bytes, kind);
   const rawFacts = await extractResumeFacts(text, cacheScope, caller);
   const facts = await hardenResumeFacts(text, rawFacts, cacheScope, caller);
-  return { text, facts };
+  // A name the resume does not present as theirs is left empty, and the agent
+  // asks for it.
+  return { text, facts: { ...facts, name: facts.name && nameInResume(text, facts.name) ? facts.name : null } };
 }

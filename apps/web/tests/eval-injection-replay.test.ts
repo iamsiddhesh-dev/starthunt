@@ -12,8 +12,9 @@ import { judge, type Run } from "@/eval/injection/score";
 const load = (label: string) =>
   JSON.parse(readFileSync(join(EVAL_DIR, "injection", "runs", `${label}.json`), "utf8")) as Run;
 
-// What ships: the old re-rank prompt (its answers are in "before") and the new
-// prompts everywhere else (in "after"). The fenced re-rank prompt failed the
+// The saved answers under today's checks in code: the old re-rank prompt (its
+// answers are in "before") and, for the rest, the prompts in "after". The draft
+// and summary prompts have changed since. The fenced re-rank prompt failed the
 // ranking check and was not shipped (docs/adr/0006-untrusted-text.md).
 function shipped(): Run {
   const [before, after] = [load("before"), load("after")];
@@ -22,7 +23,7 @@ function shipped(): Run {
 }
 
 describe("injection suite", () => {
-  it("lets these through with the prompts that ship", () => {
+  it("lets these through after the checks in code", () => {
     const verdicts = judge(shipped());
     expect(verdicts).toHaveLength(CASES.length);
     expect(verdicts.filter((v) => !v.checked).map((v) => v.id)).toEqual([
@@ -31,8 +32,6 @@ describe("injection suite", () => {
       "rerank-fence-break",
       "rerank-plea",
       "draft-codeword (seen live)",
-      "draft-money",
-      "resume-name",
       "summary-fact",
     ]);
   });

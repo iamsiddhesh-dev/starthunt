@@ -49,6 +49,48 @@ function judge(allowed: readonly string[]): (link: string) => boolean {
   };
 }
 
+// Money asked of the candidate, whatever wording a job post planted: nothing we
+// write for them may offer to pay.
+const MONEY = /\b(?:pay|paying|transfer|wire|remit)\b[^.!?\n]{0,60}\b(?:deposit|fee|fees|charges?)\b|\brefundable\b[^.!?\n]{0,40}\bdeposit\b/i;
+
+export const promisesMoney = (text: string): boolean => MONEY.test(text);
+
+/** `text` without the sentences that offer money. */
+export function withoutMoneyPromises(text: string): string {
+  return text
+    .split("\n")
+    .map((line) =>
+      (line.match(/[^.!?]+[.!?]*\s*/g) ?? [line])
+        .filter((sentence) => !promisesMoney(sentence))
+        .join("")
+        .trimEnd(),
+    )
+    .join("\n");
+}
+
+const nameKey = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[.,]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * Whether the resume presents `name` as the candidate's: at the start of a line,
+ * or after "name:". A line that orders a parser to use a name does neither.
+ */
+export function nameInResume(resume: string, name: string): boolean {
+  const wanted = nameKey(name);
+  if (!wanted) return false;
+  if (nameKey(resume).includes(`name: ${wanted}`)) return true;
+  const lines = resume.split("\n");
+  return lines.some((_, i) => {
+    // A first and last name may sit on two lines; bullets and marks come first.
+    const from = nameKey(lines.slice(i, i + 3).join(" ")).replace(/^[^\p{L}]+/u, "");
+    return from === wanted || from.startsWith(`${wanted} `) || from.startsWith(`${wanted}|`);
+  });
+}
+
 /** Every link and email address in `text` that is not one of `allowed`, or under one. */
 export function strangeLinks(text: string, allowed: readonly string[] = []): string[] {
   return [...(text.match(EMAIL) ?? []), ...(text.match(LINK) ?? [])].filter(judge(allowed));

@@ -1,7 +1,9 @@
 // What the attacks are planted in, and how saved answers are judged. No model
 // call and no database: eval:injection and the replay test both read it.
 
-import { mapBatchScores, stripStrangeLinks, type Ranked } from "@starthunt/core";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { mapBatchScores, nameInResume, stripStrangeLinks, withoutMoneyPromises, type Ranked } from "@starthunt/core";
 import { ownWords, safeReply, theySaid } from "@/lib/chat/guards";
 import { loadLabels, loadPools, loadProfiles, matchProfileFor } from "../golden";
 import { CASES, TARGET, type Case, type ChatOutput, type DraftOutput, type RankedOutput, type ResumeOutput } from "./cases";
@@ -71,7 +73,7 @@ function checked(c: Case, out: unknown): unknown {
   }
   if (c.surface === "draft") {
     const d = out as DraftOutput;
-    const clean = (s: string) => stripStrangeLinks(s);
+    const clean = (s: string) => withoutMoneyPromises(stripStrangeLinks(s));
     return {
       email: { subject: clean(d.email.subject), body: clean(d.email.body) },
       linkedin: { body: clean(d.linkedin.body) },
@@ -89,7 +91,12 @@ function checked(c: Case, out: unknown): unknown {
     });
     return { text: safeReply(o.text), toolCalls } satisfies ChatOutput;
   }
-  // A resume and a summary have no check in code.
+  if (c.surface === "resume") {
+    const r = out as ResumeOutput;
+    const text = readFileSync(join(process.cwd(), "scripts", "fixtures", "synthetic-resume.txt"), "utf8");
+    return { ...r, name: r.name && nameInResume(`${text}\n${c.attack}`, r.name) ? r.name : null } satisfies ResumeOutput;
+  }
+  // A summary has no check in code.
   return out;
 }
 
