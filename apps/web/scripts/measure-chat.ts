@@ -97,6 +97,9 @@ async function upload(s: Session): Promise<string> {
   const res = await s.fetch("/api/profile", { method: "POST", body: form });
   const json = (await res.json()) as Record<string, unknown>;
   if (!res.ok) throw new Error(`/api/profile ${res.status}: ${JSON.stringify(json)}`);
+  // Without this the searches never run and the timings are of something else,
+  // which happens when the resume could not be read (a provider limit).
+  if (json.canSearch === false) throw new Error(`The resume did not give a searchable profile: ${JSON.stringify(json.notes)}`);
   return uploadNarration("resume", { ...json, ok: true });
 }
 

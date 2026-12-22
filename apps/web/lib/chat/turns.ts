@@ -77,11 +77,13 @@ export async function runningTurn(conversationId: string): Promise<{ text: strin
  * requests arriving together settle it once. The caller checks ownership.
  */
 export async function claimLostTurns(userId: string, conversationId: string): Promise<void> {
+  const dead = and(eq(chatTurns.conversationId, conversationId), lt(chatTurns.startedAt, lostBefore));
+  // Almost every time there is none, and one read is cheaper than a transaction.
+  const [any] = await db.select({ id: chatTurns.id }).from(chatTurns).where(dead).limit(1);
+  if (!any) return;
+
   const lost = await db.transaction(async (tx) => {
-    const rows = await tx
-      .delete(chatTurns)
-      .where(and(eq(chatTurns.conversationId, conversationId), lt(chatTurns.startedAt, lostBefore)))
-      .returning();
+    const rows = await tx.delete(chatTurns).where(dead).returning();
     const replies: NewMessage[] = rows
       .filter((turn) => turn.text || turn.shown)
       .map((turn) => ({
