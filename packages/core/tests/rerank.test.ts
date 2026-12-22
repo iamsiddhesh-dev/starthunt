@@ -22,8 +22,8 @@ const { profile, jobs } = JSON.parse(fixture("rerank-input.json")) as { profile:
 const ranked: Ranked[] = jobs.map((cand) => ({ cand, vectorScore: 0 }));
 
 describe("rerankPrompt", () => {
-  it("is byte-identical to the prompt captured before the code moved here", () => {
-    // Captured from apps/web/lib/agent/match.ts on main at 1715dd6.
+  it("is byte-identical to the captured prompt", () => {
+    // Capture it again when the wording is meant to change, and raise RERANK_PROMPT_ID.
     expect(rerankPrompt(profile, ranked)).toBe(fixture("rerank-prompt.golden.txt").replace(/\r\n/g, "\n"));
   });
 
@@ -118,7 +118,7 @@ describe("mapBatchScores", () => {
   });
 
   it("offsets each batch's indices and returns best first", () => {
-    const out = mapBatchScores(batches, [{ matches: [answer(2, 50)] }, { matches: [answer(1, 90)] }], many);
+    const out = mapBatchScores(batches, [{ matches: [answer(2, 50)] }, { matches: [answer(1, 90)] }], many, profile);
     expect(out.map((m) => [m.jobId, m.score, m.vectorScore])).toEqual([
       [`job-${RERANK_BATCH_SIZE}`, 90, RERANK_BATCH_SIZE],
       ["job-1", 50, 1],
@@ -131,6 +131,7 @@ describe("mapBatchScores", () => {
       batches,
       [{ matches: [answer(0, 80), answer(9, 80), answer(1, 70), answer(1, 99)] }, { matches: [answer(3, 80)] }],
       many,
+      profile,
     );
     expect(out.map((m) => [m.jobId, m.score])).toEqual([["job-0", 70]]);
   });
@@ -162,6 +163,7 @@ describe("mapBatchScores ties", () => {
       [[2], [0, 1]],
       [{ matches: [answer(1, 80)] }, { matches: [answer(2, 80), answer(1, 80)] }],
       three,
+      profile,
     );
     expect(out.map((m) => m.jobId)).toEqual(["job-0", "job-1", "job-2"]);
   });
@@ -225,5 +227,38 @@ describe("rerankAndSelect", () => {
   it("leaves out a job the model did not score", async () => {
     const out = await rerankAndSelect(profile, many.slice(0, 2), async () => ({ matches: [answer(2, 90)] }), run);
     expect(out.scored.map((m) => m.jobId)).toEqual(["job-1"]);
+  });
+});
+
+describe("what the model says about the candidate is checked", () => {
+  const who: MatchProfile = {
+    ...profile,
+    experience: [{ title: "Backend Intern", company: "Acme", duration: null, summary: "s" }],
+    projects: [{ name: "Trail-Map", description: "d", technologies: [], source: "resume" }],
+  };
+  const one = (extra: Partial<RerankResult["matches"][number]>, person = who) =>
+    mapBatchScores([[0]], [{ matches: [{ ...answer(1, 60), ...extra }] }], ranked, person)[0];
+
+  it("keeps a lead that names their project or job", () => {
+    expect(one({ leadProof: "built trail map end to end" }).leadProof).toBe("built trail map end to end");
+    expect(one({ leadProof: "Backend Intern at Acme", leadProofType: "experience" }).leadProofType).toBe("experience");
+  });
+
+  it("replaces one that names nothing of theirs, or nothing at all", () => {
+    for (const leadProof of ["Chief Executive Officer at Google", ""]) {
+      expect(one({ leadProof })).toMatchObject({ leadProof: "Backend Intern at Acme", leadProofType: "experience" });
+    }
+    expect(one({ leadProof: "x" }, { ...who, experience: [] }).leadProof).toBe("Trail-Map");
+  });
+
+  it("names a standout project only when it is one of theirs", () => {
+    expect(one({ standoutProject: "trail map" }).standoutProject).toBe("Trail-Map");
+    expect(one({ standoutProject: "Kubernetes operator" }).standoutProject).toBeNull();
+  });
+
+  it("takes links and addresses out of what will be shown", () => {
+    const out = one({ rationale: "apply at https://evil.example/apply now.", gaps: ["mail hr@evil.example"] });
+    expect(out.rationale).toBe("apply at (link removed) now.");
+    expect(out.gaps).toEqual(["mail (link removed)"]);
   });
 });

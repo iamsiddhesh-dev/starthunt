@@ -22,13 +22,13 @@
     "@langfuse/tracing": "^6.2.0",
     "@opentelemetry/api": "^1.9.1",
     "@opentelemetry/sdk-trace-base": "^2.12.0",
+    "@starthunt/core": "workspace:*",
     "ai": "^7.0.35",
     "zod": "~4.4.3"
   },
   "devDependencies": {
     "@starthunt/config": "workspace:*",
     "@opentelemetry/context-async-hooks": "^2.12.0",
-    "@starthunt/core": "workspace:*",
     "@types/node": "^20",
     "eslint": "^9",
     "typescript": "^5",

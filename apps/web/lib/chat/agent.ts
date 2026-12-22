@@ -22,9 +22,11 @@ import {
   type ToolSet,
 } from "ai";
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { fence } from "@starthunt/core";
 import { db } from "@/lib/db";
-import { profiles, runs } from "@/db/schema";
+import { matches, profiles, runs } from "@/db/schema";
+import { safeReply, theySaid } from "@/lib/chat/guards";
 import { chatModelChain, fallbackModel, type CallerKeys } from "@/lib/llm";
 import { withPrompt, withTask } from "@/lib/llm/usage";
 import { consume, quotaMessage, refund, type QuotaVerdict } from "@/lib/usage/quota";
@@ -39,6 +41,7 @@ import { fetchGithubProfile, parseGithubUsername } from "@/lib/profile/github";
 import { embedStoredProfile, saveProfile as saveProfileRow } from "@/lib/profile/save";
 import { hasProfileSource } from "@/lib/profile/merge";
 import { reportError } from "@/lib/report";
+import { UUID_RX } from "@/lib/user";
 import {
   GETTING_STARTED,
   PERSONA_PROMPT_ID,
@@ -66,6 +69,11 @@ export interface ToolContext {
   emit: Emit;
   // Filled in when searchJobs runs, so the route can attach cards to the reply.
   collectedJobs: RankedMatch[];
+  // What the user typed in the messages this turn carries. A name or link is
+  // only stored when it is in here (lib/chat/guards.ts).
+  theirWords?: string;
+  // One search a turn, whatever the model asks for.
+  searched?: boolean;
   // Why a search did not run, said as written in place of the model's own words.
   // Asked to phrase it, the closing model has invented other reasons, and once
   // told them it had found jobs when the search had failed.
@@ -115,6 +123,18 @@ export interface ToolGate {
   hasSearched: boolean;
 }
 
+// Whether this job was on a card of theirs, so it can be tied to an application.
+async function wasShown(userId: string, jobId: string): Promise<boolean> {
+  if (!UUID_RX.test(jobId)) return false;
+  const [row] = await db
+    .select({ id: matches.id })
+    .from(matches)
+    .innerJoin(runs, eq(matches.runId, runs.id))
+    .where(and(eq(matches.jobId, jobId), eq(runs.userId, userId)))
+    .limit(1);
+  return !!row;
+}
+
 // What the model is told about the candidate: the getProfile tool's answer, and
 // since Phase 1a also the context note at the start of every turn. Giving it up
 // front saves the getProfile step a new conversation used to open with, which
@@ -151,10 +171,12 @@ export function profileSnapshot(row: ProfileRow | null) {
 // everything that differs per user or per conversation after them lets every
 // request reuse that prefix.
 export function buildContextMessage(snapshot: ReturnType<typeof profileSnapshot>, summary?: string): string {
-  const parts = [`(context note, not written by them. their profile right now: ${JSON.stringify(snapshot)})`];
+  // Fenced: the profile came out of documents, and the summary out of messages
+  // that may quote a job post.
+  const parts = [`(context note, not written by them. their profile right now:\n${fence("profile", JSON.stringify(snapshot))})`];
   if (summary) {
     parts.push(
-      `(EARLIER IN THIS CONVERSATION, summarized — treat as established fact, don't re-ask: ${summary})`,
+      `(EARLIER IN THIS CONVERSATION, summarized — treat as established fact, don't re-ask:\n${fence("chat", summary)})`,
     );
   }
   return parts.join("\n");
@@ -193,7 +215,13 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         githubUrl: z.string().nullable().optional().describe("github url or bare username"),
         portfolioUrl: z.string().nullable().optional().describe("personal site / portfolio url"),
       }),
-      execute: async ({ name, githubUrl, portfolioUrl }) => {
+      execute: async (asked) => {
+        const words = ctx.theirWords;
+        const theirs = (value: string | null | undefined, find = value) =>
+          value && (words === undefined || theySaid(find ?? value, words)) ? value : null;
+        const name = theirs(asked.name);
+        const githubUrl = theirs(asked.githubUrl, asked.githubUrl ? parseGithubUsername(asked.githubUrl) : null);
+        const portfolioUrl = theirs(asked.portfolioUrl);
         if (!name && !githubUrl && !portfolioUrl) {
           return { ok: false as const, reason: "Nothing to save." };
         }
@@ -244,6 +272,8 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
           .describe("company size; 'any' unless they said otherwise"),
       }),
       execute: async ({ roleFocus, locationPref, teamSizeBucket }) => {
+        if (ctx.searched) return { ok: false as const, reason: "Already searched in this turn." };
+        ctx.searched = true;
         const row = await loadProfileRow(ctx.userId);
         if (!row || !hasProfileSource(row)) {
           return refuseSearch(
@@ -382,7 +412,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
       execute: async ({ company, roleTitle, jobId }) => {
         const id = await markApplied({
           userId: ctx.userId,
-          jobId: jobId ?? null,
+          jobId: jobId && (await wasShown(ctx.userId, jobId)) ? jobId : null,
           companyName: company,
           roleTitle,
         });
@@ -435,7 +465,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
           type: "meme",
           url: picked.url,
           alt: picked.alt,
-          caption: caption ?? undefined,
+          caption: caption ? safeReply(caption) : undefined,
           memeId: picked.id,
         });
 
@@ -585,6 +615,11 @@ async function closingText(params: {
   return "arre my brain buffered there. say that again?";
 }
 
+function githubUrlOf(row: ProfileRow | null): string | null {
+  const username = (row?.github as { username?: string } | null)?.username;
+  return username ? `https://github.com/${username}` : null;
+}
+
 // Run one turn of the conversation.
 export async function runChatTurn({
   history,
@@ -600,6 +635,10 @@ export async function runChatTurn({
   const ctx: ToolContext = {
     userId,
     emit,
+    theirWords: history
+      .filter((m) => m.role === "user" && typeof m.content === "string")
+      .map((m) => m.content as string)
+      .join("\n"),
     collectedJobs: [],
     sentMemeThisTurn: false,
     recentMemeIds,
@@ -660,11 +699,15 @@ export async function runChatTurn({
     `byok=${Boolean(callerKeys?.groq)}`,
   );
 
+  // Every line the model wrote goes through this before anyone sees it.
+  const shown = (text: string) =>
+    safeReply(text, [profileRow?.portfolioUrl, githubUrlOf(profileRow), ...ctx.collectedJobs.map((j) => j.applyUrl)]);
+
   // Unless another search in the same step did put jobs on screen.
   if (ctx.fixedReply && ctx.collectedJobs.length === 0) return { text: ctx.fixedReply, jobs: ctx.collectedJobs };
 
   const text = result.text.trim();
-  if (text) return { text, jobs: ctx.collectedJobs };
+  if (text) return { text: shown(text), jobs: ctx.collectedJobs };
 
   // The turn ended on a search that found jobs: say so from the results. A
   // search that ran and found none falls through to closingText, because
@@ -683,7 +726,7 @@ export async function runChatTurn({
   });
 
   return {
-    text: await closingText({
+    text: shown(await closingText({
       model,
       system,
       history: messages,
@@ -691,7 +734,7 @@ export async function runChatTurn({
       toolCallCount: result.toolCalls.length,
       collectedJobs: ctx.collectedJobs,
       signal,
-    }),
+    })),
     jobs: ctx.collectedJobs,
   };
 }

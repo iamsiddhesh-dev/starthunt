@@ -289,6 +289,9 @@ importers:
       '@opentelemetry/sdk-trace-base':
         specifier: ^2.12.0
         version: 2.12.0(@opentelemetry/api@1.10.0)
+      '@starthunt/core':
+        specifier: workspace:*
+        version: link:../core
       ai:
         specifier: ^7.0.35
         version: 7.0.35(zod@4.4.3)
@@ -302,9 +305,6 @@ importers:
       '@starthunt/config':
         specifier: workspace:*
         version: link:../config
-      '@starthunt/core':
-        specifier: workspace:*
-        version: link:../core
       '@types/node':
         specifier: ^20
         version: 20.19.43

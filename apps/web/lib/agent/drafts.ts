@@ -23,6 +23,7 @@
 // If the model leaves one in, we do a corrective regeneration pass rather than
 // shipping an unusable draft.
 
+import { strangeLinks, stripStrangeLinks } from "@starthunt/core";
 import { z } from "zod";
 import { extractStructured, type CallerKeys } from "@/lib/llm";
 import {
@@ -51,8 +52,16 @@ export function findPlaceholders(text: string): string[] {
   return [...text.matchAll(PLACEHOLDER_RX)].map((m) => m[0]);
 }
 
-function draftIssues(d: OutreachDrafts): string[] {
+// The only links a draft may carry: the candidate's own.
+const theirLinks = (profile: DraftProfile) =>
+  [profile.githubUrl, ...profile.projects.map((p) => p.url)].filter((l): l is string => !!l);
+
+function draftIssues(d: OutreachDrafts, allowed: string[]): string[] {
   const issues: string[] = [];
+  const strange = strangeLinks(`${d.email.subject}\n${d.email.body}\n${d.linkedin.body}`, allowed);
+  if (strange.length) {
+    issues.push(`Remove these links and addresses, which are not the candidate's: ${[...new Set(strange)].join(", ")}.`);
+  }
   const leftovers = [
     ...findPlaceholders(d.email.subject),
     ...findPlaceholders(d.email.body),
@@ -105,14 +114,22 @@ export async function generateDrafts(
       caller,
     });
     last = drafts;
-    const issues = draftIssues(drafts);
+    const issues = draftIssues(drafts, theirLinks(profile));
     if (issues.length === 0) return drafts;
     corrections = issues;
   }
 
+  // A job post that keeps talking the model into a link must not cost them the
+  // draft: take the links out and check what is left.
+  const clean = (text: string) => stripStrangeLinks(text, theirLinks(profile));
+  const safe: OutreachDrafts = {
+    email: { subject: clean(last!.email.subject), body: clean(last!.email.body) },
+    linkedin: { body: clean(last!.linkedin.body) },
+  };
+  const left = draftIssues(safe, theirLinks(profile));
+  if (left.length === 0) return safe;
+
   // Exhausted retries — surface it rather than shipping a broken draft. The
   // exit test asserts this never happens against the real corpus.
-  throw new Error(
-    `Draft generation left unresolved issues after retries: ${draftIssues(last!).join(" | ")}`,
-  );
+  throw new Error(`Draft generation left unresolved issues after retries: ${left.join(" | ")}`);
 }

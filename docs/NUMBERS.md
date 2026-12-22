@@ -281,3 +281,6 @@ The one listed job read as dead really was a dead link: the company had switched
 | Turn time, same visitor | search turn 15.5 s, resume upload 5.2 s, draft 12.3 s | same |
 | Wasted tries with a failing first model, breaker off → on | 20 → 1 (rate limit, bad key), 20 → 4 (503, hang), 40 → 8 (Groq unreachable) | `measure:failover`, a drill with assumed timings |
 | Mean time with a hanging first model, breaker off → on | 11.0 s → 3.0 s | same |
+| Re-rank tries on Groq for one search, live, after the breaker | 3 (1 busy, 1 schema failure); 6 before, 5 busy | `measure:llm`, one visitor each side. Not a rate |
+| Search turn, same visitor, after | 22.2 s (15.5 s before): one Workers AI batch took 18 s | same |
+| Input tokens added by the injection defences | about 95 a chat step (+3.5%), 187 a re-rank batch (+9%), 100 a resume prompt | `measure:tokens` |

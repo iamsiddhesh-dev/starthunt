@@ -92,12 +92,12 @@ function render(): Record<string, string> {
 }
 
 const PINNED: Record<string, string> = {
-  "draft@1": "08411ee79155bad0",
-  "extraction@1": "9d69397031c08b6e",
-  "hardening@1": "eb9043d223dd724d",
-  "persona@1": "d70724a26e311a01",
-  "rerank@1": "e9e94eec3fc57204",
-  "summary@1": "5f101b19804dd9e6",
+  "draft@2": "df550fda2b9157e1",
+  "extraction@2": "91b01ed325ca6dbb",
+  "hardening@2": "100e4f231520f337",
+  "persona@2": "97ab355264b25cba",
+  "rerank@2": "d1ae90f0accbb848",
+  "summary@2": "24a91b8fbd6bdcf0",
 };
 
 describe("prompt versions", () => {
