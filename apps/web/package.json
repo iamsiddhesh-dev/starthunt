@@ -28,6 +28,7 @@
     "measure:tokens": "node node_modules/tsx/dist/cli.mjs scripts/measure-tokens.ts",
     "compare:rerank": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/compare-rerank.ts",
     "probe:providers": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/probe-providers.ts",
+    "measure:failover": "node node_modules/tsx/dist/cli.mjs scripts/measure-failover.ts",
     "measure:llm": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/measure-llm.ts",
     "measure:bundle": "node scripts/measure-bundle.mjs",
     "measure:latency": "node node_modules/tsx/dist/cli.mjs scripts/measure-latency.ts",

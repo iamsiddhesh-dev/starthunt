@@ -51,11 +51,11 @@ async function main() {
   const observations = await fetchObservations(days, environment);
   console.log(`${observations.length} records, last ${days} day(s), environment ${environment}\n`);
 
-  console.log("request          count  errors  with failover  model calls  failed over   p50     p95");
+  console.log("request          count  errors  with failover  model calls  failed over  by backup   p50     p95");
   for (const r of summarizeRequests(observations)) {
     const rate = r.failoverRate === null ? "-" : `${(r.failoverRate * 100).toFixed(1)}%`;
     console.log(
-      `${r.kind.padEnd(15)} ${String(r.requests).padStart(6)} ${String(r.errors).padStart(7)} ${String(r.requestsWithFailover).padStart(14)} ${String(r.calls).padStart(12)} ${rate.padStart(12)} ${seconds(r.p50Ms).padStart(6)} ${seconds(r.p95Ms).padStart(7)}`,
+      `${r.kind.padEnd(15)} ${String(r.requests).padStart(6)} ${String(r.errors).padStart(7)} ${String(r.requestsWithFailover).padStart(14)} ${String(r.calls).padStart(12)} ${rate.padStart(12)} ${String(r.backup).padStart(10)} ${seconds(r.p50Ms).padStart(6)} ${seconds(r.p95Ms).padStart(7)}`,
     );
   }
 

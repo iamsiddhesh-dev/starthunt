@@ -62,6 +62,20 @@ export const TASK_ROUTES: Record<LlmTask, ModelStep[]> = {
   ],
 };
 
+// The longest one attempt may take, in ms. The limit is there to leave a stuck
+// model for another one, so it is tight for Groq, which answers in under 3 s in
+// the first traces (22 Dec), and loose for Workers AI. That one is last in every
+// chain and several times slower: a re-rank batch took 12 s on a good run and
+// more than 20 s on another, and cutting it there lost a third of a search.
+// The data is thin: check against `measure:llm` as traffic builds up.
+const ATTEMPT_MS: Record<ProviderName, Record<LlmTask | "chat", number>> = {
+  groq: { chat: 10_000, rerank: 10_000, resumeExtraction: 20_000, hardening: 20_000, draftGeneration: 20_000 },
+  // 25 s is the whole re-rank stage (apps/web/lib/agent/match.ts): never less.
+  workersai: { chat: 25_000, rerank: 25_000, resumeExtraction: 45_000, hardening: 45_000, draftGeneration: 40_000 },
+};
+
+export const attemptLimit = (task: LlmTask | "chat", provider: ProviderName): number => ATTEMPT_MS[provider][task];
+
 // Per-task request settings.
 //
 // A rerank batch of 8 jobs cost about 5,000 tokens on gpt-oss-120b, most of the
@@ -128,6 +142,7 @@ export function chatModelChain(caller?: CallerKeys): ChatModelChoice[] {
       model: clientFor(provider, key, isOwnKey(provider, key, caller))(model),
       provider,
       keyId: keyName(provider, key),
+      modelId: model,
     })),
   );
 }

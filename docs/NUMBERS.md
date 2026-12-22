@@ -275,4 +275,9 @@ The one listed job read as dead really was a dead link: the company had switched
 | Groq requests a day, per model, free account | 100 for `gpt-oss-120b` and for `gpt-oss-20b` (1,000 on 10 Dec) | `probe:providers -- --limits` |
 | Attempts for one new visitor (hi, resume, search) | 16 attempts for 8 answers: 7 were 429, 1 a schema failure | `dev:measure`, `measure:tokens -- --live`, count the `[llm]` lines. One run |
 | Tokens of that journey | 24,456 (25,547 on 10 Dec) | `measure:tokens -- --live` |
-| Tests | 229 (73 `core`, 22 `llm`, 89 `web`, 43 `harvester`, 2 `cron`); 207 before | `pnpm test` |
+| Tests | 259 (73 `core`, 49 `llm`, 92 `web`, 43 `harvester`, 2 `cron`); 207 before | `pnpm test` |
+| Re-rank tries on Groq refused as busy, one live visitor, before the breaker | 5 of 6 | `measure:llm`, after one visitor on the live site. One run |
+| Model calls that failed over, same visitor, before the breaker | chat turns 4 of 5, resume 0 of 2, draft 1 of 1 | same |
+| Turn time, same visitor | search turn 15.5 s, resume upload 5.2 s, draft 12.3 s | same |
+| Wasted tries with a failing first model, breaker off → on | 20 → 1 (rate limit, bad key), 20 → 4 (503, hang), 40 → 8 (Groq unreachable) | `measure:failover`, a drill with assumed timings |
+| Mean time with a hanging first model, breaker off → on | 11.0 s → 3.0 s | same |

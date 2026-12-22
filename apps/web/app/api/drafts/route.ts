@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { drafts, matches, jobs, companies, runs, profiles } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { traceRequest } from "@/lib/llm/trace";
+import { keyringFor } from "@/lib/keys/store";
 import { getOrCreateUser, UUID_RX } from "@/lib/user";
 import { agentErrorMessage } from "@/lib/chat/errors";
 import {
@@ -158,6 +159,7 @@ export async function POST(req: Request) {
   };
 
   let generated: OutreachDrafts;
+  const callerKeys = await keyringFor(userId);
   const trace = traceRequest("outreach draft");
   try {
     generated = await trace.run(() => generateDrafts(
@@ -176,6 +178,7 @@ export async function POST(req: Request) {
         rationale: row.rationale ?? "",
         gaps: row.gaps ?? [],
       },
+      callerKeys,
     ));
     trace.end("ok");
   } catch (err) {

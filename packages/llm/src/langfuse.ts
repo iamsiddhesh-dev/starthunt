@@ -65,6 +65,9 @@ function summarize(attempts: AttemptEvent[]) {
     attempts: attempts.length,
     failedAttempts: attempts.filter((a) => a.outcome !== "ok").length,
     failedOver: failedOver.size,
+    // Answered, but not by the first model in the chain. The breaker saves the
+    // wasted tries, not this.
+    backup: attempts.filter((a) => a.outcome === "ok" && a.position > 0).length,
   };
 }
 

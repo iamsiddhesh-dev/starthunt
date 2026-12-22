@@ -92,7 +92,7 @@ export async function POST(req: Request) {
     const trace = traceRequest("resume upload");
     try {
       const meter = tokenMeter();
-      const parsed = await trace.run(() => withUsageSink(meter.sink, () => parseResume(bytes, kind, userId)));
+      const parsed = await trace.run(() => withUsageSink(meter.sink, () => parseResume(bytes, kind, userId, callerKeys)));
       trace.end("ok");
       await chargeTokens(userId, meter.total);
       resumeText = parsed.text;

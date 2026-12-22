@@ -1,11 +1,11 @@
 // Per-user daily quotas on the shared provider pool (SCALE-PLAN Phase D.2).
 //
 // The problem this solves is not abuse, it is arithmetic. The shared Groq
-// account carries 8,000 tokens/minute and 1,000 requests/day for each of two
-// chat-capable models, and a tool-calling turn costs the full payload on every
-// step — a live turn logged `in=4598 steps=2`. So the whole site has roughly
-// 1,000 turns a day to hand out, and without a per-user ceiling the
-// first person to open twenty tabs takes all of them.
+// account carries 8,000 tokens a minute, 200,000 tokens and 100 requests a day
+// for each of two chat-capable models, and a tool-calling turn costs the full
+// payload on every step. So the whole site has a few hundred turns a day to
+// hand out, and without a per-user ceiling the first person to open twenty
+// tabs takes all of them.
 //
 // A charge is taken up front and handed back by refund() when the provider
 // fails, so nobody pays for an answer they never got.
@@ -53,29 +53,12 @@ const PRIMARY_PROVIDER: Record<UsageAction, ProviderName> = {
 // Defaults, overridable without a deploy because the right numbers depend on
 // how many people are actually on the site that week.
 //
-// Raised 2026-08-19 from SCALE-PLAN's original 40/5 after the owner asked for
-// something closer to unlimited chat for signed-in users. The honest answer to
-// "unlimited" is BYOK (add a free groq key in the account menu and the shared
-// quota stops applying to that account entirely — see isExempt below) — a
-// LITERAL uncapped shared-pool limit would let one signed-in session alone
-// drain the site's entire daily budget and lock out every other visitor,
-// signed-in or not. What ships instead is generous enough that no one doing an
-// ordinary job search hits it, with a real number behind it as a backstop:
-//
-//   NOTE (2026-12-10): the figures below count REQUESTS. Groq also caps each
-//   model by tokens per day (200,000 on gpt-oss-120b), which runs out far
-//   sooner. Resize these limits from token use, not request counts.
-//
-//   chat_turn: total shared capacity is ~1,000 turns/day across the whole
-//   site (2 groq models x 1,000 requests/day each, ~2 requests per
-//   tool-calling turn — see chatModelChain() in lib/llm/index.ts). 150/day
-//   supports 6 fully-maxed-out signed-in users before the shared pool is
-//   even in question, against real usage today of a handful of accounts.
-//
-//   search: rerank is 3 requests per search (24 candidates /
-//   RERANK_BATCH_SIZE=8 in match.ts) on the same two Groq models as chat, with
-//   Workers AI behind them. Tokens, not requests, run out first: see the
-//   llm_tokens budget below, added in Phase 1a.
+// The signed-in numbers are a backstop, set just under what the daily token
+// budget allows (lib/usage/tokens.ts: 150,000 tokens, about 54 "hi"s or 10
+// searches). Until 2026-12-22 they promised 150 chats and 20 searches, which
+// nobody could reach, and they counted requests: Groq's free plan had dropped
+// to 100 requests a day per model by then (it was 1,000 on 10 Dec), with
+// Workers AI behind both. Your own key removes both limits, see isExempt below.
 //
 // Anonymous stays where SCALE-PLAN put it — signing in is meant to be the
 // visible upgrade, and an anonymous cap has no account behind it to rate-limit
@@ -86,8 +69,8 @@ const LIMITS: Record<"anon" | "signedIn", Record<UsageAction, number>> = {
     search: envInt("QUOTA_ANON_SEARCHES", 1),
   },
   signedIn: {
-    chat_turn: envInt("QUOTA_CHAT_TURNS", 150),
-    search: envInt("QUOTA_SEARCHES", 20),
+    chat_turn: envInt("QUOTA_CHAT_TURNS", 50),
+    search: envInt("QUOTA_SEARCHES", 10),
   },
 };
 

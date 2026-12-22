@@ -16,13 +16,14 @@
 // rather than spending a separate task's budget.
 
 import { generateText, type ModelMessage } from "ai";
-import { chatModelChain, isKeyRejected } from "@/lib/llm";
-import { runAttempt, withTask } from "@/lib/llm/usage";
+import { attemptLimit, chatModelChain, EmptyReply, tryInOrder, type CallerKeys } from "@/lib/llm";
+import { withTask } from "@/lib/llm/usage";
 import { EXTEND_PROMPT, SUMMARIZE_PROMPT, SUMMARY_PROMPT_ID } from "@starthunt/llm/prompts";
 
 export async function summarizeTurns(
   turns: ModelMessage[],
   priorSummary?: string,
+  { caller, signal }: { caller?: CallerKeys; signal?: AbortSignal } = {},
 ): Promise<string> {
   const transcript = turns
     .map((t) => `${t.role}: ${typeof t.content === "string" ? t.content : JSON.stringify(t.content)}`)
@@ -33,33 +34,27 @@ export async function summarizeTurns(
     ? `${SUMMARIZE_PROMPT}\n\n${EXTEND_PROMPT}\n${prior}\n\nNEW MESSAGES:\n${transcript}`
     : `${SUMMARIZE_PROMPT}\n\nCONVERSATION:\n${transcript}`;
 
-  const chain = chatModelChain();
-  // Same dead-key skip as runChatTurn, and needed for the same reason: one key
-  // now appears once per model in the chain, so a rejected key would otherwise
-  // cost this a wasted round trip per model — inside the same 45s turn budget
-  // the agent call is already competing for.
-  const deadKeys = new Set<string>();
-  const callId = crypto.randomUUID();
-  let lastErr: unknown;
-  for (const [position, { model, keyId }] of chain.entries()) {
-    if (deadKeys.has(keyId)) continue;
-    try {
-      // No SDK retries: a busy model is skipped for the next one, not waited on.
-      const { text } = await withTask(
-        "summary",
-        () => runAttempt({ callId, position, round: 0 }, () => generateText({ model, prompt, maxRetries: 0 })),
-        SUMMARY_PROMPT_ID,
-      );
-      const summary = text.trim();
-      // An empty completion would otherwise be stored as the new summary and
-      // silently wipe everything the thread had established. Treat it as a
-      // failed hop and let the next model try.
-      if (summary) return summary;
-      lastErr = new Error("Summarizer returned no text.");
-    } catch (err) {
-      lastErr = err;
-      if (isKeyRejected(err)) deadKeys.add(keyId);
-    }
-  }
-  throw lastErr;
+  const chain = chatModelChain(caller);
+  return withTask(
+    "summary",
+    () =>
+      tryInOrder(
+        chain,
+        async ({ model }, abortSignal) => {
+          // No SDK retries: a busy model is skipped for the next one.
+          const { text } = await generateText({ model, prompt, abortSignal, maxRetries: 0 });
+          const summary = text.trim();
+          // An empty completion stored as the new summary would silently wipe
+          // everything the thread had established. The next model gets a go.
+          if (!summary) throw new EmptyReply("Summarizer returned no text.");
+          return summary;
+        },
+        signal,
+        // Never waits for a busy model: the reply still has to fit in the turn,
+        // and a turn without a summary only loses some older context.
+        0,
+        { attemptMs: (i) => attemptLimit("chat", chain[i].provider) },
+      ),
+    SUMMARY_PROMPT_ID,
+  );
 }

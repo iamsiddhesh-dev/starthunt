@@ -80,6 +80,9 @@ const RAW_KEEP = 8;
 // summaryThrough is left alone so the next turn folds them properly.
 const DEGRADED_KEEP = RAW_KEEP * 2;
 
+// The most the summary may take out of the turn, so the reply still has time.
+const SUMMARY_BUDGET_MS = 15_000;
+
 type StreamEvent = AgentEvent | { type: "conversation"; conversationId: string };
 
 type StoredTurn = { role: string; kind: string; content: string };
@@ -243,8 +246,11 @@ export async function POST(req: Request) {
     const fold = pending.slice(0, pending.length - RAW_KEEP);
     history = toModelMessages(pending.slice(-RAW_KEEP));
     try {
+      const signal = AbortSignal.timeout(Math.max(1_000, Math.min(SUMMARY_BUDGET_MS, deadlineAt - Date.now())));
       const rolled = await trace.run(() =>
-        withUsageSink(meter.sink, () => summarizeTurns(toModelMessages(fold), priorSummary)),
+        withUsageSink(meter.sink, () =>
+          summarizeTurns(toModelMessages(fold), priorSummary, { caller: callerKeys, signal }),
+        ),
       );
       summary = rolled;
       // Written only once the fold actually succeeded, and with exactly the

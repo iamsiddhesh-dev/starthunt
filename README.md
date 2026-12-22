@@ -189,6 +189,11 @@ and only when every one is busy does it wait for the shortest delay a provider
 asked for. In chat this happens call by call, so switching model halfway through a
 turn does not run the job search a second time.
 
+**A model that just failed is tried last.** A circuit breaker remembers rate
+limits, outages and refused keys, and each attempt has a time limit. It only
+reorders the chain, so it cannot make a call fail that would have worked
+([decision record](docs/adr/0005-llm-router.md), `measure:failover`).
+
 **Groq's free-tier token limit is per *model*, not per key and not per family.**
 Measured off the `x-ratelimit` headers: spending 2,977 tokens on `gpt-oss-120b`
 moved its remaining-tokens down by exactly that, while the other models moved by
