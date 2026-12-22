@@ -164,6 +164,8 @@ export default function ConversationPanel({
         // message would start another one.
         if (event.type === "conversation") setConversationId(event.conversationId);
         dispatch(event);
+        // The turn is stored before its ending is sent, so they can type again.
+        if (event.type === "text" || event.type === "error") setBusy(false);
       });
     } catch (err) {
       console.error("[chat] turn request failed:", err);
