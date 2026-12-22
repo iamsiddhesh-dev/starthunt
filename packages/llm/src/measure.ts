@@ -39,6 +39,7 @@ export function summarizeRequests(observations: Observation[]) {
       calls,
       failedOver,
       failoverRate: calls ? failedOver / calls : null,
+      backup: rows.reduce((a, r) => a + num(r.metadata?.backup), 0),
       p50Ms: percentile(times, 50),
       p95Ms: percentile(times, 95),
     };

@@ -78,7 +78,21 @@ export function isKeyRejected(err: unknown): boolean {
 // capability limit rather than a bad request.
 const SCHEMA_FAILURE = /failed to validate json|failed_generation|does not support response format/i;
 
-export const isSchemaFailure = (err: unknown) => NoObjectGeneratedError.isInstance(err) || SCHEMA_FAILURE.test(messageOf(err));
+export const isSchemaFailure = (err: unknown) =>
+  NoObjectGeneratedError.isInstance(err) || err instanceof EmptyReply || SCHEMA_FAILURE.test(messageOf(err));
+
+/** The model answered with nothing where words were the whole job. */
+export class EmptyReply extends Error {}
+
+/** We stopped waiting for one attempt. The caller's own deadline is not this. */
+export class AttemptTimeout extends Error {
+  override name = "TimeoutError";
+}
+
+// What the AI SDK and undici say when the request never got an HTTP answer.
+const NETWORK_FAILURE = /cannot connect to api|fetch failed|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|socket hang up|other side closed/i;
+
+export const isNetworkFailure = (err: unknown) => statusOf(err) === undefined && NETWORK_FAILURE.test(messageOf(err));
 
 // Reasons to move to the next step in a chain: a quota/server outage, or the
 // model failing to produce schema-valid output. The latter can mean a genuine
@@ -88,7 +102,7 @@ export const isSchemaFailure = (err: unknown) => NoObjectGeneratedError.isInstan
 // A genuine code bug must throw on the first hop instead of being retried down
 // the chain and surfacing as a quota problem.
 export function shouldFailOver(err: unknown): boolean {
-  return looksLikeQuotaOrServerError(err) || isSchemaFailure(err);
+  return looksLikeQuotaOrServerError(err) || isSchemaFailure(err) || isNetworkFailure(err) || err instanceof AttemptTimeout;
 }
 
 // How long the provider asked us to wait, or null if it did not say.
@@ -105,9 +119,6 @@ export function retryAfterMs(err: unknown): number | null {
   return status !== undefined && status >= 500 ? 2000 : null;
 }
 
-// What the AI SDK and undici say when the request never got an HTTP answer.
-const NETWORK_FAILURE = /cannot connect to api|fetch failed|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|socket hang up|other side closed/i;
-
 /** The label recorded for a failed attempt. `aborted` is the caller's own deadline. */
 export function classifyAttempt(err: unknown, aborted = false): AttemptOutcome {
   const name = err instanceof Error ? err.name : "";
@@ -119,6 +130,6 @@ export function classifyAttempt(err: unknown, aborted = false): AttemptOutcome {
   if (isKeyRejected(err)) return "key";
   if (status !== undefined && status >= 500) return "server";
   if (isSchemaFailure(err)) return "schema";
-  if (status === undefined && NETWORK_FAILURE.test(messageOf(err))) return "network";
+  if (isNetworkFailure(err)) return "network";
   return looksLikeQuotaOrServerError(err) ? "busy" : "bug";
 }

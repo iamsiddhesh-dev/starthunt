@@ -24,7 +24,7 @@
 // shipping an unusable draft.
 
 import { z } from "zod";
-import { extractStructured } from "@/lib/llm";
+import { extractStructured, type CallerKeys } from "@/lib/llm";
 import {
   buildDraftPrompt,
   DRAFT_PROMPT_ID,
@@ -87,6 +87,8 @@ export async function generateDrafts(
   profile: DraftProfile,
   job: DraftJob,
   match: DraftMatch,
+  // Their own provider keys, when they brought some.
+  caller?: CallerKeys,
 ): Promise<OutreachDrafts> {
   let corrections: string[] = [];
   let last: OutreachDrafts | null = null;
@@ -100,6 +102,7 @@ export async function generateDrafts(
       promptId: DRAFT_PROMPT_ID,
       prompt: buildDraftPrompt(profile, job, match, corrections),
       schema: draftSchema,
+      caller,
     });
     last = drafts;
     const issues = draftIssues(drafts);

@@ -1,8 +1,10 @@
 // Walking a chain of models until one answers.
 
 import { wrapLanguageModel, type LanguageModel } from "ai";
-import { isKeyRejected, retryAfterMs, shouldFailOver, statusOf } from "./errors";
+import { breaker as sharedBreaker, type Breaker } from "./breaker";
+import { AttemptTimeout, classifyAttempt, isKeyRejected, retryAfterMs, shouldFailOver, statusOf } from "./errors";
 import type { ProviderName } from "./providers";
+import { attemptLimit } from "./routes";
 import { runAttempt } from "./usage";
 
 export type ProviderModel = ReturnType<typeof wrapLanguageModel>;
@@ -12,6 +14,8 @@ export interface ChatModelChoice {
   provider: ProviderName;
   /** Names the key in logs (providers.ts keyName). Never the key itself. */
   keyId: string;
+  /** What the breaker tracks. An entry without one is never held back. */
+  modelId?: string;
 }
 
 // The most one call will spend waiting once every model is busy. Chat and rerank
@@ -31,6 +35,34 @@ function pause(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+// Gives one attempt its own time limit. The listener is added before the call
+// starts, so it settles the race before the SDK's own abort error does.
+async function withLimit<T>(
+  call: (signal?: AbortSignal) => PromiseLike<T>,
+  ms: number | undefined,
+  outer?: AbortSignal,
+): Promise<T> {
+  if (!ms && !outer) return call();
+  const own = new AbortController();
+  const signal = outer ? AbortSignal.any([outer, own.signal]) : own.signal;
+  const gaveUp = new Promise<never>((_, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+  const timer = ms ? setTimeout(() => own.abort(new AttemptTimeout(`no answer in ${ms} ms`)), ms) : undefined;
+  try {
+    return await Promise.race([call(signal), gaveUp]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export interface TryOptions {
+  /** The longest one attempt may take, for all entries or for each. */
+  attemptMs?: number | ((entryPosition: number) => number);
+  /** Null turns the breaker off (for the drill that measures what it saves). */
+  breaker?: Breaker | null;
+}
+
 /**
  * Make one model call, trying each entry of a chain in turn.
  *
@@ -38,13 +70,17 @@ function pause(ms: number, signal?: AbortSignal): Promise<void> {
  * untried: each model has its own rate limit, so the next one can answer now.
  * Only when every entry has failed does this wait, for the shortest delay any
  * provider asked for, and go round again. Callers must pass `maxRetries: 0` to
- * the SDK, or it does its own waiting underneath this.
+ * the SDK, or it does its own waiting underneath this, and hand on the signal
+ * they are given, which carries both the deadline and the attempt limit.
+ *
+ * Entries the breaker distrusts are tried last, not dropped: see breaker.ts.
  */
-export async function tryInOrder<E extends { keyId: string }, T>(
+export async function tryInOrder<E extends { keyId: string; modelId?: string }, T>(
   entries: E[],
-  call: (entry: E) => PromiseLike<T>,
+  call: (entry: E, signal?: AbortSignal) => PromiseLike<T>,
   signal?: AbortSignal,
   maxWaitMs: number = CHAT_WAIT_MS,
+  { attemptMs, breaker = sharedBreaker }: TryOptions = {},
 ): Promise<T> {
   // Keys the provider refused. One key appears once per model, so this saves a
   // pointless round trip for each of its other entries.
@@ -56,12 +92,27 @@ export async function tryInOrder<E extends { keyId: string }, T>(
 
   for (let round = 0; ; round++) {
     let soonest = Infinity;
-    for (const [position, entry] of entries.entries()) {
+    // Distrusted entries last. The sort is stable, so the chain's own order
+    // holds within each half.
+    const held = (e: E) => Number(!!e.modelId && !!breaker?.isOpen(e.keyId, e.modelId));
+    const order = [...entries.entries()].sort(([, a], [, b]) => held(a) - held(b));
+    for (const [position, entry] of order) {
       signal?.throwIfAborted();
       if (deadKeys.has(entry.keyId)) continue;
+      const tracked = breaker && entry.modelId ? { breaker, model: entry.modelId } : null;
+      tracked?.breaker.begin(entry.keyId, tracked.model);
       try {
-        return await runAttempt({ callId, position, round, signal }, () => call(entry));
+        const result = await runAttempt({ callId, position, round, signal }, () =>
+          withLimit((s) => call(entry, s), typeof attemptMs === "function" ? attemptMs(position) : attemptMs, signal),
+        );
+        tracked?.breaker.record(entry.keyId, tracked.model, "ok");
+        return result;
       } catch (err) {
+        if (signal?.aborted) {
+          tracked?.breaker.release(entry.keyId, tracked.model);
+          throw err;
+        }
+        tracked?.breaker.record(entry.keyId, tracked.model, classifyAttempt(err), retryAfterMs(err));
         if (isKeyRejected(err)) {
           deadKeys.add(entry.keyId);
           console.error(`[llm] provider rejected key ${entry.keyId}. Check the provider key env vars.`);
@@ -111,7 +162,13 @@ export function fallbackModel(chain: ChatModelChoice[]): ProviderModel {
     middleware: {
       specificationVersion: "v4",
       wrapGenerate: ({ params }) =>
-        tryInOrder(chain, ({ model }) => (model as ProviderModel).doGenerate(params), params.abortSignal),
+        tryInOrder(
+          chain,
+          ({ model }, abortSignal) => (model as ProviderModel).doGenerate({ ...params, abortSignal }),
+          params.abortSignal,
+          CHAT_WAIT_MS,
+          { attemptMs: (i) => attemptLimit("chat", chain[i].provider) },
+        ),
     },
   });
 }

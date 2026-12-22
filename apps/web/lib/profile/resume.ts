@@ -4,7 +4,7 @@
 import { getDocumentProxy, extractText } from "unpdf";
 import mammoth from "mammoth";
 import { z } from "zod";
-import { extractStructured } from "@/lib/llm";
+import { extractStructured, type CallerKeys } from "@/lib/llm";
 import {
   buildExtractionPrompt,
   buildHardeningPrompt,
@@ -98,7 +98,7 @@ export async function extractResumeText(bytes: Uint8Array, kind: ResumeFileKind)
   return text;
 }
 
-export async function extractResumeFacts(text: string, cacheScope: string): Promise<ResumeFacts> {
+export async function extractResumeFacts(text: string, cacheScope: string, caller?: CallerKeys): Promise<ResumeFacts> {
   return extractStructured({
     task: "resumeExtraction",
     promptId: EXTRACTION_PROMPT_ID,
@@ -110,6 +110,7 @@ export async function extractResumeFacts(text: string, cacheScope: string): Prom
     // this call could still have used.
     cacheTtlMs: CACHE_TTL_MS.resumeExtraction,
     cacheScope,
+    caller,
   });
 }
 
@@ -121,6 +122,7 @@ export async function hardenResumeFacts(
   text: string,
   facts: ResumeFacts,
   cacheScope: string,
+  caller?: CallerKeys,
 ): Promise<ResumeFacts> {
   try {
     return await extractStructured({
@@ -131,6 +133,7 @@ export async function hardenResumeFacts(
       // Same terms as extraction itself — see CACHE_TTL_MS.
       cacheTtlMs: CACHE_TTL_MS.hardening,
       cacheScope,
+      caller,
     });
   } catch {
     return facts;
@@ -142,9 +145,11 @@ export async function parseResume(
   kind: ResumeFileKind,
   // Whose resume this is. Cached extractions are only ever served back to them.
   cacheScope: string,
+  // Their own provider keys, when they brought some.
+  caller?: CallerKeys,
 ): Promise<{ text: string; facts: ResumeFacts }> {
   const text = await extractResumeText(bytes, kind);
-  const rawFacts = await extractResumeFacts(text, cacheScope);
-  const facts = await hardenResumeFacts(text, rawFacts, cacheScope);
+  const rawFacts = await extractResumeFacts(text, cacheScope, caller);
+  const facts = await hardenResumeFacts(text, rawFacts, cacheScope, caller);
   return { text, facts };
 }
