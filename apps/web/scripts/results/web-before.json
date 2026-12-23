@@ -1,0 +1,63 @@
+{
+  "url": "http://localhost:3123/",
+  "runs": 5,
+  "screens": {
+    "phone": {
+      "lighthouse": {
+        "score": 34,
+        "lcpMs": 5760,
+        "tbtMs": 646,
+        "cls": 0.83
+      },
+      "downloads": {
+        "scriptKb": 339.4,
+        "imageKb": 557.5,
+        "fontKb": 222.6,
+        "totalKb": 1159.5,
+        "fontFiles": 10,
+        "fontFamilies": 5,
+        "images": [
+          {
+            "path": "/_next/image?url=%2Ftiger-hero.png&w=3840&q=75",
+            "kb": 557.5
+          }
+        ]
+      },
+      "idle": {
+        "mainThreadMs": 7544,
+        "scriptMs": 527,
+        "styleRecalcs": 589,
+        "layouts": 589
+      }
+    },
+    "desktop": {
+      "lighthouse": {
+        "score": 93,
+        "lcpMs": 1270,
+        "tbtMs": 138,
+        "cls": 0
+      },
+      "downloads": {
+        "scriptKb": 339.4,
+        "imageKb": 566.4,
+        "fontKb": 222.6,
+        "totalKb": 1168.4,
+        "fontFiles": 10,
+        "fontFamilies": 5,
+        "images": [
+          {
+            "path": "/_next/image?url=%2Ftiger-hero.png&w=1080&q=75",
+            "kb": 566.4
+          }
+        ]
+      },
+      "idle": {
+        "mainThreadMs": 9503,
+        "scriptMs": 218,
+        "styleRecalcs": 259,
+        "layouts": 259
+      }
+    }
+  },
+  "chrome": "159.0.8154.113"
+}

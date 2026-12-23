@@ -309,7 +309,7 @@ changelog nobody opens.
 | App | Next.js 16 (App Router) · React 19 · TypeScript · Tailwind 4 |
 | Data | Supabase Postgres + pgvector · Drizzle ORM · Supabase Storage + Auth |
 | AI | Vercel AI SDK v7 · Groq · Cloudflare Workers AI · Cohere embeddings |
-| Motion | Framer Motion, plus a hand-built canvas hero |
+| Motion | CSS and the Web Animations API on the first screen, Framer Motion in the chat |
 | Repo | pnpm workspaces · Turborepo · Vitest |
 | Ops | Vercel · GitHub Actions (CI, offline embedding backfill, sweeps) · Sentry · Langfuse |
 

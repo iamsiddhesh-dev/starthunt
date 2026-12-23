@@ -1,18 +1,7 @@
-// Self-hosted (not a runtime CDN fetch) via next/font/local — keeps the
-// REVISED-PLAN.md ₹0-cost / no-external-dependency spirit and avoids a
-// Fontshare CDN round-trip on every page load. Files downloaded once from
-// Fontshare (Indian Type Foundry, free for commercial use) into ../fonts.
+// Two type families, self-hosted so no page load waits on someone else's CDN.
+// Both are from Fontshare (Indian Type Foundry, free for commercial use):
+// Bespoke Slab for headings and the wordmark, Ranade for everything else.
 import localFont from "next/font/local";
-
-export const cabinetGrotesk = localFont({
-  src: [
-    { path: "../fonts/CabinetGrotesk-Regular.woff2", weight: "400", style: "normal" },
-    { path: "../fonts/CabinetGrotesk-Medium.woff2", weight: "500", style: "normal" },
-    { path: "../fonts/CabinetGrotesk-Bold.woff2", weight: "700", style: "normal" },
-  ],
-  variable: "--font-cabinet-grotesk",
-  display: "swap",
-});
 
 export const ranade = localFont({
   src: [
@@ -31,4 +20,16 @@ export const bespokeSlab = localFont({
   ],
   variable: "--font-bespoke-slab",
   display: "swap",
+});
+
+// Bespoke Slab draws old-style digits that sit at different heights, so headings
+// take their digits from Ranade: a face for 0-9 only, listed before the slab.
+// No fallback face, which would catch every other letter.
+export const slabDigits = localFont({
+  src: [{ path: "../fonts/Ranade-Medium.woff2", weight: "500 800", style: "normal" }],
+  variable: "--font-slab-digits",
+  display: "swap",
+  declarations: [{ prop: "unicode-range", value: "U+30-39" }],
+  adjustFontFallback: false,
+  preload: false,
 });
