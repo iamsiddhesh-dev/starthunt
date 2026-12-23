@@ -402,9 +402,9 @@ The parser is still downloaded, about 55 KB, once someone opens the chat.
 
 | | Before | After |
 |---|---|---|
-| New visitor, no profile | 2,836 | 2,570 |
-| Has a profile, no search yet | 2,816 | 2,550 |
-| Has searched | 2,722 | 2,456 |
+| New visitor, no profile | 2,836 | 2,630 |
+| Has a profile, no search yet | 2,816 | 2,610 |
+| Has searched | 2,722 | 2,520 |
 
 **Injection attacks under the new instructions and checks.** `eval:injection`,
 real models, one person wrote both the attacks and the defences.
