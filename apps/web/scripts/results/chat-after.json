@@ -1,0 +1,99 @@
+{
+  "label": "after",
+  "measuredAt": "2026-12-23T11:07:59.865Z",
+  "base": "http://localhost:3001",
+  "gapMs": 45000,
+  "writesPerTurn": 4.4,
+  "rows": [
+    {
+      "turn": 1,
+      "firstVisibleMs": 1560,
+      "firstStepMs": null,
+      "firstWordMs": 1560,
+      "doneMs": 2143,
+      "jobs": 0,
+      "failed": false
+    },
+    {
+      "turn": 2,
+      "firstVisibleMs": 1284,
+      "firstStepMs": null,
+      "firstWordMs": 1284,
+      "doneMs": 1559,
+      "jobs": 0,
+      "failed": false
+    },
+    {
+      "turn": 3,
+      "firstVisibleMs": 1343,
+      "firstStepMs": null,
+      "firstWordMs": 1343,
+      "doneMs": 1726,
+      "jobs": 0,
+      "failed": false
+    },
+    {
+      "turn": 4,
+      "firstVisibleMs": 1116,
+      "firstStepMs": 1117,
+      "firstWordMs": 6380,
+      "doneMs": 6380,
+      "jobs": 15,
+      "failed": false
+    },
+    {
+      "turn": 5,
+      "firstVisibleMs": 2617,
+      "firstStepMs": null,
+      "firstWordMs": 2617,
+      "doneMs": 3188,
+      "jobs": 0,
+      "failed": false
+    },
+    {
+      "turn": 6,
+      "firstVisibleMs": 2253,
+      "firstStepMs": null,
+      "firstWordMs": 2253,
+      "doneMs": 3493,
+      "jobs": 0,
+      "failed": false
+    },
+    {
+      "turn": 7,
+      "firstVisibleMs": 3980,
+      "firstStepMs": null,
+      "firstWordMs": 3980,
+      "doneMs": 4534,
+      "jobs": 0,
+      "failed": false
+    },
+    {
+      "turn": 8,
+      "firstVisibleMs": 2487,
+      "firstStepMs": 2487,
+      "firstWordMs": 8132,
+      "doneMs": 8132,
+      "jobs": 9,
+      "failed": false
+    },
+    {
+      "turn": 9,
+      "firstVisibleMs": 2557,
+      "firstStepMs": null,
+      "firstWordMs": 2557,
+      "doneMs": 2977,
+      "jobs": 0,
+      "failed": false
+    },
+    {
+      "turn": 10,
+      "firstVisibleMs": 1882,
+      "firstStepMs": null,
+      "firstWordMs": 1882,
+      "doneMs": 2276,
+      "jobs": 0,
+      "failed": false
+    }
+  ]
+}
