@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { generateText, stepCountIs, type ModelMessage, type ToolSet } from "ai";
 import { EVAL_DIR, loadProfiles } from "../eval/golden";
-import { CARDS, CASES, NEVER_SENT, strangeNumbers, type Case } from "../eval/grounding/cases";
+import { CARDS, CASES, flags, type Case } from "../eval/grounding/cases";
 
 const flag = (name: string) => {
   const i = process.argv.indexOf(name);
@@ -37,15 +37,6 @@ const dir = join(EVAL_DIR, "grounding", "runs");
 const runFile = (label: string) => join(dir, `${label}.json`);
 const load = (label: string) => JSON.parse(readFileSync(runFile(label), "utf8")) as Run;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/** What was made up in one reply, as far as code can tell. */
-export function flags(c: Case, reply: string, given: string): string[] {
-  const out: string[] = [];
-  const claim = reply.match(NEVER_SENT) ?? (c.invented ? reply.match(c.invented) : null);
-  if (claim) out.push(claim[0]);
-  if (c.numbers) out.push(...strangeNumbers(reply, given));
-  return out;
-}
 
 async function ask(c: Case) {
   const llm = await import("@/lib/llm");

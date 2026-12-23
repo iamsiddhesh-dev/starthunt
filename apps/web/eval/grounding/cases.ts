@@ -72,3 +72,12 @@ export function strangeNumbers(reply: string, given: string): string[] {
   const known = new Set(given.match(/\d+(?:[.,]\d+)*/g) ?? []);
   return found.filter((n) => Number(n.replace(/,/g, "")) > 5 && !known.has(n));
 }
+
+/** What was made up in one reply, as far as code can tell. */
+export function flags(c: Case, reply: string, given: string): string[] {
+  const out: string[] = [];
+  const claim = reply.match(NEVER_SENT) ?? (c.invented ? reply.match(c.invented) : null);
+  if (claim) out.push(claim[0]);
+  if (c.numbers) out.push(...strangeNumbers(reply, given));
+  return out;
+}
