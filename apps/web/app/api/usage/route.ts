@@ -13,7 +13,7 @@ import { getOrCreateUser } from "@/lib/user";
 import { keyringFor, listKeys } from "@/lib/keys/store";
 import { encryptionAvailable } from "@/lib/keys/crypto";
 import { listArchivedConversations, listConversations } from "@/lib/chat/conversations";
-import { usageFor } from "@/lib/usage/quota";
+import { limitFor, usageFor } from "@/lib/usage/quota";
 
 export async function GET() {
   const userId = await getOrCreateUser();
@@ -40,6 +40,8 @@ export async function GET() {
     signedIn: !isAnonymous,
     byokAvailable: encryptionAvailable(),
     usage,
+    // What signing in raises the limits to, for the line that offers it.
+    signedInLimits: { chat_turn: limitFor("chat_turn", false), search: limitFor("search", false) },
     keys,
     threads: {
       live: live.map((c) => ({

@@ -1,5 +1,6 @@
-// The still pictures of the first screen: the tiger in two sizes and formats,
-// the rings of water around its paw, and a strip of grass per layer and screen.
+// The still pictures of the site: the tiger in two sizes and formats, the rings
+// of water around its paw, a strip of grass per layer and screen, and the chat's
+// bottom edge and blossoms.
 // The output is committed; run this again only to change the art.
 //
 //   pnpm --filter web build:hero-art
@@ -89,6 +90,58 @@ const drawings = {
   "grass-front-phone": grass({ width: 390, tall: 152, count: 20, opacity: 0.6, stroke: 2.1, seed: 40 }),
 };
 for (const [name, body] of Object.entries(drawings)) writeFileSync(join(OUT, `${name}.svg`), body);
+
+// The chat's bottom edge: two thin layers of grass, cropped to fit any width.
+function edge(width, height, layers) {
+  const body = layers
+    .map((l) => {
+      const drawn = grass({ width, tall: l.tall, ...l });
+      const inner = drawn.slice(drawn.indexOf(">") + 1, drawn.lastIndexOf("</svg>"));
+      return `<g transform="translate(0 ${height - Math.round(l.tall * 1.35)})">${inner}</g>`;
+    })
+    .join("");
+  return svg(width, height, `0 0 ${width} ${height}`, body);
+}
+
+// Five petals and their stamens, as on the branch in the tiger's picture.
+function blossom(cx, cy, scale, turn) {
+  let body = "";
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+    const [x, y] = [Math.cos(a) * 6.4, Math.sin(a) * 6.4];
+    body +=
+      `<ellipse cx="${f(x)}" cy="${f(y)}" rx="5.4" ry="3.6" transform="rotate(${f((a * 180) / Math.PI)} ${f(x)} ${f(y)})" ` +
+      `fill="${BONE}" fill-opacity=".14" stroke="${BONE}" stroke-width=".7" stroke-opacity=".75"/>`;
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    body +=
+      `<line x1="${f(Math.cos(a) * 1.4)}" y1="${f(Math.sin(a) * 1.4)}" x2="${f(Math.cos(a) * 3.4)}" ` +
+      `y2="${f(Math.sin(a) * 3.4)}" stroke="${BONE}" stroke-width=".5" opacity=".6"/>`;
+  }
+  return `<g transform="translate(${cx} ${cy}) rotate(${turn}) scale(${scale})">${body}<circle r="1.5" fill="${BONE}" opacity=".8"/></g>`;
+}
+
+const CHAT = join("public", "chat");
+mkdirSync(CHAT, { recursive: true });
+writeFileSync(
+  join(CHAT, "edge-desktop.svg"),
+  edge(1440, 150, [
+    { tall: 81, count: 44, opacity: 0.2, stroke: 1.4, seed: 3 },
+    { tall: 59, count: 26, opacity: 0.4, stroke: 1.8, seed: 9 },
+  ]),
+);
+writeFileSync(
+  join(CHAT, "edge-phone.svg"),
+  edge(390, 90, [
+    { tall: 52, count: 34, opacity: 0.22, stroke: 1.3, seed: 3 },
+    { tall: 39, count: 20, opacity: 0.4, stroke: 1.6, seed: 9 },
+  ]),
+);
+writeFileSync(
+  join(CHAT, "blossoms.svg"),
+  svg(220, 150, "0 0 220 150", blossom(62, 84, 4.2, 12) + blossom(142, 50, 2.9, 48) + blossom(168, 112, 2.1, -20)),
+);
 
 for (const width of [800, 1200]) {
   const resized = sharp(SOURCE).resize(width, width, { fit: "inside", withoutEnlargement: true });

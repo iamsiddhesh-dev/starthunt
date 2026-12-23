@@ -557,3 +557,13 @@ is the change that draws the first screen with still art and CSS. Both with
 - Phone largest paint is still above the 2.5 s line that counts as good.
 - The script total downloaded in the first 4 s barely moved (339 to 330 KB): the
   chat's code is now fetched when the page is idle, not before it.
+
+## The full-screen chat
+
+2026-12-24. The animation library went with the old chat frame.
+
+| Script downloaded on a first visit, first 4 s | Before | After | How to check |
+|---|---|---|---|
+| Phone and desktop | 329.6 KB | 229 KB | `measure:web`, `scriptKb` (the chat's code is fetched when the page is idle) |
+
+One run, not a median: a download size does not change between runs.

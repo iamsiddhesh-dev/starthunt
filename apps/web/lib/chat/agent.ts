@@ -75,6 +75,8 @@ export interface ToolContext {
   // Asked to phrase it, the closing model has invented other reasons, and once
   // told them it had found jobs when the search had failed.
   fixedReply?: string;
+  /** The search was refused for a limit that signing in raises. */
+  limited?: boolean;
   // Hard cap backing the prompt's pacing rule. The prompt asks for at most one
   // meme every few messages; this guarantees at most one per turn even if the
   // model ignores that, since spamming memes is the failure mode that would
@@ -343,6 +345,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         // searches, the most expensive thing they can do (lib/usage/tokens.ts).
         if (await siteBusyBlocks({ isAnonymous: ctx.isAnonymous, caller: ctx.callerKeys })) {
           console.log(`[chat] site token cap refused an anonymous search for ${ctx.userId}`);
+          ctx.limited = true;
           return refuseSearch(siteBusyMessage());
         }
 
@@ -354,6 +357,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
           console.log(
             `[chat] quota refused ${ctx.userId}: ${searchQuota.used}/${searchQuota.limit} searches today`,
           );
+          ctx.limited = true;
           return refuseSearch(quotaMessage("search", ctx.isAnonymous));
         }
 
@@ -729,6 +733,7 @@ export async function runChatTurn({
     const actions: ChatAction[] = [];
     if (!ctx.canSearch) actions.push("attach-resume");
     if (ctx.collectedJobs.length > 0 && ctx.searchedIn !== "remote") actions.push("remote-only");
+    if (ctx.limited && ctx.isAnonymous) actions.push("sign-in");
     return { text, jobs: ctx.collectedJobs, actions };
   };
 

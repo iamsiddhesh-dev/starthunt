@@ -13,7 +13,10 @@ import { saveProfile } from "@/lib/profile/save";
 import { reportError } from "@/lib/report";
 import { traceRequest } from "@/lib/llm/trace";
 
-const MAX_RESUME_BYTES = 5 * 1024 * 1024;
+// Vercel refuses a request body over about 4.5 MB before this code runs, and not
+// with JSON, so the limit here stays under it. The browser checks it first
+// (components/chat/upload.ts).
+const MAX_RESUME_BYTES = 4 * 1024 * 1024;
 
 export async function POST(req: Request) {
   const form = await req.formData();
@@ -83,7 +86,7 @@ export async function POST(req: Request) {
       );
     }
     if (file.size > MAX_RESUME_BYTES) {
-      return Response.json({ error: "Resume exceeds 5 MB limit." }, { status: 400 });
+      return Response.json({ error: "Resume exceeds 4 MB limit." }, { status: 400 });
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
     const extension = file.name.split(".").pop() || kind;

@@ -23,7 +23,7 @@ export function supabaseAuthEnv(): SupabaseAuthEnv | null {
   // project. Accepting that fallback made the two sides disagree: the server
   // built a client and reported auth as configured, while the browser — which
   // only ever sees inlined NEXT_PUBLIC_ vars — could not build one at all, so
-  // the account menu offered a sign-in button that failed on click. One source
+  // the menu once offered a sign-in button that failed on click. One source
   // of truth is worth setting the URL twice.
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

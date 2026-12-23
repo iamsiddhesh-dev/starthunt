@@ -13,6 +13,14 @@ const RERANK_MS = 1_500;
 const REPLY =
   "honestly the backend work is your strongest card, so lead with the reconciliation service and the report you took from nine seconds to under one. the projects back it up but they come second. before you apply anywhere, write down two numbers you can defend in an interview, because someone will ask how you measured them. after that, pick three roles that ask for exactly what you have shipped, send those today, and chase them in a week.";
 
+const DRAFTS = {
+  email: {
+    subject: "Application for your backend role",
+    body: "Hi team,\n\nI built the reconciliation service at Ledgerly and took its report from nine seconds to under one.\n\nCould we talk for 15 minutes this week?\n\nThank you",
+  },
+  linkedin: { body: "Hi, I saw your backend role. I built a reconciliation service at Ledgerly. Could we talk this week?" },
+};
+
 const usage = { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 };
 const head = () => ({ id: "stub", created: Math.floor(Date.now() / 1000), model: "stub" });
 
@@ -48,6 +56,9 @@ function reply(body) {
   const last = body.messages.at(-1);
   const said = typeof last?.content === "string" ? last.content : JSON.stringify(last?.content ?? "");
   if (body.response_format) {
+    if (JSON.stringify(body.messages).includes("outreach assistant")) {
+      return { message: { role: "assistant", content: JSON.stringify(DRAFTS) }, delay: RERANK_MS };
+    }
     const asked = said.includes("structured facts") ? facts : JSON.stringify(scores(said));
     return { message: { role: "assistant", content: asked }, delay: said.includes("structured facts") ? 0 : RERANK_MS };
   }

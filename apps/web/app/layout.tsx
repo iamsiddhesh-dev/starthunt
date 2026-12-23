@@ -22,7 +22,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         {/* Must be mounted regardless of which screen is showing — see the
             component's own comment for why this cannot live inside
-            AccountMenu. */}
+            account panel. */}
         <GoogleAuthRetry />
         {children}
         {/* Page-view tracking only — collects no PII, sends nothing about a

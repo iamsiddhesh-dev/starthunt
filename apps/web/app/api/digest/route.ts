@@ -1,4 +1,4 @@
-// The daily email toggle in the account menu. The account is always the
+// The daily email switch in the account panel. The account is always the
 // caller's, never one named in the request.
 
 import { digestState, optIn, optOut } from "@/lib/digest/settings";

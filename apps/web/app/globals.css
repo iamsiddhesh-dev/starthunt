@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #07070a;
+  --foreground: #edeae3;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -11,16 +12,19 @@
   --font-sans: var(--font-ranade);
   --font-body: var(--font-ranade);
   --font-hunt: var(--font-slab-digits), var(--font-bespoke-slab), Rockwell, Georgia, serif;
-  --color-ink: #07070a;
-  --color-bone: #edeae3;
-  --color-seal: #c8372b;
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-ink: #07070a;
+  --color-side: #0c0c10;
+  --color-panel: #141419;
+  --color-raise: #1f1e24;
+  --color-bone: #edeae3;
+  --color-dim: #bbb8b0;
+  --color-faint: #96938c;
+  --color-seal: #c8372b;
+  --color-alert: #f08a7e;
+  --color-claw: #e2574a;
+
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 body {
@@ -29,70 +33,251 @@ body {
   font-family: var(--font-ranade);
 }
 
-/* Slim scrollbar for the chat thread and composer. The OS default is a wide
-   opaque gutter that reads as a system widget bolted onto the panel; this is a
-   thin floating line instead. Both declarations are needed — `scrollbar-width`
-   covers Firefox and the standard, `::-webkit-scrollbar` covers Chromium and
-   Safari, and neither one alone reaches every browser. */
-.scroll-slim {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+button {
+  cursor: pointer;
 }
 
-.scroll-slim::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+button:disabled {
+  cursor: default;
 }
 
-.scroll-slim::-webkit-scrollbar-track {
-  background: transparent;
+button:focus-visible,
+a:focus-visible,
+textarea:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--color-bone);
+  outline-offset: 2px;
 }
 
-.scroll-slim::-webkit-scrollbar-thumb {
-  background: rgb(255 255 255 / 0.18);
-  border-radius: 999px;
+/* Scrolls, without a bar taking up room. */
+.no-bar {
+  scrollbar-width: none;
 }
 
-.scroll-slim::-webkit-scrollbar-thumb:hover {
-  background: rgb(255 255 255 / 0.32);
+.no-bar::-webkit-scrollbar {
+  display: none;
 }
 
-@keyframes hunt-blade-sway {
-  0%,
+/* The chat's motion. Each answers something that happened; the rings and the ink
+   lines are the only loops, and only while something is being done. */
+
+.rise {
+  animation: rise 0.55s var(--ease-out-soft) backwards;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.pop {
+  animation: pop 0.32s var(--ease-out-soft) backwards;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+.veil {
+  animation: veil 0.3s backwards;
+}
+
+@keyframes veil {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The job panel: from the right on a wide screen, from below on a phone. */
+.panel-in {
+  animation: from-below 0.42s var(--ease-out-soft) backwards;
+}
+
+@keyframes from-below {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes from-side {
+  from {
+    opacity: 0;
+    transform: translateX(90px);
+  }
+}
+
+@media (min-width: 768px) {
+  .panel-in {
+    animation: from-side 0.45s var(--ease-out-soft) backwards;
+  }
+}
+
+.drawer-in {
+  animation: drawer 0.38s var(--ease-out-soft) backwards;
+}
+
+@keyframes drawer {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+.ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(var(--still, 1));
+  animation: ring 1.8s ease-out infinite;
+}
+
+@keyframes ring {
+  from {
+    transform: scale(0.15);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* The claw mark draws itself when a job is marked applied. */
+.claw path {
+  stroke-dasharray: 1;
+  animation: draw 0.22s ease-out backwards;
+}
+
+.claw path:nth-child(2) {
+  animation-delay: 0.07s;
+}
+
+.claw path:nth-child(3) {
+  animation-delay: 0.14s;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.fill-in {
+  transform-origin: 0 50%;
+  animation: fill-in 0.7s 0.15s var(--ease-out-soft) backwards;
+}
+
+@keyframes fill-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.inkline {
+  display: block;
+  height: 9px;
+  border-radius: 5px;
+  background: rgb(237 234 227 / 0.2);
+  transform-origin: 0 50%;
+  animation: inkline 1.9s ease-in-out infinite;
+}
+
+@keyframes inkline {
+  0% {
+    transform: scaleX(0);
+  }
+  55%,
+  80% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
   100% {
-    transform: rotate(calc(var(--sway-deg, 4) * -1deg));
-  }
-  50% {
-    transform: rotate(calc(var(--sway-deg, 4) * 1deg));
+    transform: scaleX(1);
+    opacity: 0.25;
   }
 }
 
-@keyframes hunt-gust {
-  0%,
-  100% {
-    transform: rotate(-1.1deg);
-  }
-  50% {
-    transform: rotate(1.1deg);
+/* Grass along the bottom of the chat: it grows in, then lies lower once there is
+   something to read. */
+.grass-edge {
+  transform-origin: 50% 100%;
+  animation: grow 1.1s var(--ease-out-soft) backwards;
+  transition:
+    transform 0.8s var(--ease-out-soft),
+    opacity 0.8s;
+}
+
+.grass-low {
+  transform: scaleY(0.42);
+  opacity: 0.5;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
   }
 }
 
-@keyframes hunt-blossom-breathe {
-  0%,
-  100% {
-    transform: scale(1) rotate(0deg);
-    opacity: 0.85;
+.bloom {
+  animation: bloom 1.1s 0.25s var(--ease-out-soft) backwards;
+}
+
+@keyframes bloom {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-45deg);
   }
-  50% {
-    transform: scale(1.06) rotate(2deg);
+}
+
+/* The reading column. On a wide screen the icon strip is balanced by the same
+   space on the right, so the column sits in the middle of the window. In the components layer, so a screen's own padding
+   classes still apply. */
+@layer components {
+  .chat-col-box {
+    width: 100%;
+    max-width: 700px;
+    margin-inline: auto;
+    padding-inline: 20px;
+  }
+
+  @media (min-width: 768px) {
+    .chat-col-box {
+      box-sizing: content-box;
+      width: calc(100% - 48px);
+      max-width: 660px;
+      padding: 0 72px 0 0;
+    }
+  }
+}
+
+/* The chat moves aside for the job panel, or dims where there is no room. */
+.chat-col {
+  transition:
+    transform 0.45s var(--ease-out-soft),
+    opacity 0.3s;
+}
+
+@media (min-width: 768px) {
+  .chat-aside {
+    opacity: 0.22;
+  }
+}
+
+@media (min-width: 1270px) {
+  .chat-aside {
+    transform: translateX(-226px);
     opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [style*="hunt-blade-sway"],
-  [style*="hunt-gust"],
-  [style*="hunt-blossom-breathe"] {
+  *,
+  *::before,
+  *::after {
     animation: none !important;
+    transition: none !important;
   }
 }

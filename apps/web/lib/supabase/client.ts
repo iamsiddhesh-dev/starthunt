@@ -15,7 +15,7 @@ let cached: SupabaseClient | undefined;
 // user in a browser tab, and a fresh client per call would re-read cookies and
 // re-attach auth listeners on every render.
 //
-// Null when auth is not configured, which is what the account menu checks to
+// Null when auth is not configured, which is what the sign-in buttons check to
 // decide whether to offer sign-in at all — better than offering a button that
 // fails after a round trip to Google.
 export function createClient(): SupabaseClient | null {

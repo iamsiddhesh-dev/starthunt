@@ -185,7 +185,7 @@ export async function POST(req: Request) {
     trace.end("error");
     // Same rule as the chat route: the provider's own message (which has
     // carried an API-key complaint and a billing link before now) is logged,
-    // never rendered. JobCard prints this string straight into the card.
+    // never rendered. the draft view prints this string straight into the card.
     return Response.json({ error: agentErrorMessage(err, "draft generation failed") }, { status: 502 });
   }
 

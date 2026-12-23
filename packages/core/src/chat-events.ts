@@ -4,7 +4,7 @@
 import type { RankedMatch } from "./types";
 
 /** A button under the newest reply. Chosen by code, never by the model. */
-export type ChatAction = "attach-resume" | "remote-only";
+export type ChatAction = "attach-resume" | "remote-only" | "sign-in";
 
 export type ChatEvent =
   | { type: "conversation"; conversationId: string }

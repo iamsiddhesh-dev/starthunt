@@ -1,8 +1,8 @@
 "use client";
 
-// Shared by AccountMenu.tsx (the button) and GoogleAuthRetry.tsx (the
+// Shared by useAccount.ts (the buttons) and GoogleAuthRetry.tsx (the
 // always-mounted retry trigger — see that file for why it has to be separate
-// from AccountMenu). Kept in one place so both agree on the sessionStorage key
+// from those). Kept in one place so both agree on the sessionStorage key
 // and the retry-detection logic; two copies drifting apart is how this kind
 // of bug happens in the first place.
 
@@ -69,7 +69,7 @@ export async function beginGoogle(mode: "link" | "signin"): Promise<string | nul
   // straight to signInWithOAuth instead: after a sign-out the caller is on a
   // fresh anonymous session, and linkIdentity on that would only collide with
   // the identity already linked to the account this browser signed out of,
-  // then fall back anyway. See AccountMenu's onPrimaryClick, which picks
+  // then fall back anyway. See useAccount.ts, which picks
   // `mode` accordingly.
   const { error } =
     mode === "link"

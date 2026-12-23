@@ -1,36 +1,27 @@
 "use client";
 
-// Open-ended conversation. The old fixed 6-step script is gone: the agent
-// (lib/chat/agent.ts) decides what to say and when to act, and the thread never
-// reaches a terminal state — the composer stays live after results, drafts, or
-// anything else, so the user can keep going indefinitely.
+// Open-ended conversation: the agent (lib/chat/agent.ts) decides what to say and
+// when to act, and the thread never reaches a last step.
 //
-// The thread lives on the SERVER since Phase B. It used to be a useRef here,
-// replayed to a stateless /api/chat every turn, which meant a refresh, a tab
-// close or the back button destroyed the whole conversation. Now this component
-// loads it on mount and sends only what is new. Resume upload still goes
-// through /api/profile (a file can't travel in a chat message), and its outcome
-// is narrated back into the thread so the agent can react to it next turn.
+// The thread lives on the server, so this component loads it on mount and sends
+// only what is new. A file goes through /api/profile (it can't travel in a chat
+// message), and what was read from it is narrated back into the thread so the
+// agent can react. A file that is not taken is answered here, with no turn.
 //
 // What is on screen is decided by thread.ts. This component sends, streams, and
 // picks a turn back up after a reload or a dropped connection.
 
-import { uploadNarration } from "@/lib/chat/narration";
 import type { ChatAction } from "@starthunt/core";
 import { useEffect, useReducer, useRef, useState } from "react";
+import { uploadNarration } from "@/lib/chat/narration";
 import { fetchThread, streamTurn } from "./api";
 import ChatThread from "./ChatThread";
 import Composer, { type ComposerHandle } from "./Composer";
+import JobPanel from "./JobPanel";
 import SinceLastVisit from "./SinceLastVisit";
 import { emptyThread, reduceThread, type StoredMessage } from "./thread";
-import type { AttachKind } from "./types";
-
-// Pre-filled into the composer when the panel opens — the user confirms by
-// hitting Enter/Send, nothing is sent automatically. Every REPLY after this is
-// LLM-generated (see lib/chat/agent.ts's system prompt); this is just the seed
-// that kicks off the very first turn, since there's no prior message for the
-// agent to react to yet.
-export const OPENER_DRAFT = "hey, i'm here. help me find startup jobs";
+import type { AttachKind, RankedMatch } from "./types";
+import { FILE_MARK, MAX_UPLOAD_BYTES, uploadProblem } from "./words";
 
 // How often a turn that is running elsewhere is asked after.
 const POLL_MS = 1_500;
@@ -38,51 +29,60 @@ const POLL_MS = 1_500;
 const DROPPED = "lost you there, connection dropped. try that again?";
 
 interface ConversationPanelProps {
-  /**
-   * Which thread to open. Null means "whichever they were last in", which is
-   * what a normal mount wants. A specific id is what "new chat" passes, and is
-   * why this is a prop at all: the panel used to always resume the most recent
-   * thread, which after archiving one would have resumed the thread BEFORE it
-   * rather than the empty one just created.
-   */
+  /** Which thread to open. Null means whichever they were last in. */
   conversationId?: string | null;
-  /** Reports the live thread id up, so the account menu knows what to archive. */
+  /** A visitor who has not signed in. */
+  guest: boolean;
+  /** Reports the live thread id up, so "new chat" knows what to archive. */
   onConversationChange?: (id: string | null) => void;
+  /** Whether anything has been said yet. */
+  onEmptyChange?: (empty: boolean) => void;
+  onSignIn: () => void;
 }
 
 export default function ConversationPanel({
   conversationId = null,
+  guest,
   onConversationChange,
+  onEmptyChange,
+  onSignIn,
 }: ConversationPanelProps) {
   const [thread, dispatch] = useReducer(reduceThread, emptyThread);
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
   // Blocks the composer until the stored thread is on screen, so a fast typer
-  // cannot start a second conversation in the half-second before their first
-  // one loads.
+  // cannot start a second conversation before their first one loads.
   const [loading, setLoading] = useState(true);
   // Set when they send, so the thread jumps down to it.
   const [sends, setSends] = useState(0);
+  const [openJob, setOpenJob] = useState<RankedMatch | null>(null);
+  // Jobs marked applied while this thread is open, so rows and panel agree.
+  const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
 
-  // The one piece of conversation state the client still holds: which thread
-  // this is. Everything in it lives in Postgres. A ref rather than state
-  // because runTurn reads it in the same tick it is set — the first turn of a
-  // new thread learns the id from the stream itself.
+  // A ref rather than state because runTurn reads it in the same tick it is
+  // set: the first turn of a new thread learns the id from the stream itself.
   const conversationIdRef = useRef<string | null>(conversationId);
   // The last thing sent, to send again if it never arrived.
   const lastSentRef = useRef<{ message: string; displayText?: string } | null>(null);
   const composerRef = useRef<ComposerHandle>(null);
   const aliveRef = useRef(true);
 
-  // Kept in a ref so the mount effect below can call it without listing it as a
-  // dependency and re-running the whole thread load every time the parent
-  // hands down a new closure.
+  // In refs so the load effect below does not run again each time the parent
+  // hands down a new function.
   const onChangeRef = useRef(onConversationChange);
+  const onEmptyRef = useRef(onEmptyChange);
   useEffect(() => {
     onChangeRef.current = onConversationChange;
-  }, [onConversationChange]);
+    onEmptyRef.current = onEmptyChange;
+  }, [onConversationChange, onEmptyChange]);
 
-  // Every write to conversationIdRef goes through here, so the parent can never
-  // be holding an id the panel has already moved on from.
+  const empty = thread.messages.length === 0;
+  useEffect(() => {
+    if (!loading) onEmptyRef.current?.(empty);
+  }, [empty, loading]);
+
+  // Every write to conversationIdRef goes through here, so the parent is never
+  // holding an id the panel has moved on from.
   function setConversationId(id: string | null) {
     conversationIdRef.current = id;
     onChangeRef.current?.(id);
@@ -108,11 +108,8 @@ export default function ConversationPanel({
     }
   }
 
-  // Load the thread this panel is for: the one named by the prop, or the most
-  // recent live one when there is no prop. Runs once, when the panel opens —
-  // which is also what makes the back-to-hero-and-re-enter round trip work,
-  // since this component unmounts with the chat stage. "New chat" remounts it
-  // with a key, so this runs again for the new thread.
+  // Load the thread this panel is for. "New chat" and a past chat remount the
+  // panel with a new key, so this runs again for them.
   useEffect(() => {
     let cancelled = false;
     aliveRef.current = true;
@@ -124,11 +121,9 @@ export default function ConversationPanel({
         if (!openId) {
           const listRes = await fetch("/api/conversations");
           if (!listRes.ok) return;
-          const { conversations } = (await listRes.json()) as {
-            conversations: { id: string }[];
-          };
-          // Archived threads are already excluded server-side, so the most
-          // recent live one is the one they were last in.
+          const { conversations } = (await listRes.json()) as { conversations: { id: string }[] };
+          // Archived threads are already left out, so the first is the one they
+          // were last in.
           openId = conversations[0]?.id ?? null;
         }
         if (!openId || cancelled) return;
@@ -140,9 +135,7 @@ export default function ConversationPanel({
         dispatch({ type: "loaded", messages, running });
         if (running) void follow(openId);
       } catch (err) {
-        // An empty panel is a survivable failure — they can still type, and the
-        // first turn will start a fresh thread. Losing the old one silently is
-        // not great, so it goes in the console.
+        // They can still type, and the first turn starts a fresh thread.
         console.error("[chat] could not load the stored conversation:", err);
       } finally {
         if (!cancelled) setLoading(false);
@@ -193,7 +186,7 @@ export default function ConversationPanel({
     dispatch({ type: "note", text: DROPPED, retry: true });
   }
 
-  // "try again": find out how far it got, then ask for only what is missing.
+  // "Try again": find out how far it got, then ask for only what is missing.
   async function tryAgain() {
     const id = conversationIdRef.current;
     const last = lastSentRef.current;
@@ -236,63 +229,89 @@ export default function ConversationPanel({
     await runTurn({ message, displayText });
   }
 
-  async function handleSubmit(value: string) {
-    dispatch({ type: "said", text: value });
+  async function say(text: string) {
+    dispatch({ type: "said", text });
     setSends((n) => n + 1);
-    await send(value);
+    await send(text);
   }
 
   function handleAction(action: ChatAction) {
-    if (action === "attach-resume") return composerRef.current?.attachResume();
-    void handleSubmit("remote only, search again.");
+    if (action === "attach-resume") return composerRef.current?.attach("resume");
+    if (action === "sign-in") return onSignIn();
+    void say("remote only, search again.");
   }
 
-  // Resume upload. Parsed server-side, then the result is narrated into the
-  // thread as a user turn so the agent responds to it naturally rather than the
-  // UI printing a canned confirmation.
-  //
-  // The narration and the bubble differ, which is what `displayText` is for:
-  // the model is told what was actually parsed out of the file, the user sees
-  // "📎 cv.pdf". Storing both is why a reload shows the attachment again
-  // instead of the "(system: …)" line the model was given.
+  // The bubble and the narration differ, which is what `displayText` is for:
+  // they see the file's name, the model is told what was read from it. Both are
+  // stored, so a reload shows the file again and not the note to the model.
   async function handleAttach(file: File, attachKind: AttachKind) {
-    const label = attachKind === "linkedin" ? "linkedin pdf" : "resume";
-    const bubble = `📎 ${file.name}`;
+    const bubble = `${FILE_MARK}${file.name}`;
     dispatch({ type: "said", text: bubble });
     setSends((n) => n + 1);
+    const refuse = (text: string, signIn = false) => dispatch({ type: "upload-failed", text, signIn });
+    // Checked here as well: the server never sees a body this size.
+    if (file.size > MAX_UPLOAD_BYTES) return refuse(uploadProblem("too-big"));
     setBusy(true);
+    setReading(true);
 
     const form = new FormData();
     form.set(attachKind, file);
 
+    let parsed: Parameters<typeof uploadNarration>[1];
     try {
       const res = await fetch("/api/profile", { method: "POST", body: form });
-      const json = await res.json();
-      await send(uploadNarration(label, { ...json, ok: res.ok }), bubble);
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setBusy(false);
+        return refuse(uploadProblem(res.status, json.error), res.status === 429 && guest);
+      }
+      parsed = { ...json, ok: true };
     } catch (err) {
+      console.error("[chat] upload failed:", err);
       setBusy(false);
-      dispatch({ type: "note", text: `upload failed: ${(err as Error).message}`, retry: false });
+      return refuse("The upload didn't get through. Check your connection and try again.");
+    } finally {
+      setReading(false);
     }
+    await send(uploadNarration(attachKind === "linkedin" ? "linkedin pdf" : "resume", parsed), bubble);
   }
+
+  const applied = (job: RankedMatch) => !!job.applied || marked.has(job.jobId);
+  const aside = openJob ? "chat-aside" : "";
 
   return (
     <>
       {/* Out of the way once they are talking. */}
-      {sends === 0 && !busy && !loading && <SinceLastVisit onSearch={() => handleSubmit("search for new roles for me again.")} />}
-      <ChatThread thread={thread} busy={busy} sends={sends} onRetry={tryAgain} onAction={handleAction} />
-      <Composer
-        ref={composerRef}
-        // Composer seeds its textarea from initialValue on FIRST render only,
-        // so without a remount here the opener would never appear: the first
-        // render happens while the stored thread is still loading, when there
-        // is nothing to seed yet. Remounting is free — the box is empty and
-        // disabled for that whole window.
-        key={loading ? "loading" : "ready"}
-        disabled={busy || loading}
-        initialValue={!loading && thread.messages.length === 0 ? OPENER_DRAFT : undefined}
-        onSubmit={handleSubmit}
-        onAttach={handleAttach}
-      />
+      {sends === 0 && !busy && !loading && <SinceLastVisit onSearch={() => say("search for new roles for me again.")} />}
+      <div className={`chat-col flex min-h-0 flex-1 flex-col ${aside}`}>
+        <ChatThread
+          thread={thread}
+          busy={busy}
+          reading={reading}
+          loading={loading}
+          sends={sends}
+          openId={openJob?.jobId ?? null}
+          applied={applied}
+          onOpenJob={setOpenJob}
+          onRetry={tryAgain}
+          onAction={handleAction}
+          onAttach={(kind) => composerRef.current?.attach(kind)}
+          onStarter={say}
+        />
+      </div>
+      <div className={`chat-col chat-col-box relative shrink-0 pt-1.5 pb-4 max-md:px-3 md:pt-2.5 md:pb-7 ${aside}`}>
+        <Composer ref={composerRef} disabled={busy || loading} onSubmit={say} onAttach={handleAttach} />
+      </div>
+      {openJob && (
+        <JobPanel
+          // A new panel for each job, so nothing carries over from the last.
+          key={openJob.jobId}
+          job={openJob}
+          applied={applied(openJob)}
+          onApplied={(id) => setMarked((set) => new Set(set).add(id))}
+          onClose={() => setOpenJob(null)}
+        />
+      )}
     </>
   );
 }

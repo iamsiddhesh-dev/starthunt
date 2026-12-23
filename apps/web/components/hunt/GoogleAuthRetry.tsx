@@ -1,11 +1,11 @@
 "use client";
 
 // Mounted once at the app root (see app/layout.tsx) rather than living inside
-// AccountMenu, deliberately.
+// the account panel, deliberately.
 //
-// AccountMenu only exists once the chat panel is open, but Google's redirect
+// The account panel only exists once the chat is open, but Google's redirect
 // back after an identity-already-exists conflict always lands on `/` — the
-// HERO screen, where AccountMenu isn't mounted at all. An effect placed inside
+// HERO screen, where it is not mounted at all. An effect placed inside
 // it never ran. Confirmed live during the Phase A follow-up fix: the
 // `auth_error=identity_already_exists` param sat in the URL, unconsumed, for
 // 9+ seconds — until manually reopening the chat panel effectively retried it

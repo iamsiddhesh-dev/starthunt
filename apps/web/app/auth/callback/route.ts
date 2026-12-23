@@ -18,7 +18,7 @@ import { mergeUsers } from "@/lib/account/merge";
 export const MERGE_FROM_COOKIE = "sh_merge_from";
 
 // Set once, on every successful sign-in, and deliberately never cleared —
-// including by sign-out. Lets AccountMenu skip straight to signInWithOAuth
+// including by sign-out. Lets the sign-in buttons skip straight to signInWithOAuth
 // instead of trying linkIdentity first on a later sign-in from this browser.
 //
 // Without this: sign-out clears the session, so the next getOrCreateUser()
