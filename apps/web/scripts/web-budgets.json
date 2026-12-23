@@ -1,0 +1,23 @@
+{
+  "why": "Sizes sit just above what was measured on 2026-12-24. Times and the score have more room, because CI machines vary.",
+  "screens": {
+    "phone": {
+      "score": 65,
+      "lcpMs": 5000,
+      "cls": 0.05,
+      "scriptKb": 250,
+      "imageKb": 210,
+      "fontKb": 120,
+      "mainThreadMs": 1000
+    },
+    "desktop": {
+      "score": 85,
+      "lcpMs": 2500,
+      "cls": 0.05,
+      "scriptKb": 250,
+      "imageKb": 370,
+      "fontKb": 120,
+      "mainThreadMs": 1000
+    }
+  }
+}

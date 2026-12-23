@@ -1,0 +1,117 @@
+import { expect, test } from "@playwright/test";
+import { FOUND, JOBS, openChat, say, serve } from "./fake";
+
+// Uncaught errors fail a test whatever it was checking.
+const errors: string[] = [];
+test.beforeEach(({ page }) => {
+  errors.length = 0;
+  page.on("pageerror", (e) => errors.push(e.message));
+});
+test.afterEach(() => expect(errors).toEqual([]));
+
+test("the first screen leads into the chat", async ({ page }) => {
+  await serve(page);
+  await page.goto("/");
+  await expect(page.getByAltText(/woodcut-style tiger/)).toBeVisible();
+  await page.getByRole("button", { name: /start hunt/ }).click();
+  await expect(page.getByRole("heading", { name: /Show me your resume/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Attach resume", exact: true })).toBeVisible();
+});
+
+test("search, open a job, draft a message and mark it applied", async ({ page }) => {
+  await openChat(page, {
+    stream: [
+      { type: "step", message: "Looking through the job database" },
+      { type: "jobs", jobs: JOBS },
+      { type: "text", message: "6 roles worth a look. I'd start with this one." },
+      { type: "actions", actions: ["remote-only"] },
+    ],
+  });
+  await say(page, "find me frontend roles");
+
+  const words = page.getByText("6 roles worth a look");
+  const card = page.getByRole("button", { name: /See how to pitch it/ });
+  await expect(card).toContainText("86% match");
+  // The words lead into the cards.
+  expect((await words.boundingBox())!.y).toBeLessThan((await card.boundingBox())!.y);
+  await expect(page.getByRole("button", { name: "Show 1 more" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remote only" })).toBeVisible();
+
+  await card.click();
+  const panel = page.getByRole("complementary", { name: "Job details" });
+  await expect(panel).toContainText("Lead with this");
+  await expect(panel.getByRole("link", { name: "Apply on their site" })).toHaveAttribute("href", "https://example.com/apply");
+
+  await panel.getByRole("button", { name: "Draft a message" }).click();
+  await expect(panel.getByText("Application: Frontend Engineer")).toBeVisible();
+  await panel.getByRole("tab", { name: "LinkedIn" }).click();
+  await expect(panel).toContainText("of 300 characters");
+  await panel.getByRole("button", { name: "Back to the job" }).click();
+
+  await panel.getByRole("button", { name: "Mark applied" }).click();
+  await expect(panel.getByRole("button", { name: "Applied" })).toBeDisabled();
+  await panel.getByRole("button", { name: "Close job" }).click();
+  await expect(panel).toBeHidden();
+  await expect(card).toContainText("Applied");
+});
+
+test("Escape closes a job and gives the keyboard back", async ({ page }) => {
+  await openChat(page, { messages: FOUND });
+  const card = page.getByRole("button", { name: /See how to pitch it/ });
+  await card.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Close job" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("complementary", { name: "Job details" })).toBeHidden();
+  await expect(card).toBeFocused();
+});
+
+test("a guest at a limit is offered sign-in", async ({ page }) => {
+  await openChat(page, {
+    guest: true,
+    stream: [
+      { type: "error", message: "That's your free search for today." },
+      { type: "actions", actions: ["sign-in"] },
+    ],
+  });
+  await say(page, "find me backend roles");
+  await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+});
+
+test("a reply that never arrives can be asked for again", async ({ page }) => {
+  await openChat(page, { stream: [] });
+  await say(page, "hello");
+  await expect(page.getByText("connection dropped")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("a resume too big to send is refused on the spot", async ({ page }) => {
+  await openChat(page);
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "big.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(4.2 * 1024 * 1024) });
+  await expect(page.getByText("over 4 MB")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Attach another file" })).toBeVisible();
+});
+
+test("delete stays locked until the phrase is typed", async ({ page, isMobile }) => {
+  await openChat(page, { guest: true });
+  if (isMobile) {
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page.getByRole("button", { name: "Not signed in" }).click();
+  } else {
+    await page.getByRole("button", { name: "Account", exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Delete my data" }).click();
+  const confirm = page.getByRole("button", { name: "Delete everything" });
+  await expect(confirm).toBeDisabled();
+  await page.getByLabel(/to confirm/).fill("delete everything");
+  await expect(confirm).toBeEnabled();
+});
+
+test("nothing moves for someone who asked for less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openChat(page, { messages: FOUND });
+  await expect(page.getByRole("button", { name: /See how to pitch it/ })).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
