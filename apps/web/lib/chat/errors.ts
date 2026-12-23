@@ -31,9 +31,9 @@ function isAbortError(err: unknown): boolean {
 const COPY: Record<ChatFailure, string> = {
   // Honest about the cause without the stack trace or the billing link: every
   // free-tier key in the chain is rate-limited, and waiting really does fix it.
-  quota: "arre my brain's rate-limited right now, too many people typing at once. give me a minute and hit me again, i'll pick up right here.",
-  timeout: "that one took way too long so i bailed on it. try me again, usually i'm quicker than that.",
-  unknown: "something glitched on my end, not yours. say that again and i'll have another go?",
+  quota: "Arre, my brain's rate-limited right now, too many people typing at once. Give me a minute and hit me again, I'll pick up right here.",
+  timeout: "That one took way too long so I bailed on it. Try me again, usually I'm quicker than that.",
+  unknown: "Something glitched on my end, not yours. Say that again and I'll have another go?",
 };
 
 // Logs the real error server-side, returns the line to show. Always call this

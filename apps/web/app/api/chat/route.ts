@@ -187,7 +187,7 @@ export async function POST(req: Request) {
       return Response.json({ error: "Nothing to answer again." }, { status: 400 });
     }
     // Another tab, or a retry pressed twice.
-    if (await runningTurn(existing!.id)) return refused("still writing that one, give me a second.");
+    if (await runningTurn(existing!.id)) return refused("Still writing that one, give me a second.");
   }
 
   // Quota, BEFORE the thread is touched (SCALE-PLAN D.2). Deliberately ahead of

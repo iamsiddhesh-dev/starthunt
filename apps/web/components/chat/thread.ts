@@ -46,7 +46,7 @@ export type ThreadAction =
   /** The stored thread, and the turn still being answered if there is one. */
   | { type: "loaded"; messages: StoredMessage[]; running: RunningTurn | null };
 
-export const UNANSWERED = "my reply to that never made it. try again?";
+export const UNANSWERED = "My reply to that never made it. Try again?";
 
 // "Reading the 24 closest jobs", then "read 8 of 24 jobs": one line that counts up.
 const COUNTING = /^read(ing)? /i;
