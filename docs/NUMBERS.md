@@ -515,3 +515,45 @@ Two runs on one account: not an average. The limit of 15 searches a run is about
 First run in GitHub Actions (run 51361584670, one opted-in account): 0 sent, 1
 skipped, 0 failed, 2,883 tokens, 8.9 s in the script and 44 s for the job. It
 searched and found nothing that scored 50.
+
+## The first screen
+
+2026-12-24. Production build on one laptop, installed Chrome 159, median of 5
+Lighthouse runs (3 for the idle measure). Before is `main` at `98c36ea`; after
+is the change that draws the first screen with still art and CSS. Both with
+`pnpm --filter web build && pnpm --filter web measure:web`, raw output in
+`apps/web/scripts/results/web-before.json` and `web-after.json`.
+
+| Phone | Before | After |
+|---|---|---|
+| Lighthouse performance score | 34 | 82 |
+| Largest contentful paint | 5.76 s | 3.21 s |
+| Cumulative layout shift | 0.83 | 0 |
+| Total blocking time | 646 ms | 394 ms |
+| Main thread busy in 10 idle seconds, CPU slowed 4x | 7,544 ms | 46 ms |
+| Style recalculations in those 10 s | 589 | 8 |
+| Images downloaded | 557.5 KB | 191.4 KB |
+| Fonts downloaded | 222.6 KB | 110.5 KB |
+| Everything downloaded | 1,159.5 KB | 671.9 KB |
+
+| Desktop | Before | After |
+|---|---|---|
+| Lighthouse performance score | 93 | 99 |
+| Largest contentful paint | 1.27 s | 0.84 s |
+| Cumulative layout shift | 0 | 0 |
+| Total blocking time | 138 ms | 33 ms |
+| Main thread busy in 10 idle seconds, CPU slowed 4x | 9,503 ms | 54 ms |
+| Images downloaded | 566.4 KB | 346.9 KB |
+| Fonts downloaded | 222.6 KB | 110.5 KB |
+| Everything downloaded | 1,168.4 KB | 827.3 KB |
+
+| Both | Before | After | How to check |
+|---|---|---|---|
+| First-load JavaScript of `/`, gzipped | 275.0 KB | 149.0 KB | `measure:bundle` |
+| Type families | 5 | 2 | `lib/fonts.ts`; the digits face reuses a Ranade file |
+
+- These are lab numbers from a local server, not from visitors. The phone score
+  is Lighthouse's simulated slow network and slow processor.
+- Phone largest paint is still above the 2.5 s line that counts as good.
+- The script total downloaded in the first 4 s barely moved (339 to 330 KB): the
+  chat's code is now fetched when the page is idle, not before it.

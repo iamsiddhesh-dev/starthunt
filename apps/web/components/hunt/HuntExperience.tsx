@@ -1,89 +1,79 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import HeroStage from "./HeroStage";
-import HuntChatFrame from "./HuntChatFrame";
-import InkWipe, { type InkWipePhase } from "./InkWipe";
+// The first screen, the leap, and the chat behind it. The chat's code is not
+// part of the first load: it is fetched when the page is idle, or as soon as
+// they reach for the headline, and the ink stays up until it has arrived.
 
-// Total time from click to the DOM swap happening fully hidden under ink —
-// must match the sum of InkWipe's "active" delay+duration in InkWipe.tsx.
-const WIPE_COVER_MS = (0.88 + 0.55) * 1000;
-const WIPE_REVEAL_MS = (0.1 + 0.32) * 1000;
+import { useEffect, useRef, useState } from "react";
+import HeroStage from "./HeroStage";
+import InkWipe, { type Ink } from "./InkWipe";
+import { INK, playLeap } from "./leap";
+
+const loadChat = () => import("./HuntChatFrame");
+type ChatFrame = Awaited<ReturnType<typeof loadChat>>["default"];
+
+// A failure here is tried again at the tap, which reports it.
+const prefetch = () => void loadChat().catch(() => {});
 
 export default function HuntExperience() {
-  const reducedMotion = useReducedMotion();
-  const [stage, setStage] = useState<"hero" | "chat">("hero");
-  const [igniting, setIgniting] = useState(false);
-  const [inkPhase, setInkPhase] = useState<InkWipePhase>("hidden");
-  const impactPointRef = useRef<{ x: number; y: number } | null>(null);
-  const [impactPoint, setImpactPoint] = useState<{ x: number; y: number } | null>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
+  const leapingRef = useRef(false);
+  const [Chat, setChat] = useState<{ Frame: ChatFrame; reducedMotion: boolean } | null>(null);
+  const [ink, setInk] = useState<Ink | null>(null);
 
-  const handleImpactPoint = useCallback((point: { x: number; y: number }) => {
-    impactPointRef.current = point;
-    setImpactPoint(point);
+  useEffect(() => {
+    let idle = 0;
+    const whenQuiet = () => {
+      // Safari has no requestIdleCallback.
+      idle = window.requestIdleCallback ? window.requestIdleCallback(prefetch) : window.setTimeout(prefetch, 2_000);
+    };
+    if (document.readyState === "complete") whenQuiet();
+    else window.addEventListener("load", whenQuiet, { once: true });
+    return () => {
+      window.removeEventListener("load", whenQuiet);
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+    };
   }, []);
 
-  function ignite() {
-    if (igniting || stage === "chat") return;
+  async function ignite() {
+    if (leapingRef.current || !heroRef.current) return;
+    leapingRef.current = true;
 
-    if (reducedMotion) {
-      setStage("chat");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const chat = loadChat();
+    const at = reducedMotion ? null : playLeap(heroRef.current);
+    if (at) setInk({ ...at, revealing: false });
+    const covered = new Promise((done) => setTimeout(done, at ? (INK.delay + INK.cover) * 1000 : 0));
+
+    try {
+      const [mod] = await Promise.all([chat, covered]);
+      setChat({ Frame: mod.default, reducedMotion });
+    } catch (err) {
+      // Usually a new deployment since the page was opened: only a reload helps.
+      console.error("[hero] could not load the chat:", err);
+      window.location.reload();
       return;
     }
-
-    setIgniting(true);
-    setInkPhase("active");
-
-    window.setTimeout(() => {
-      setStage("chat");
-      setInkPhase("revealing");
-    }, WIPE_COVER_MS);
-
-    window.setTimeout(() => {
-      setInkPhase("hidden");
-      setIgniting(false);
-    }, WIPE_COVER_MS + WIPE_REVEAL_MS);
+    if (!at) return;
+    setInk({ ...at, revealing: true });
+    setTimeout(() => setInk(null), (INK.fadeDelay + INK.fade) * 1000);
   }
 
   function back() {
-    setStage("hero");
-    setIgniting(false);
-    setInkPhase("hidden");
+    leapingRef.current = false;
+    setChat(null);
+    setInk(null);
   }
 
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-ink">
-      <AnimatePresence mode="wait" initial={false}>
-        {stage === "hero" ? (
-          <motion.div
-            key="hero"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reducedMotion ? 0.2 : 0.15 }}
-          >
-            <HeroStage
-              igniting={igniting}
-              reduced={!!reducedMotion}
-              onIgnite={ignite}
-              onImpactPoint={handleImpactPoint}
-            />
-          </motion.div>
-        ) : (
-          <motion.div
-            key="chat"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reducedMotion ? 0.2 : 0.2, delay: reducedMotion ? 0 : 0.05 }}
-          >
-            <HuntChatFrame onBack={back} reducedMotion={!!reducedMotion} />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {!reducedMotion && <InkWipe phase={inkPhase} origin={impactPoint} />}
+      {Chat ? (
+        <Chat.Frame onBack={back} reducedMotion={Chat.reducedMotion} />
+      ) : (
+        <HeroStage ref={heroRef} onIgnite={ignite} onIntent={prefetch} />
+      )}
+      {ink && <InkWipe ink={ink} />}
     </div>
   );
 }

@@ -1,0 +1,298 @@
+/* The first screen. Phone below 768px, tablet below 1024px, desktop above, as
+   Tailwind's md and lg. The pictures come from scripts/build-hero-art.mjs. */
+
+.hero {
+  /* Size of the tiger's square box; rings, light and shadow follow it. */
+  --edge: min(62vh, 96vw);
+}
+
+.box {
+  width: var(--edge);
+  height: var(--edge);
+  left: 50%;
+  top: 0;
+  margin-left: calc(var(--edge) / -2);
+}
+
+/* Water, centred on the raised paw. */
+.rings {
+  position: absolute;
+  left: 30%;
+  top: 43%;
+  max-width: none;
+  transform: translate(-50%, -50%);
+}
+
+.glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 58vh;
+  height: 58vh;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0.08;
+  background: radial-gradient(circle, rgb(237 234 227 / 0.55) 0%, rgb(237 234 227 / 0.12) 45%, transparent 72%);
+}
+
+.shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 1vh;
+  width: 40vh;
+  height: 5vh;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  opacity: 0.42;
+  background: radial-gradient(ellipse, rgb(0 0 0 / 0.95) 0%, rgb(0 0 0 / 0.5) 45%, transparent 75%);
+}
+
+.tiger {
+  position: relative;
+  transform-origin: 50% 100%;
+  transition: transform 0.35s ease-out;
+}
+
+.breathe {
+  transform-origin: 50% 100%;
+  animation: breathe 7s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    transform: translateY(-7.5px) scale(1.018);
+  }
+}
+
+/* The engraved hatch and grain of a printing plate, one small tile each. */
+.plate {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(52deg, rgb(237 234 227 / 0.018) 0 1px, transparent 1px 7px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.05'/%3E%3C/svg%3E");
+}
+
+/* Strips that repeat sideways. The height is 1.35 times the layer, for the
+   blades that stand above it. */
+.grass {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-position: left bottom;
+  background-size: auto 100%;
+  /* Drawn scaled down, the bottom row of a tile bleeds into its top row. */
+  clip-path: inset(4px 0 0 0);
+}
+
+.grassBack {
+  height: 16.2vh;
+  background-image: url("/hero/grass-back-phone.svg");
+}
+
+.grassFront {
+  height: 24.3vh;
+  background-image: url("/hero/grass-front-phone.svg");
+}
+
+.scrim,
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.scrim {
+  background: linear-gradient(to top, #07070a 12%, rgb(7 7 10 / 0.93) 34%, rgb(7 7 10 / 0.55) 52%, transparent 74%);
+}
+
+.vignette {
+  z-index: 25;
+  background: radial-gradient(ellipse 90% 80% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.42) 100%);
+}
+
+.headline {
+  background: transparent;
+}
+
+.claws path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.22s ease-out;
+}
+
+.claws path:nth-child(2) {
+  transition-delay: 0.04s;
+}
+
+.claws path:nth-child(3) {
+  transition-delay: 0.08s;
+}
+
+.headline:focus-visible .claws path {
+  stroke-dashoffset: 0;
+}
+
+.hero:has(.headline:focus-visible) .tiger {
+  transform: scale(1.02);
+}
+
+@media (hover: hover) {
+  .headline:hover .claws path {
+    stroke-dashoffset: 0;
+  }
+
+  .hero:has(.headline:hover) .tiger {
+    transform: scale(1.02);
+  }
+}
+
+.wave {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0);
+}
+
+.soft {
+  transition: opacity 0.2s;
+}
+
+/* The leap: everything else holds still or gets out of the way. */
+.hero[data-leaping] .breathe {
+  animation: none;
+}
+
+.hero[data-leaping] .tiger {
+  z-index: 30;
+}
+
+.hero[data-leaping] .claws {
+  opacity: 0;
+}
+
+.hero[data-leaping] .soft {
+  opacity: 0;
+}
+
+/* The ink wipe. Its times are set inline, from leap.ts. */
+.ink {
+  position: fixed;
+  z-index: 40;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  pointer-events: none;
+  transform: scale(0);
+  animation: ink ease-in forwards;
+}
+
+.inkOut {
+  transform: scale(var(--ink-scale));
+  animation: ink-out ease-out forwards;
+}
+
+@keyframes ink {
+  to {
+    transform: scale(var(--ink-scale));
+  }
+}
+
+@keyframes ink-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (min-width: 768px) {
+  .hero {
+    --edge: min(88vh, 72vw);
+  }
+
+  .box {
+    left: auto;
+    top: auto;
+    margin-left: 0;
+    right: -8vh;
+    bottom: -16vh;
+  }
+
+  .glow {
+    width: 76vh;
+    height: 76vh;
+    opacity: 0.09;
+  }
+
+  .shadow {
+    bottom: 2vh;
+    width: 52vh;
+    height: 8vh;
+    opacity: 0.45;
+  }
+
+  .tiger {
+    opacity: 0.95;
+  }
+
+  .grassBack {
+    height: 18.9vh;
+    background-image: url("/hero/grass-back-tablet.svg");
+  }
+
+  .grassFront {
+    height: 28.35vh;
+    background-image: url("/hero/grass-front-tablet.svg");
+  }
+
+  .scrim {
+    background: linear-gradient(100deg, #07070a 0%, rgb(7 7 10 / 0.94) 26%, rgb(7 7 10 / 0.6) 48%, transparent 72%);
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero {
+    --edge: min(116vh, 62vw);
+  }
+
+  .box {
+    right: -12vh;
+    bottom: -14vh;
+  }
+
+  .glow {
+    width: 90vh;
+    height: 90vh;
+    opacity: 0.1;
+  }
+
+  .shadow {
+    width: 62vh;
+    height: 9vh;
+    opacity: 0.5;
+  }
+
+  .tiger {
+    opacity: 1;
+  }
+
+  .grassBack {
+    height: 20.25vh;
+    background-image: url("/hero/grass-back-desktop.svg");
+  }
+
+  .grassFront {
+    height: 32.4vh;
+    background-image: url("/hero/grass-front-desktop.svg");
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero *,
+  .hero *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -6,7 +6,8 @@
 // and the retry-detection logic; two copies drifting apart is how this kind
 // of bug happens in the first place.
 
-import { createClient } from "@/lib/supabase/client";
+// The Supabase client is imported inside beginGoogle: the root layout needs
+// this file, and a static import put 66 KB of it in every first load.
 
 // Persisted rather than kept in React state, because a redirect to Google and
 // back is a full page load — component state does not survive it, but
@@ -45,6 +46,7 @@ export function hasPendingRetry(): boolean {
 // re-render — and keeping setState out of it is what lets GoogleAuthRetry run
 // this straight from an effect with nothing else to coordinate.
 export async function beginGoogle(mode: "link" | "signin"): Promise<string | null> {
+  const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
   if (!supabase) return "not_configured";
 

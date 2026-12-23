@@ -1,46 +1,32 @@
-"use client";
+// A disc of ink that grows from the bite until it covers the screen, hiding the
+// change from the first screen to the chat, then fades to show it.
 
-import { motion } from "framer-motion";
+import styles from "./hero.module.css";
+import { INK } from "./leap";
 
-export type InkWipePhase = "hidden" | "active" | "revealing";
-
-interface InkWipeProps {
-  phase: InkWipePhase;
-  origin: { x: number; y: number } | null;
+export interface Ink {
+  x: number;
+  y: number;
+  revealing: boolean;
 }
 
-// A black disc anchored at the bite point, scaling up until it swallows the
-// viewport — this is what hides the hero→chat swap. Once the swap has
-// happened underneath (fully hidden), it fades out to reveal the chat frame,
-// so the slide never shows a seam.
-export default function InkWipe({ phase, origin }: InkWipeProps) {
-  if (!origin) return null;
-
+export default function InkWipe({ ink }: { ink: Ink }) {
+  // Times its radius of 5px: the size on the board, or more on a screen too big
+  // for that.
+  const reach = Math.hypot(Math.max(ink.x, window.innerWidth - ink.x), Math.max(ink.y, window.innerHeight - ink.y));
+  const [duration, delay] = ink.revealing ? [INK.fade, INK.fadeDelay] : [INK.cover, INK.delay];
   return (
-    <motion.div
-      className="pointer-events-none fixed z-40 rounded-full bg-ink"
-      style={{
-        left: origin.x,
-        top: origin.y,
-        width: "10px",
-        height: "10px",
-        translateX: "-50%",
-        translateY: "-50%",
-      }}
-      initial={{ scale: 0, opacity: 1 }}
-      animate={
-        phase === "hidden"
-          ? { scale: 0, opacity: 1 }
-          : phase === "active"
-            ? { scale: 400, opacity: 1 }
-            : { scale: 400, opacity: 0 }
-      }
-      transition={
-        phase === "active"
-          ? { delay: 0.88, duration: 0.55, ease: "easeIn" }
-          : phase === "revealing"
-            ? { delay: 0.1, duration: 0.32, ease: "easeOut" }
-            : { duration: 0 }
+    <div
+      aria-hidden
+      className={ink.revealing ? `${styles.ink} ${styles.inkOut}` : styles.ink}
+      style={
+        {
+          left: ink.x,
+          top: ink.y,
+          animationDuration: `${duration}s`,
+          animationDelay: `${delay}s`,
+          "--ink-scale": Math.max(420, Math.ceil(reach / 5) + 2),
+        } as React.CSSProperties
       }
     />
   );

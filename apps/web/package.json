@@ -36,6 +36,7 @@
     "measure:llm": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/measure-llm.ts",
     "measure:bundle": "node scripts/measure-bundle.mjs",
     "measure:web": "node scripts/measure-web.mjs",
+    "build:hero-art": "node scripts/build-hero-art.mjs",
     "measure:latency": "node node_modules/tsx/dist/cli.mjs scripts/measure-latency.ts",
     "test": "vitest run",
     "eval:freeze": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/eval-freeze.ts",

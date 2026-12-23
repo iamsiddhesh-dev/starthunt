@@ -1,0 +1,104 @@
+// The still pictures of the first screen: the tiger in two sizes and formats,
+// the rings of water around its paw, and a strip of grass per layer and screen.
+// The output is committed; run this again only to change the art.
+//
+//   pnpm --filter web build:hero-art
+
+import { mkdirSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import sharp from "sharp";
+
+const SOURCE = join("art", "tiger.png");
+const OUT = join("public", "hero");
+const BONE = "#edeae3";
+const INK = "#07070a";
+
+mkdirSync(OUT, { recursive: true });
+
+/** The same pseudo-random numbers every run. */
+const hash = (i) => {
+  const v = Math.sin(i * 12.9898) * 43758.5453;
+  return v - Math.floor(v);
+};
+const f = (n) => n.toFixed(1);
+const svg = (width, height, viewBox, body) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${viewBox}">${body}</svg>\n`;
+
+// Water seen at an angle: flat ellipses, brightest by the paw, the outer ones
+// broken into arcs.
+function rings(count) {
+  let body = "";
+  let reach = 0;
+  for (let i = 0; i < count; i++) {
+    const rx = 46 * 1.205 ** i;
+    const t = i / (count - 1);
+    const [h1, h2, h3] = [1, 2, 3].map((k) => hash(i * 5 + k));
+    const dash =
+      i < 5 ? "" : ` stroke-dasharray="${f(10 + h1 * 46)} ${f(9 + h2 * 30)}" stroke-dashoffset="${f(h3 * 240)}"`;
+    body +=
+      `<ellipse rx="${f(rx)}" ry="${f(rx * 0.42)}" fill="none" stroke="${BONE}" ` +
+      `stroke-width="${(1.7 * (1 - t) + 0.55).toFixed(2)}" opacity="${(0.34 * (1 - t) ** 1.35 + 0.035).toFixed(3)}"${dash}/>`;
+    reach = rx;
+  }
+  const w = Math.ceil(reach + 2) * 2;
+  const h = Math.ceil(reach * 0.42 + 2) * 2;
+  return svg(w, h, `${-w / 2} ${-h / 2} ${w} ${h}`, body);
+}
+
+// One layer of grass as a strip that repeats sideways. `tall` is the height of
+// the layer; a few blades stand above it, so the picture is 1.35 times that.
+// CSS sets the same ratio (components/hunt/hero.module.css).
+function grass({ width, tall, count, opacity, stroke, seed }) {
+  const height = Math.round(tall * 1.35);
+  const blades = Math.round(count * Math.max(0.65, Math.min(2.2, width / 420)));
+  let body = "";
+  for (let i = 0; i < blades; i++) {
+    const s = seed * 7919 + i * 13;
+    const [h1, h2, h3, h4, h5] = [1, 2, 3, 4, 5].map((k) => hash(s + k));
+    const at = -20 + ((i + h1 * 0.95) / blades) * (width + 40);
+    const long = tall * (0.4 + h2 * h2 * 0.95);
+    const lean = (h3 - 0.5) * long * 0.5;
+    const half = 2.2 + h4 * 4.4;
+    // Drawn again a strip away when it crosses an edge, so the repeat has no seam.
+    const reach = Math.abs(lean) + half;
+    const copies = [at, ...(at - reach < 0 ? [at + width] : []), ...(at + reach > width ? [at - width] : [])];
+    for (const x of copies) {
+      const tipX = x + lean;
+      const tipY = height - long;
+      const cX = x + lean * 0.22;
+      const cY = height - long * 0.55;
+      body +=
+        `<path d="M${f(x - half)} ${height}Q${f(cX - half * 0.55)} ${f(cY)} ${f(tipX)} ${f(tipY)}` +
+        `Q${f(cX + half * 0.55)} ${f(cY)} ${f(x + half)} ${height}Z" fill="${BONE}" opacity="${((0.45 + h5 * 0.55) * opacity).toFixed(2)}"/>` +
+        `<path d="M${f(x)} ${height}Q${f(cX)} ${f(cY)} ${f(tipX)} ${f(tipY)}" fill="none" stroke="${INK}" ` +
+        `stroke-width="${(stroke * 0.3).toFixed(2)}" opacity="${(0.4 * opacity).toFixed(2)}"/>`;
+    }
+  }
+  return svg(width, height, `0 0 ${width} ${height}`, body);
+}
+
+const drawings = {
+  "rings-desktop": rings(22),
+  "rings-tablet": rings(17),
+  "rings-phone": rings(11),
+  "grass-back-desktop": grass({ width: 1440, tall: 135, count: 46, opacity: 0.3, stroke: 1.5, seed: 1 }),
+  "grass-front-desktop": grass({ width: 1440, tall: 216, count: 34, opacity: 0.62, stroke: 2.4, seed: 40 }),
+  "grass-back-tablet": grass({ width: 834, tall: 156, count: 38, opacity: 0.3, stroke: 1.4, seed: 1 }),
+  "grass-front-tablet": grass({ width: 834, tall: 234, count: 26, opacity: 0.6, stroke: 2.2, seed: 40 }),
+  "grass-back-phone": grass({ width: 390, tall: 101, count: 30, opacity: 0.32, stroke: 1.4, seed: 1 }),
+  "grass-front-phone": grass({ width: 390, tall: 152, count: 20, opacity: 0.6, stroke: 2.1, seed: 40 }),
+};
+for (const [name, body] of Object.entries(drawings)) writeFileSync(join(OUT, `${name}.svg`), body);
+
+for (const width of [800, 1200]) {
+  const resized = sharp(SOURCE).resize(width, width, { fit: "inside", withoutEnlargement: true });
+  await resized.clone().avif({ quality: 55, effort: 6 }).toFile(join(OUT, `tiger-${width}.avif`));
+  await resized.clone().webp({ quality: 80, effort: 6 }).toFile(join(OUT, `tiger-${width}.webp`));
+}
+
+const { width, height } = await sharp(SOURCE).metadata();
+console.log(`source ${width}x${height}, ${statSync(SOURCE).size} bytes`);
+for (const name of [800, 1200].flatMap((w) => [`tiger-${w}.avif`, `tiger-${w}.webp`])) {
+  console.log(`${name} ${statSync(join(OUT, name)).size} bytes`);
+}
+for (const name of Object.keys(drawings)) console.log(`${name}.svg ${statSync(join(OUT, `${name}.svg`)).size} bytes`);

@@ -1,0 +1,95 @@
+{
+  "url": "http://localhost:3123/",
+  "runs": 5,
+  "screens": {
+    "phone": {
+      "lighthouse": {
+        "score": 82,
+        "lcpMs": 3210,
+        "tbtMs": 394,
+        "cls": 0
+      },
+      "downloads": {
+        "scriptKb": 329.6,
+        "imageKb": 191.4,
+        "fontKb": 110.5,
+        "totalKb": 671.9,
+        "fontFiles": 5,
+        "fontFamilies": 3,
+        "images": [
+          {
+            "path": "/hero/tiger-800.avif",
+            "kb": 187.8
+          },
+          {
+            "path": "/hero/rings-phone.svg",
+            "kb": 0.8
+          },
+          {
+            "path": "image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.05'/%3E%3C/svg%3E",
+            "kb": 0
+          },
+          {
+            "path": "/hero/grass-back-phone.svg",
+            "kb": 1.6
+          },
+          {
+            "path": "/hero/grass-front-phone.svg",
+            "kb": 1.3
+          }
+        ]
+      },
+      "idle": {
+        "mainThreadMs": 46,
+        "scriptMs": 1,
+        "styleRecalcs": 8,
+        "layouts": 0
+      }
+    },
+    "desktop": {
+      "lighthouse": {
+        "score": 99,
+        "lcpMs": 841,
+        "tbtMs": 33,
+        "cls": 0
+      },
+      "downloads": {
+        "scriptKb": 329.6,
+        "imageKb": 346.9,
+        "fontKb": 110.5,
+        "totalKb": 827.3,
+        "fontFiles": 5,
+        "fontFamilies": 3,
+        "images": [
+          {
+            "path": "/hero/tiger-1200.avif",
+            "kb": 338.3
+          },
+          {
+            "path": "/hero/rings-desktop.svg",
+            "kb": 1
+          },
+          {
+            "path": "image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.05'/%3E%3C/svg%3E",
+            "kb": 0
+          },
+          {
+            "path": "/hero/grass-front-desktop.svg",
+            "kb": 3.4
+          },
+          {
+            "path": "/hero/grass-back-desktop.svg",
+            "kb": 4.2
+          }
+        ]
+      },
+      "idle": {
+        "mainThreadMs": 54,
+        "scriptMs": 1,
+        "styleRecalcs": 7,
+        "layouts": 0
+      }
+    }
+  },
+  "chrome": "159.0.8154.113"
+}
