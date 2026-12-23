@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Markdown from "./LazyMarkdown";
 import type { RankedMatch } from "./types";
 
 interface OutreachDrafts {
@@ -79,16 +80,21 @@ export default function JobCard({ job }: { job: RankedMatch }) {
         <span className="font-medium text-zinc-200">
           {job.leadProofType === "experience" ? "Lead with (experience):" : "Lead with (project):"}
         </span>{" "}
-        {job.leadProof}
+        <Markdown inline text={job.leadProof} />
       </div>
       {job.standoutProject && (
         <div className="mt-1 text-[13px] leading-snug">
-          <span className="font-medium text-zinc-200">Also worth mentioning:</span> {job.standoutProject}
+          <span className="font-medium text-zinc-200">Also worth mentioning:</span>{" "}
+          <Markdown inline text={job.standoutProject} />
         </div>
       )}
-      <div className="mt-1 text-[13px] leading-snug text-zinc-300">{job.rationale}</div>
+      <div className="mt-1 text-[13px] leading-snug text-zinc-300">
+        <Markdown inline text={job.rationale} />
+      </div>
       {job.gaps.length > 0 && (
-        <div className="mt-1 text-[12px] leading-snug text-amber-400">Gaps: {job.gaps.join("; ")}</div>
+        <div className="mt-1 text-[12px] leading-snug text-amber-400">
+          Gaps: <Markdown inline text={job.gaps.join("; ")} />
+        </div>
       )}
 
       <div className="mt-2.5 flex flex-wrap items-center gap-2">

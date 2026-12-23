@@ -1,0 +1,327 @@
+{
+  "label": "before",
+  "measuredAt": "2026-12-22T16:16:33.961Z",
+  "oldPage": true,
+  "rows": [
+    {
+      "turn": 1,
+      "kind": "chat",
+      "moment": {
+        "at": 400
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 2,
+      "kind": "chat",
+      "moment": {
+        "at": 800
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 3,
+      "kind": "chat",
+      "moment": {
+        "at": 1200
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 4,
+      "kind": "chat",
+      "moment": {
+        "at": 1700
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 5,
+      "kind": "chat",
+      "moment": {
+        "at": 2200
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 6,
+      "kind": "chat",
+      "moment": {
+        "at": 2700
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 7,
+      "kind": "chat",
+      "moment": {
+        "at": 3200
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 8,
+      "kind": "chat",
+      "moment": {
+        "at": 3700
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 9,
+      "kind": "chat",
+      "moment": {
+        "at": 4200
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 10,
+      "kind": "chat",
+      "moment": {
+        "at": 4700
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 11,
+      "kind": "search",
+      "moment": {
+        "at": 500
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 12,
+      "kind": "search",
+      "moment": {
+        "at": 1000
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 13,
+      "kind": "search",
+      "moment": {
+        "at": 1700
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 14,
+      "kind": "search",
+      "moment": {
+        "at": 2400
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 15,
+      "kind": "search",
+      "moment": {
+        "at": 3100
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 16,
+      "kind": "search",
+      "moment": {
+        "at": 3800
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 17,
+      "kind": "search",
+      "moment": {
+        "at": 4500
+      },
+      "received": true,
+      "cardsSeen": false,
+      "cardsLost": false,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 0,
+      "charsBehind": 0,
+      "finishedFirst": false,
+      "lost": true
+    },
+    {
+      "turn": 18,
+      "kind": "search",
+      "moment": {
+        "afterCards": 0
+      },
+      "received": true,
+      "cardsSeen": true,
+      "cardsLost": false,
+      "answered": true,
+      "notice": false,
+      "charsSeen": 137,
+      "charsBehind": 0,
+      "finishedFirst": true,
+      "lost": false
+    },
+    {
+      "turn": 19,
+      "kind": "search",
+      "moment": {
+        "afterCards": 20
+      },
+      "received": true,
+      "cardsSeen": true,
+      "cardsLost": true,
+      "answered": false,
+      "notice": false,
+      "charsSeen": 146,
+      "charsBehind": 146,
+      "finishedFirst": true,
+      "lost": true
+    },
+    {
+      "turn": 20,
+      "kind": "search",
+      "moment": {
+        "afterCards": 100
+      },
+      "received": true,
+      "cardsSeen": true,
+      "cardsLost": false,
+      "answered": true,
+      "notice": false,
+      "charsSeen": 146,
+      "charsBehind": 0,
+      "finishedFirst": true,
+      "lost": false
+    }
+  ]
+}

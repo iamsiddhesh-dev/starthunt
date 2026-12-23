@@ -56,6 +56,9 @@ export function createWorkersAi(apiKey: string, accountId?: string) {
     baseURL: workersAiBaseURL(accountId),
     apiKey,
     supportsStructuredOutputs: true,
+    // Asks for the token counts at the end of a stream. Without it a streamed
+    // reply counts as free.
+    includeUsage: true,
     fetch: workersAiFetch,
   });
 }

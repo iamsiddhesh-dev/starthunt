@@ -1,10 +1,10 @@
 // Conversational chat endpoint. Takes ONE new message, runs one agent turn, and
-// streams newline-delimited JSON back.
+// streams newline-delimited JSON back (the events are ChatEvent in
+// @starthunt/core).
 //
-// Events: {type:"conversation"} once, when a thread was just created,
-// {type:"status"} while a tool works, {type:"jobs"} for result cards,
-// {type:"meme"} for a reaction image, {type:"text"} for the agent's reply,
-// {type:"error"} if the turn fails.
+// The turn is saved as it happens (lib/chat/turns.ts): a card before it is sent,
+// the words so far about once a second. A function that dies, or a tab that
+// closes, loses nothing the user was shown.
 //
 // Stateful since Phase B. The client used to own the transcript and resend the
 // whole thing every turn, which meant a refresh destroyed the conversation and
@@ -12,7 +12,9 @@
 // thread now lives in Postgres (lib/chat/conversations.ts) and the request body
 // carries only what is new.
 
+import type { ChatEvent } from "@starthunt/core";
 import type { ModelMessage } from "ai";
+import { after } from "next/server";
 import { runChatTurn, type AgentEvent } from "@/lib/chat/agent";
 import {
   appendMessages,
@@ -25,6 +27,15 @@ import {
   storeSummary,
   type NewMessage,
 } from "@/lib/chat/conversations";
+import {
+  claimLostTurns,
+  finishTurn,
+  keepShown,
+  runningTurn,
+  saveTurn,
+  startTurn,
+  type TurnCharge,
+} from "@/lib/chat/turns";
 import { agentErrorMessage } from "@/lib/chat/errors";
 import { topMatchesLine } from "@/lib/chat/top-matches";
 import type { RankedMatch } from "@/lib/agent/match";
@@ -63,6 +74,9 @@ interface ChatRequest {
   // the resume-upload path uses it: the model is told what was parsed out of
   // the file, the user sees "📎 cv.pdf".
   displayText?: string;
+  // Answer the last message again, without storing it a second time: for a
+  // reply that was cut off or never came.
+  retry?: boolean;
 }
 
 // How many raw messages go to the model verbatim. Everything older is folded
@@ -83,9 +97,21 @@ const DEGRADED_KEEP = RAW_KEEP * 2;
 // The most the summary may take out of the turn, so the reply still has time.
 const SUMMARY_BUDGET_MS = 15_000;
 
-type StreamEvent = AgentEvent | { type: "conversation"; conversationId: string };
+// How often the words written so far are saved.
+const TEXT_SAVE_MS = 1_000;
 
-type StoredTurn = { role: string; kind: string; content: string };
+// Said to the model, not stored: it is asked to answer a message it half answered.
+const ANSWER_AGAIN = "(system: your last reply got cut off before the end. answer my last message again.)";
+
+type StoredTurn = { role: string; kind: string; content: string; display?: unknown };
+
+const wasCut = (row: StoredTurn) => !!(row.display as { cut?: boolean } | null)?.cut;
+
+const ndjson = { "Content-Type": "application/x-ndjson", "Cache-Control": "no-cache" };
+
+/** A refusal is a normal reply in the agent's voice, so the status stays 200. */
+const refused = (message: string) =>
+  new Response(JSON.stringify({ type: "error", message } satisfies ChatEvent) + "\n", { headers: ndjson });
 
 const toModelMessages = (rows: StoredTurn[]): ModelMessage[] =>
   rows.map((m) => ({
@@ -128,7 +154,8 @@ export async function POST(req: Request) {
     typeof body.displayText === "string" ? body.displayText.trim() : "",
   );
 
-  if (!message) {
+  const retry = body.retry === true;
+  if (!message && !retry) {
     return Response.json({ error: "message is required." }, { status: 400 });
   }
 
@@ -157,6 +184,18 @@ export async function POST(req: Request) {
     if (!existing) {
       return Response.json({ error: "Not found." }, { status: 404 });
     }
+    // Before anything is added to the thread, so what a dead turn left behind
+    // comes first.
+    await claimLostTurns(userId, existing.id);
+  }
+
+  if (retry) {
+    const pending = existing ? await loadTurnContext(existing.id, existing.summaryThrough) : [];
+    if (!pending.some((m) => m.role === "user")) {
+      return Response.json({ error: "Nothing to answer again." }, { status: 400 });
+    }
+    // Another tab, or a retry pressed twice.
+    if (await runningTurn(existing!.id)) return refused("still writing that one, give me a second.");
   }
 
   // Quota, BEFORE the thread is touched (SCALE-PLAN D.2). Deliberately ahead of
@@ -181,10 +220,7 @@ export async function POST(req: Request) {
     // gets a sentence in the agent's voice instead of a status code — which is
     // exactly what SCALE-PLAN's verification asks for. Status stays 200
     // because the request was understood and answered; the answer is no.
-    return new Response(
-      JSON.stringify({ type: "error", message: quotaMessage("chat_turn", isAnonymous) }) + "\n",
-      { headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-cache" } },
-    );
+    return refused(quotaMessage("chat_turn", isAnonymous));
   }
 
   // The day's token budget (lib/usage/tokens.ts). Checked after the turn quota
@@ -193,10 +229,7 @@ export async function POST(req: Request) {
   if (!budget.allowed) {
     await refund(userId, "chat_turn", quota);
     console.log(`[chat] token budget refused ${userId}: ${budget.used}/${budget.limit} tokens today`);
-    return new Response(
-      JSON.stringify({ type: "error", message: tokenBudgetMessage(isAnonymous) }) + "\n",
-      { headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-cache" } },
-    );
+    return refused(tokenBudgetMessage(isAnonymous));
   }
   // Adds up every model call this request makes on the shared keys, summary
   // included, and charges it once the turn has settled.
@@ -226,25 +259,41 @@ export async function POST(req: Request) {
   // fails or the deadline fires, what they typed is still in the thread — the
   // alternative loses their message on exactly the turns that already went
   // badly.
-  await appendMessages(conversationId, [
-    {
-      role: "user",
-      kind: "text",
-      content: message,
-      ...(displayText && displayText !== message ? { display: { text: displayText } } : {}),
-    },
-  ]);
-  if (!created) await ensureTitle(conversationId, displayText || message);
+  if (!retry) {
+    await appendMessages(conversationId, [
+      {
+        role: "user",
+        kind: "text",
+        content: message,
+        ...(displayText && displayText !== message ? { display: { text: displayText } } : {}),
+      },
+    ]);
+    if (!created) await ensureTitle(conversationId, displayText || message);
+  }
+
+  // From here the turn is visible as running, and can be recovered if this
+  // function dies.
+  const charges: TurnCharge[] = quota.chargedDay ? [{ action: "chat_turn", day: quota.chargedDay }] : [];
+  const turnId = await startTurn(conversationId, charges);
 
   // Everything not yet folded into the summary, oldest first.
   const pending = await loadTurnContext(conversationId, summaryThrough);
+  // Answering again: the half reply is left out, and if something else of that
+  // turn was shown (cards), the model is told why it is being asked twice. Only
+  // what the model reads changes; the summary still counts stored rows.
+  const toHistory = (rows: StoredTurn[]): ModelMessage[] => {
+    if (!retry) return toModelMessages(rows);
+    const whole = rows.filter((m) => !wasCut(m));
+    if (whole.at(-1)?.role !== "user") whole.push({ role: "user", kind: "text", content: ANSWER_AGAIN });
+    return toModelMessages(whole);
+  };
 
   let summary = priorSummary;
   let history: ModelMessage[];
 
   if (pending.length > RAW_KEEP) {
     const fold = pending.slice(0, pending.length - RAW_KEEP);
-    history = toModelMessages(pending.slice(-RAW_KEEP));
+    history = toHistory(pending.slice(-RAW_KEEP));
     try {
       const signal = AbortSignal.timeout(Math.max(1_000, Math.min(SUMMARY_BUDGET_MS, deadlineAt - Date.now())));
       const rolled = await trace.run(() =>
@@ -262,8 +311,8 @@ export async function POST(req: Request) {
       // just computed, which is correct for THIS turn's prompt — it covers the
       // same messages either way; it is only the stored watermark that keeps
       // the other turn's further-along version.
-      const stored = await storeSummary(conversationId, rolled, summaryThrough + fold.length);
-      if (!stored) {
+      const kept = await storeSummary(conversationId, rolled, summaryThrough + fold.length);
+      if (!kept) {
         console.warn(
           `[chat] rolling summary not stored — another turn on ${conversationId} folded further first.`,
         );
@@ -274,72 +323,111 @@ export async function POST(req: Request) {
       // unfolded messages are not lost from this turn's context entirely.
       console.error("[chat] rolling summary failed, degrading to a wider window:", err);
       reportError(err, "rolling summary");
-      history = toModelMessages(pending.slice(-DEGRADED_KEEP));
+      history = toHistory(pending.slice(-DEGRADED_KEEP));
     }
   } else {
-    history = toModelMessages(pending);
+    history = toHistory(pending);
   }
 
   const memeIds = await recentMemeIds(conversationId);
 
   const encoder = new TextEncoder();
+  // Nobody is reading once the tab is closed, but the turn carries on and is
+  // saved, so the function has to be kept alive until it has.
+  let closed = false;
+  let done: (charged?: Promise<unknown>) => void = () => {};
+  const finished = new Promise<unknown>((resolve) => (done = resolve));
+  try {
+    after(() => finished);
+  } catch {
+    // Not inside a request (a test).
+  }
+
   const stream = new ReadableStream({
     async start(controller) {
-      // Past the deadline the stream is closed but the abandoned turn may still
-      // be inside a tool and try to emit; enqueueing on a closed controller
-      // throws. Drop those instead — nobody is reading.
-      let closed = false;
-      const enqueue = (event: StreamEvent) => {
-        if (closed) return;
-        controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+      const enqueue = (event: ChatEvent) => {
+        if (!closed) controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
       };
 
-      // What this turn produced, appended to the thread once it ends. Collected
-      // as events fire rather than reconstructed afterwards, so a turn that
-      // dies at the deadline still persists the cards and memes the user
-      // actually saw.
-      const produced: NewMessage[] = [];
+      // Saves to the running turn, one after another, so a later one never
+      // lands before an earlier one. A failed save must not fail the turn.
+      let saves = Promise.resolve();
+      const save = (patch: Parameters<typeof saveTurn>[1]) => {
+        saves = saves.then(() => saveTurn(turnId, patch)).catch((err) => reportError(err, "save running turn"));
+      };
+      // Cards and memes, stored in the order they were shown.
+      let cards = Promise.resolve();
+      const show = (event: ChatEvent, row: NewMessage, hasCards = false) => {
+        cards = cards.then(async () => {
+          try {
+            await keepShown(turnId, conversationId, row, hasCards);
+          } catch (err) {
+            console.error("[chat] failed to persist a card:", err);
+            reportError(err, "persist turn");
+          }
+          enqueue(event);
+        });
+        return cards;
+      };
 
+      // The words of the reply the user has been sent.
+      let written = "";
+      let savedAt = 0;
+      // Set once the turn is settled: an abandoned one may still be working.
+      let over = false;
       // What to hand back if the turn fails. Job cards are the one thing worth
       // paying for on their own: once they are on screen, the charges stand.
       const searchCharges: QuotaVerdict[] = [];
       let cardsDelivered: RankedMatch[] = [];
 
-      const send = (event: AgentEvent) => {
-        if (event.type === "jobs" && event.jobs?.length && !closed) cardsDelivered = event.jobs;
-        if (event.type === "jobs" && event.jobs) {
-          produced.push({
-            role: "assistant",
-            kind: "jobs",
-            content: jobsLine(event.jobs),
-            display: {
-              // Ids only. persistRun writes every field of a match to the
-              // `matches` table already; the cards are rehydrated by joining
-              // matches -> jobs -> companies. A result whose persist failed has
-              // no matchId and simply will not survive a reload — the same
-              // rows that already gate the draft button.
-              matchIds: event.jobs
-                .map((j) => j.matchId)
-                .filter((id): id is string => typeof id === "string"),
-            },
-          });
-        } else if (event.type === "meme" && event.url) {
-          produced.push({
-            role: "assistant",
-            kind: "meme",
-            // Without this line the agent has no record of having sent a meme
-            // and will send another next turn, which is exactly the spam the
-            // pacing rule exists to stop.
-            content: `(sent a meme: ${event.alt ?? "reaction image"})`,
-            display: {
-              url: event.url,
-              alt: event.alt,
-              caption: event.caption,
-              memeId: event.memeId,
-            },
-          });
+      const send = (event: AgentEvent): void | Promise<void> => {
+        if (over) return;
+        switch (event.type) {
+          case "text-delta":
+            written += event.delta;
+            enqueue(event);
+            if (Date.now() - savedAt >= TEXT_SAVE_MS) {
+              savedAt = Date.now();
+              save({ text: written });
+            }
+            return;
+          case "text-drop":
+            written = "";
+            save({ text: "" });
+            return enqueue(event);
+          case "step":
+            save({ step: event.message });
+            return enqueue(event);
+          case "jobs":
+            if (event.jobs.length) cardsDelivered = event.jobs;
+            // A search that found nothing is stored for the model to see, but
+            // puts nothing on screen.
+            return show(event, {
+              role: "assistant",
+              kind: "jobs",
+              content: jobsLine(event.jobs),
+              display: {
+                // Ids only. persistRun writes every field of a match to the
+                // `matches` table already; the cards are rehydrated by joining
+                // matches -> jobs -> companies. A result whose persist failed has
+                // no matchId and simply will not survive a reload — the same
+                // rows that already gate the draft button.
+                matchIds: event.jobs.map((j) => j.matchId).filter((id): id is string => typeof id === "string"),
+              },
+            }, event.jobs.length > 0);
+          case "meme":
+            return show(event, {
+              role: "assistant",
+              kind: "meme",
+              // Without this line the agent has no record of having sent a meme
+              // and will send another next turn, which is exactly the spam the
+              // pacing rule exists to stop.
+              content: `(sent a meme: ${event.alt ?? "reaction image"})`,
+              display: { url: event.url, alt: event.alt, caption: event.caption, memeId: event.memeId },
+            });
+          default:
+            return enqueue(event);
         }
-        enqueue(event);
       };
 
       // The client needs the id before it can send a second message, and this
@@ -371,11 +459,17 @@ export async function POST(req: Request) {
         signal: abort.signal,
         isAnonymous,
         callerKeys,
-        onSearchCharge: (charge) => searchCharges.push(charge),
+        onSearchCharge: (charge) => {
+          searchCharges.push(charge);
+          if (charge.chargedDay) {
+            charges.push({ action: "search", day: charge.chargedDay });
+            save({ charges });
+          }
+        },
       })));
       // Charged when the turn settles, even one abandoned at the deadline: the
       // provider counted those tokens whether or not anyone read the answer.
-      void turn.then(
+      const charged = turn.then(
         () => chargeTokens(userId, meter.total),
         () => chargeTokens(userId, meter.total),
       );
@@ -385,6 +479,8 @@ export async function POST(req: Request) {
       // the deadline, why it was slow is the only thing worth knowing.
       turn.catch((err) => console.error("[chat] abandoned turn later failed:", err));
 
+      let reply: { text: string; cut?: boolean } | undefined;
+      let failure: string | undefined;
       try {
         const { text } = await Promise.race([turn, deadline]);
         // Only on a turn that actually completed. Bookkeeping for the "last
@@ -394,51 +490,67 @@ export async function POST(req: Request) {
         // Empty text is handled inside runChatTurn now, by looking at what the
         // turn actually did — the old canned nudge line here is what users were
         // getting instead of their results.
-        enqueue({ type: "text", message: text });
-        produced.push({ role: "assistant", kind: "text", content: text });
+        reply = { text };
         trace.end("ok");
       } catch (err) {
         trace.end("error");
         // The real error goes to the server log; the user gets one line in the
         // agent's voice. A provider's message must never reach a chat bubble.
-        // Deliberately NOT stored: an error line is this request failing, not
-        // something the agent said, and replaying it into the model next turn
-        // would have it apologising for an outage the user already saw.
         const apology = agentErrorMessage(err, "turn failed");
-        if (cardsDelivered.length > 0) {
+        if (written) {
+          // Part of a reply is on screen. Keep it, and say that is all of it.
+          reply = { text: written, cut: true };
+        } else if (cardsDelivered.length > 0) {
           // The search worked and only the words about it failed, which is
           // likely right after one: the re-rank has just spent the minute's
           // tokens. An error under the results would read as a failed search.
-          const line = topMatchesLine(cardsDelivered);
-          enqueue({ type: "text", message: line });
-          produced.push({ role: "assistant", kind: "text", content: line });
+          reply = { text: topMatchesLine(cardsDelivered) };
         } else {
-          enqueue({ type: "error", message: apology });
+          // Deliberately NOT stored: an error line is this request failing, not
+          // something the agent said, and replaying it into the model next turn
+          // would have it apologising for an outage the user already saw.
+          failure = apology;
           // Awaited before the stream closes, for the same reason as below.
           await refund(userId, "chat_turn", quota);
           for (const charge of searchCharges) await refund(userId, "search", charge);
         }
       } finally {
+        over = true;
         clearTimeout(timer);
         abort.abort();
+        // Awaited before the stream closes. On a serverless platform the
+        // isolate can be frozen the moment the response completes, so an
+        // un-awaited write here is a write that sometimes does not happen.
+        await cards;
+        await saves;
         try {
-          // Awaited before the stream closes. On a serverless platform the
-          // isolate can be frozen the moment the response completes, so an
-          // un-awaited write here is a write that sometimes does not happen.
-          await appendMessages(conversationId, produced);
+          await finishTurn(
+            turnId,
+            conversationId,
+            reply && {
+              role: "assistant",
+              kind: "text",
+              content: reply.text,
+              ...(reply.cut ? { display: { cut: true } } : {}),
+            },
+          );
         } catch (err) {
-          // The user has already seen the reply; losing it from history is bad
-          // but not worth turning a successful turn into an error.
+          // The user still gets the reply; losing it from history is bad but not
+          // worth turning a successful turn into an error.
           console.error("[chat] failed to persist turn:", err);
           reportError(err, "persist turn");
         }
+        if (reply) enqueue({ type: "text", message: reply.text, ...(reply.cut ? { cut: true } : {}) });
+        if (failure) enqueue({ type: "error", message: failure, retry: true });
+        if (!closed) controller.close();
         closed = true;
-        controller.close();
+        done(charged);
       }
+    },
+    cancel() {
+      closed = true;
     },
   });
 
-  return new Response(stream, {
-    headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-cache" },
-  });
+  return new Response(stream, { headers: ndjson });
 }

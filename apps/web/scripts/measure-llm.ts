@@ -59,11 +59,11 @@ async function main() {
     );
   }
 
-  console.log("\ntask and provider              tries    ok     p50     p95     max  failed");
+  console.log("\ntask and provider              tries    ok     p50     p95     max  first  failed");
   for (const a of summarizeAttempts(observations)) {
     const failed = Object.entries(a.failed).map(([k, v]) => `${k} ${v}`).join(", ");
     console.log(
-      `${a.key.padEnd(30)} ${String(a.attempts).padStart(5)} ${String(a.ok).padStart(5)} ${seconds(a.p50Ms).padStart(7)} ${seconds(a.p95Ms).padStart(7)} ${seconds(a.maxMs).padStart(7)}  ${failed}`,
+      `${a.key.padEnd(30)} ${String(a.attempts).padStart(5)} ${String(a.ok).padStart(5)} ${seconds(a.p50Ms).padStart(7)} ${seconds(a.p95Ms).padStart(7)} ${seconds(a.maxMs).padStart(7)} ${seconds(a.firstP50Ms).padStart(6)}  ${failed}`,
     );
   }
 }

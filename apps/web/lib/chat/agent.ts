@@ -13,9 +13,9 @@
 // Workers AI (the same gpt-oss-120b) as the backup. See chatModelChain().
 
 import {
-  generateText,
   hasToolCall,
   stepCountIs,
+  streamText,
   tool,
   type LanguageModel,
   type ModelMessage,
@@ -23,7 +23,7 @@ import {
 } from "ai";
 import { z } from "zod";
 import { and, eq } from "drizzle-orm";
-import { fence } from "@starthunt/core";
+import { createReleaser, fence, type ChatEvent } from "@starthunt/core";
 import { db } from "@/lib/db";
 import { matches, profiles, runs } from "@/db/schema";
 import { ownWords, safeReply, theySaid } from "@/lib/chat/guards";
@@ -50,19 +50,10 @@ import {
   TOOL_NOTES,
 } from "@starthunt/llm/prompts";
 
-export interface AgentEvent {
-  type: "status" | "jobs" | "text" | "error" | "meme";
-  message?: string;
-  jobs?: RankedMatch[];
-  // "meme" only. memeId is present for curated hits, absent for Klipy ones;
-  // the client sends it back next turn so the same image doesn't repeat.
-  url?: string;
-  alt?: string;
-  caption?: string;
-  memeId?: string;
-}
+export type AgentEvent = Exclude<ChatEvent, { type: "conversation" }>;
 
-export type Emit = (event: AgentEvent) => void;
+// A card or a meme is saved before it is sent, so tools wait for those.
+export type Emit = (event: AgentEvent) => void | Promise<void>;
 
 export interface ToolContext {
   userId: string;
@@ -334,7 +325,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
 
         ctx.onSearchCharge?.(searchQuota);
 
-        ctx.emit({ type: "status", message: "searching the job database…" });
+        ctx.emit({ type: "step", message: "looking through the job database" });
         // Never let anything below this line throw uncaught. If it does, the
         // exception does not become a server error page — the AI SDK catches
         // an uncaught tool-execute error and hands the raw thing to the MODEL
@@ -358,7 +349,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
             locationPref: locationPref as LocationPref,
             teamSizeBucket: teamSizeBucket as TeamSizeBucket,
             excludeJobIds,
-            log: (m) => ctx.emit({ type: "status", message: m }),
+            onStep: (message) => ctx.emit({ type: "step", message }),
             // So the LLM re-rank — the expensive part of a search — runs on the
             // user's own key when they have one.
             caller: ctx.callerKeys,
@@ -386,7 +377,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         }
 
         ctx.collectedJobs = jobs;
-        ctx.emit({ type: "jobs", jobs });
+        await ctx.emit({ type: "jobs", jobs });
 
         // Hand the model a compact summary, NOT the full objects — it only
         // needs enough to comment intelligently, and the cards carry the rest.
@@ -472,7 +463,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
 
         ctx.sentMemeThisTurn = true;
         if (picked.id) ctx.recentMemeIds.push(picked.id);
-        ctx.emit({
+        await ctx.emit({
           type: "meme",
           url: picked.url,
           alt: picked.alt,
@@ -532,6 +523,30 @@ export function buildSystemPrompt(tools: ToolSet, gate: ToolGate): string {
   return sections.join("\n\n");
 }
 
+type Releaser = ReturnType<typeof createReleaser>;
+
+// Run one call, sending its words to the browser as they are written. A step
+// that is followed by another was the model talking on its way to a tool, not
+// the reply, so those words are taken back.
+async function streamReply(options: Parameters<typeof streamText>[0], releaser: Releaser, emit: Emit) {
+  // Errors are thrown below; the default also prints them.
+  const result = streamText({ ...options, onError: () => {} });
+  for await (const part of result.stream) {
+    if (part.type === "start-step") {
+      if (releaser.sent) emit({ type: "text-drop" });
+      releaser.reset();
+    } else if (part.type === "text-delta") {
+      const words = releaser.push(part.text);
+      if (words) emit({ type: "text-delta", delta: words });
+    } else if (part.type === "error") {
+      throw part.error;
+    } else if (part.type === "abort") {
+      throw options.abortSignal?.reason ?? new DOMException("The turn was stopped.", "AbortError");
+    }
+  }
+  return result;
+}
+
 export interface ChatTurnResult {
   text: string;
   jobs: RankedMatch[];
@@ -584,27 +599,35 @@ async function closingText(params: {
   toolCallCount: number;
   collectedJobs: RankedMatch[];
   signal?: AbortSignal;
+  releaser: Releaser;
+  emit: Emit;
 }): Promise<string> {
   const { model, system, history, responseMessages, toolCallCount, collectedJobs, signal } = params;
 
   if (!signal?.aborted) {
     try {
-      const forced = await withTask("closing", () => generateText({
-        model,
-        system,
-        messages: [
-          ...history,
-          ...responseMessages,
+      const text = await withTask("closing", async () => {
+        const forced = await streamReply(
           {
-            role: "user",
-            content:
-              "(system: you spent this turn's whole tool budget and said nothing back. reply NOW in words, in your normal voice: one or two lines on what you just found or did, then the next step. no tools left to call.)",
+            model,
+            system,
+            messages: [
+              ...history,
+              ...responseMessages,
+              {
+                role: "user",
+                content:
+                  "(system: you spent this turn's whole tool budget and said nothing back. reply NOW in words, in your normal voice: one or two lines on what you just found or did, then the next step. no tools left to call.)",
+              },
+            ],
+            abortSignal: signal,
+            maxRetries: 0,
           },
-        ],
-        abortSignal: signal,
-        maxRetries: 0,
-      }), PERSONA_PROMPT_ID);
-      const text = forced.text.trim();
+          params.releaser,
+          params.emit,
+        );
+        return (await forced.text).trim();
+      }, PERSONA_PROMPT_ID);
       if (text) return text;
     } catch (err) {
       // One extra completion is a nicety, not a requirement — a failure here
@@ -679,7 +702,18 @@ export async function runChatTurn({
     ...history,
   ];
 
-  const result = await withPrompt(PERSONA_PROMPT_ID, () => generateText({
+  // Every line the model wrote goes through this before anyone sees it, both
+  // while it is being written and once it is whole.
+  const shown = (text: string) =>
+    safeReply(text, [
+      profileRow?.portfolioUrl,
+      githubUrlOf(profileRow),
+      ...(ctx.givenLinks ?? []),
+      ...ctx.collectedJobs.map((j) => j.applyUrl),
+    ]);
+  const releaser = createReleaser(shown);
+
+  const result = await withPrompt(PERSONA_PROMPT_ID, () => streamReply({
     model,
     system,
     messages,
@@ -694,7 +728,13 @@ export async function runChatTurn({
     // The model does its own fallback and waiting (see tryInOrder). SDK retries
     // on top slept up to 37s on a busy model while another one sat idle.
     maxRetries: 0,
-  }));
+  }, releaser, emit));
+  const [steps, finalText, totalUsage, toolCalls] = await Promise.all([
+    result.steps,
+    result.text,
+    result.totalUsage,
+    result.toolCalls,
+  ]);
 
   // The binding constraint on this whole application is Groq's 8,000 tokens per
   // MINUTE — not latency, not storage — and without this line it is invisible.
@@ -704,30 +744,21 @@ export async function runChatTurn({
   // capacity numbers cannot be read without once users bring their own keys. A
   // boolean only; never the key, never the last4.
   console.log(
-    `[chat] tokens in=${result.totalUsage.inputTokens ?? "?"} out=${result.totalUsage.outputTokens ?? "?"}`,
-    `steps=${result.steps.length} tools=${Object.keys(tools).length}`,
+    `[chat] tokens in=${totalUsage.inputTokens ?? "?"} out=${totalUsage.outputTokens ?? "?"}`,
+    `steps=${steps.length} tools=${Object.keys(tools).length}`,
     `byok=${Boolean(callerKeys?.groq)}`,
   );
-
-  // Every line the model wrote goes through this before anyone sees it.
-  const shown = (text: string) =>
-    safeReply(text, [
-      profileRow?.portfolioUrl,
-      githubUrlOf(profileRow),
-      ...(ctx.givenLinks ?? []),
-      ...ctx.collectedJobs.map((j) => j.applyUrl),
-    ]);
 
   // Unless another search in the same step did put jobs on screen.
   if (ctx.fixedReply && ctx.collectedJobs.length === 0) return { text: ctx.fixedReply, jobs: ctx.collectedJobs };
 
-  const text = result.text.trim();
+  const text = finalText.trim();
   if (text) return { text: shown(text), jobs: ctx.collectedJobs };
 
   // The turn ended on a search that found jobs: say so from the results. A
   // search that ran and found none falls through to closingText, because
   // "nothing found" needs the model's own words.
-  const searched = result.steps.some((st) => st.toolCalls.some((c) => c.toolName === "searchJobs"));
+  const searched = steps.some((st) => st.toolCalls.some((c) => c.toolName === "searchJobs"));
   if (searched && ctx.collectedJobs.length > 0) {
     return { text: topMatchesLine(ctx.collectedJobs), jobs: ctx.collectedJobs };
   }
@@ -735,9 +766,9 @@ export async function runChatTurn({
   // Tracing for whether the step budget is what's actually running out — the
   // plan raises stepCountIs(6) only if this says it is.
   console.warn("[chat] turn produced no text", {
-    steps: result.steps.length,
-    finishReason: result.finishReason,
-    toolCalls: result.toolCalls.map((c) => c.toolName),
+    steps: steps.length,
+    finishReason: await result.finishReason,
+    toolCalls: toolCalls.map((c) => c.toolName),
   });
 
   return {
@@ -745,10 +776,12 @@ export async function runChatTurn({
       model,
       system,
       history: messages,
-      responseMessages: result.responseMessages,
-      toolCallCount: result.toolCalls.length,
+      responseMessages: await result.responseMessages,
+      toolCallCount: toolCalls.length,
       collectedJobs: ctx.collectedJobs,
       signal,
+      releaser,
+      emit,
     })),
     jobs: ctx.collectedJobs,
   };

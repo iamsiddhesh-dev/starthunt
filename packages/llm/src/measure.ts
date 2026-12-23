@@ -68,6 +68,11 @@ export function summarizeAttempts(observations: Observation[]) {
       p50Ms: percentile(ok, 50),
       p95Ms: percentile(ok, 95),
       maxMs: ok.length ? Math.max(...ok) : null,
+      // Streamed calls only: the wait for the first word or tool call.
+      firstP50Ms: percentile(
+        rows.filter((r) => r.metadata?.outcome === "ok" && r.metadata.firstMs !== undefined).map((r) => num(r.metadata?.firstMs)),
+        50,
+      ),
     };
   });
 }

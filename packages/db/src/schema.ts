@@ -51,6 +51,8 @@ export const users = pgTable(
   // visitor starts anonymous — that is the whole gate design.
   isAnonymous: boolean("is_anonymous").notNull().default(true),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+  // lastSeenAt as it was before this visit, for "since your last visit".
+  previousSeenAt: timestamp("previous_seen_at", { withTimezone: true }),
   },
   (t) => [uniqueIndex("users_auth_user_id_unique").on(t.authUserId)],
 ).enableRLS();
@@ -303,6 +305,33 @@ export const messages = pgTable(
     index("messages_conversation_ordinal_idx").on(t.conversationId, t.ordinal),
     foreignKey({
       name: "messages_conversation_id_fkey",
+      columns: [t.conversationId],
+      foreignColumns: [conversations.id],
+    }).onDelete("cascade"),
+  ],
+).enableRLS();
+
+// A turn that is being answered right now. It exists so that a turn whose
+// function died can be told apart from one still running, and so a reload can
+// show the reply so far. The row is deleted when the turn ends. It is not kept
+// in `messages`, whose rows are never deleted.
+export const chatTurns = pgTable(
+  "chat_turns",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    conversationId: uuid("conversation_id").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    // The words of the reply shown so far, and what a search is doing.
+    text: text("text").notNull().default(""),
+    step: text("step"),
+    // Whether job cards were shown, and what to give back if nothing was.
+    shown: boolean("shown").notNull().default(false),
+    charges: jsonb("charges").notNull().default([]),
+  },
+  (t) => [
+    index("chat_turns_conversation_idx").on(t.conversationId),
+    foreignKey({
+      name: "chat_turns_conversation_id_fkey",
       columns: [t.conversationId],
       foreignColumns: [conversations.id],
     }).onDelete("cascade"),

@@ -348,3 +348,48 @@ Tests: 289 (87 `core`, 50 `llm`, 107 `web`, 43 `harvester`, 2 `cron`), by `pnpm 
 - One request made 100 database queries through Hyperdrive without an error, and the 51st `fetch` failed: queries do not count toward the 50 (`/probe/db`, `/probe/fetch`).
 - 5 searches against the real models after the run could not check the stand-ins: 4 were stopped for CPU and in 1 the model did not search.
 
+
+## Streaming chat
+
+2026-12-22. A production build on a laptop in India, the live database, one new
+anonymous visitor with a made-up resume. "Before" is `b661a21`.
+
+**What a turn keeps you waiting for**, `measure:chat`: ten turns on real models,
+a test key, 45 s apart.
+
+| Time until anything changes on screen | p50 | slowest |
+|---|---|---|
+| Before, all 10 turns | 3.2 s | 32.5 s |
+| Before, the 2 searches among them | 9.8 s | 32.5 s |
+| After | not measured yet | |
+
+The "after" run is waiting on the test key: Groq's 200,000 tokens a day ran out,
+the resume did not parse and no search ran, so that run was thrown away.
+
+**What a dead server loses**, `measure:crash`: the server process is killed 20
+times in the middle of a turn (10 chat, 10 searches), started again, and the
+thread is loaded as the page loads it. Stand-in models, so the moment can be
+chosen. A dead turn is aged by hand instead of waiting the 75 s.
+
+| | Before (`b661a21`) | After (`cac1ddb`) |
+|---|---|---|
+| Turns lost: message or cards gone, or no reply and no notice | 18 of 20 | 0 of 20 |
+| Cards seen and then gone | 1 of 3 | 0 of 3 |
+| Most characters of a reply seen and not kept | 146 | 44 |
+
+- Every kill is aimed at a running turn, so this is what happens when a function
+  dies, not how often one does. That has not been measured.
+- The old page had no notice to show, so a turn with no reply counts as lost.
+- The first run on the new code lost 1 of 20: the server died between storing the
+  cards and recording that they were shown. Both are now one transaction
+  (`scripts/results/crash-after-first-run.json`).
+
+**What markdown costs**, `measure:bundle`, gzipped JavaScript on first load:
+
+| | KB |
+|---|---|
+| Before markdown | 274.1 |
+| Parser imported with the chat | 329.1 |
+| Parser loaded when the chat opens (what ships) | 274.4 |
+
+The parser is still downloaded, about 55 KB, once someone opens the chat.

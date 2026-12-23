@@ -1,7 +1,6 @@
 // A profile save must not depend on the embedding service being up, and a
 // vector must never outlive the text it was made from.
 
-import { MockLanguageModelV4 } from "ai/test";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { profiles, users } from "@/db/schema";
@@ -9,6 +8,7 @@ import { profileSnapshot, runChatTurn } from "@/lib/chat/agent";
 import { db } from "@/lib/db";
 import { embedStoredProfile, saveProfile } from "@/lib/profile/save";
 import { consume } from "@/lib/usage/quota";
+import { streamingModel } from "./helpers/model";
 
 vi.mock("@/lib/db", async () => {
   const { createTestDb } = await import("./helpers/db");
@@ -20,24 +20,9 @@ vi.mock("@/lib/usage/quota", () => ({
   quotaMessage: () => "",
 }));
 
-const model = new MockLanguageModelV4({
-  doGenerate: async () => ({
-    content: [
-      {
-        type: "tool-call",
-        toolCallId: "1",
-        toolName: "searchJobs",
-        input: JSON.stringify({ roleFocus: "backend", locationPref: "local", teamSizeBucket: "any" }),
-      },
-    ],
-    finishReason: { unified: "tool-calls", raw: undefined },
-    usage: {
-      inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
-      outputTokens: { total: 1, text: 1, reasoning: 0 },
-    },
-    warnings: [],
-  }),
-});
+const model = streamingModel(() => [
+  { type: "tool-call", toolName: "searchJobs", input: { roleFocus: "backend", locationPref: "local", teamSizeBucket: "any" } },
+]);
 vi.mock("@/lib/llm", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/llm")>()),
   chatModelChain: () => [{ model, provider: "groq", keyId: "k1" }],

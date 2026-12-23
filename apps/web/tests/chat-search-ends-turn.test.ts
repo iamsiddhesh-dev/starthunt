@@ -2,10 +2,10 @@
 // them is built from the results, so no further model step re-sends the whole
 // prompt plus the results.
 
-import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it, vi } from "vitest";
 import { buildContextMessage, buildSystemPrompt, buildTools, runChatTurn, type ToolContext } from "@/lib/chat/agent";
 import { topMatchesLine } from "@/lib/chat/top-matches";
+import { streamingModel } from "./helpers/model";
 
 const profileRow = {
   id: "p1",
@@ -44,28 +44,16 @@ const jobs = [
 vi.mock("@/lib/agent/match", () => ({ runMatch: async () => jobs }));
 vi.mock("@/lib/agent/persist", () => ({ persistRun: async () => jobs }));
 
-const usage = {
-  inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
-  outputTokens: { total: 1, text: 1, reasoning: 0 },
-};
 let modelCalls = 0;
-const model = new MockLanguageModelV4({
-  doGenerate: async () => {
-    modelCalls++;
-    return {
-      content: [
-        {
-          type: "tool-call",
-          toolCallId: "1",
-          toolName: "searchJobs",
-          input: JSON.stringify({ roleFocus: "backend", locationPref: "anywhere", teamSizeBucket: "any" }),
-        },
-      ],
-      finishReason: { unified: "tool-calls", raw: undefined },
-      usage,
-      warnings: [],
-    };
-  },
+const model = streamingModel(() => {
+  modelCalls++;
+  return [
+    {
+      type: "tool-call",
+      toolName: "searchJobs",
+      input: { roleFocus: "backend", locationPref: "anywhere", teamSizeBucket: "any" },
+    },
+  ];
 });
 vi.mock("@/lib/llm", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/llm")>()),

@@ -6,6 +6,7 @@ import {
   loadThread,
   unarchiveConversation,
 } from "@/lib/chat/conversations";
+import { claimLostTurns, runningTurn } from "@/lib/chat/turns";
 import { getOrCreateUser, UUID_RX } from "@/lib/user";
 
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -20,8 +21,13 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const conversation = await loadOwnedConversation(userId, id);
   if (!conversation) return Response.json({ error: "Not found." }, { status: 404 });
 
+  // A turn whose function died becomes a reply marked as cut off, so the thread
+  // below already has it.
+  await claimLostTurns(userId, id);
+  // Read first: a turn that ends in between is then in the messages.
+  const running = await runningTurn(id);
   const messages = await loadThread(userId, id);
-  return Response.json({ id: conversation.id, title: conversation.title, messages });
+  return Response.json({ id: conversation.id, title: conversation.title, messages, running });
 }
 
 // Reopen an archived thread (SCALE-PLAN Phase D, the past-chats list).

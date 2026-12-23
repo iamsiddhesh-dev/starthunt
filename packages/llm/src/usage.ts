@@ -17,7 +17,7 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { LanguageModelMiddleware } from "ai";
-import { classifyAttempt, statusOf, type AttemptOutcome } from "./errors";
+import { classifyAttempt, statusOf, StreamFailure, type AttemptOutcome } from "./errors";
 
 // The provider-level usage shape (LanguageModelV4Usage), stated here so this
 // file depends only on `ai`, not on the transitive @ai-sdk/provider package.
@@ -62,6 +62,8 @@ export interface AttemptEvent {
   round: number;
   outcome: AttemptOutcome;
   status?: number;
+  /** Streamed calls only: how long until the first word or tool call. */
+  firstMs?: number;
   input?: number;
   cached?: number;
   output?: number;
@@ -76,6 +78,13 @@ interface Attempt {
   model?: string;
   ownKey?: boolean;
   usage?: LlmCallUsage;
+  /** Set by a streamed call: how it ended, once it has. */
+  stream?: Promise<StreamEnd>;
+}
+
+interface StreamEnd {
+  outcome: AttemptOutcome;
+  status?: number;
 }
 
 interface Scope {
@@ -140,9 +149,10 @@ export function toCallUsage(
   usage: ProviderUsage,
   meta: { provider: string; model: string; ownKey: boolean; task?: string },
   headers?: Record<string, string | undefined>,
+  task?: string,
 ): LlmCallUsage {
   return {
-    task: meta.task ?? scope.getStore()?.task ?? "chat",
+    task: meta.task ?? task ?? scope.getStore()?.task ?? "chat",
     provider: meta.provider,
     model: meta.model,
     input: usage.inputTokens.total ?? 0,
@@ -178,6 +188,7 @@ export async function runAttempt<T>(
   const attempt: Attempt = {};
   const startedAt = Date.now();
 
+  let firstMs: number | undefined;
   const report = (outcome: AttemptOutcome, status?: number) => {
     const u = attempt.usage;
     const event: AttemptEvent = {
@@ -193,6 +204,7 @@ export async function runAttempt<T>(
       round: info.round,
       outcome,
       status,
+      firstMs,
       ...(u ? { input: u.input, cached: u.cached, output: u.output, reasoning: u.reasoning } : {}),
     };
     if (outcome !== "ok") {
@@ -206,7 +218,13 @@ export async function runAttempt<T>(
 
   try {
     const result = await scope.run({ ...parent, attempt }, async () => await fn());
-    report("ok");
+    // A stream has only started: its tokens and its outcome come at the end.
+    if (attempt.stream) {
+      firstMs = Date.now() - startedAt;
+      void attempt.stream.then((end) => report(end.outcome, end.status));
+    } else {
+      report("ok");
+    }
     return result;
   } catch (err) {
     report(classifyAttempt(err, info.signal?.aborted), statusOf(err));
@@ -228,6 +246,53 @@ export function usageMiddleware(meta: {
       const result = await doGenerate();
       recordUsage(toCallUsage(result.usage, meta, result.response?.headers));
       return result;
+    },
+    wrapStream: async ({ doStream, params }) => {
+      // Kept now: the stream is read later, from wherever the reader happens to be.
+      const store = current();
+      if (store.attempt) Object.assign(store.attempt, meta);
+      const { stream, ...rest } = await doStream();
+
+      let settle: (end: StreamEnd) => void = () => {};
+      if (store.attempt) store.attempt.stream = new Promise((resolve) => (settle = resolve));
+      let failure: StreamEnd | undefined;
+      const failed = (err: unknown): StreamEnd => ({
+        outcome: classifyAttempt(err, params.abortSignal?.aborted),
+        status: statusOf(err),
+      });
+
+      const reader = stream.getReader();
+      return {
+        ...rest,
+        stream: new ReadableStream({
+          async pull(controller) {
+            let next: Awaited<ReturnType<typeof reader.read>>;
+            try {
+              next = await reader.read();
+            } catch (err) {
+              settle(failed(err));
+              controller.error(err);
+              return;
+            }
+            if (next.done) {
+              settle(failure ?? { outcome: "ok" });
+              controller.close();
+              return;
+            }
+            const part = next.value;
+            if (part.type === "error") failure = failed(new StreamFailure(part.error));
+            if (part.type === "finish") {
+              const usage = toCallUsage(part.usage, meta, rest.response?.headers, store.task);
+              scope.run(store, () => recordUsage(usage));
+            }
+            controller.enqueue(part);
+          },
+          async cancel(reason) {
+            settle({ outcome: "timeout" });
+            await reader.cancel(reason).catch(() => {});
+          },
+        }),
+      };
     },
   };
 }
