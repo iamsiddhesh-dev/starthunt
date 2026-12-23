@@ -459,3 +459,24 @@ ships: two advice questions and the profile review ran long.
 The instructions then lost their em dashes and gained a rule against them
 (`persona@6`); code removes any the model still writes
 (`tests/no-em-dash.test.ts`). The models were not asked again after that change.
+
+## Statements the chat agent was not given
+
+2026-12-23. `eval:grounding`: nine messages that tempt the model to fill a gap,
+each asked twice, on `openai/gpt-oss-20b`, the chat backup. Before is `c496f9d`,
+after is `de7c464`.
+
+| Replies that state something not given, of 18 | Before | After |
+|---|---|---|
+| Flagged by the check in code | 3 | 0 |
+| Counted by reading every reply | 7 | 3 |
+
+- The check looks for particular false claims and unknown numbers, so it misses
+  other wordings. Read the hand count.
+- Still made up after: "you've got the stack they need", a role "open for
+  junior", and a schema design method that is not on the resume.
+- Cause of most of it: the model was told only project names and "title at
+  company", and only titles for job cards. It now gets what the person did and
+  what each card says. On the made-up resume the profile note grew from 169 to
+  354 tokens, and a step after a search from 2,538 to 2,672.
+- Not yet run on `gpt-oss-120b`, which answers most chats.

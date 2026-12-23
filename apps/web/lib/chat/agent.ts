@@ -138,13 +138,21 @@ async function wasShown(userId: string, jobId: string): Promise<boolean> {
 // was a whole extra model call (~2.7k input tokens, one request) per chat.
 type ProfileRow = NonNullable<Awaited<ReturnType<typeof loadProfileRow>>>;
 
+// Sent with every turn, so what they did is kept short.
+const SHOWN_JOBS = 4;
+const SHOWN_PROJECTS = 5;
+
+const clip = (text: string | null | undefined, max: number) =>
+  !text ? undefined : text.length > max ? `${text.slice(0, max)}…` : text;
+
 export function profileSnapshot(row: ProfileRow | null) {
   if (!row) return { hasProfile: false as const };
   const facts = (row.resumeFacts ?? null) as {
     yearsOfExperience?: number;
     location?: string | null;
-    experience?: { title: string; company: string }[];
+    experience?: { title: string; company: string; summary?: string }[];
   } | null;
+  const projects = (row.projects ?? []) as { name: string; description?: string | null; technologies?: string[] }[];
   return {
     hasProfile: true as const,
     name: row.name,
@@ -152,8 +160,17 @@ export function profileSnapshot(row: ProfileRow | null) {
     location: facts?.location ?? null,
     yearsOfExperience: facts?.yearsOfExperience ?? 0,
     skills: (row.skills ?? []).slice(0, 25),
-    projects: ((row.projects ?? []) as { name: string }[]).map((p) => p.name),
-    experience: (facts?.experience ?? []).map((e) => `${e.title} at ${e.company}`),
+    // What they did, not only where: with the name alone the model filled in the
+    // rest when asked about it.
+    projects: projects.slice(0, SHOWN_PROJECTS).map((p) => ({
+      name: p.name,
+      what: clip(p.description, 160),
+      tech: (p.technologies ?? []).slice(0, 6),
+    })),
+    experience: (facts?.experience ?? []).slice(0, SHOWN_JOBS).map((e) => ({
+      role: `${e.title} at ${e.company}`,
+      did: clip(e.summary, 300),
+    })),
     hasResume: !!row.resumePath,
     hasGithub: !!row.github,
     canSearch: hasProfileSource(row),
