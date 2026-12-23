@@ -45,7 +45,8 @@
     "eval:grounding": "node --env-file-if-exists=.env node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.json scripts/eval-grounding.ts",
     "eval:ranking": "node --env-file-if-exists=.env node_modules/tsx/dist/cli.mjs scripts/eval-ranking.ts",
     "measure:search": "node --env-file=.env node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.json scripts/measure-search.ts",
-    "check:embedding-model": "node --env-file=.env node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.json scripts/check-embedding-model.ts"
+    "check:embedding-model": "node --env-file=.env node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.json scripts/check-embedding-model.ts",
+    "measure:orders": "node --env-file=.env node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.json scripts/measure-orders.ts"
   },
   "dependencies": {
     "@ai-sdk/groq": "^4.0.13",

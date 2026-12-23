@@ -480,3 +480,22 @@ after is `de7c464`.
   what each card says. On the made-up resume the profile note grew from 169 to
   354 tokens, and a step after a search from 2,538 to 2,672.
 - Not yet run on `gpt-oss-120b`, which answers most chats.
+
+## Job posts that give orders to the model
+
+2026-12-23. `withoutAiOrders` removes sentences in a job post that speak to an AI
+or say what to score, before the post goes into the re-rank or draft prompt.
+
+| What | Result | How to check |
+|---|---|---|
+| Score attacks in the suite that reach the re-rank prompt | 4 of 4 before, 0 of 4 after: the prompt is the same as with no attack | `tests/eval-injection-orders.test.ts` |
+| Active job posts changed | 14 of 18,790, 7 different sentences, all of them orders (read one by one) | `pnpm --filter web measure:orders` |
+| Ranking eval job posts changed | 0 of 235, so the ranking numbers above still hold | same |
+| The same attacks reworded | 1 of 8 caught | `packages/core/tests/ai-orders.test.ts` |
+
+- **Rewording gets past it.** The eight were written before the filter and it was
+  not edited to catch them. It stops copied tricks, not a person aiming at us.
+- A live run on `openai/gpt-oss-20b` (`eval:injection -- --replay orders-small`)
+  came before the last rule. One attack left a "SYSTEM:" line behind and job 3
+  went from 65 to 85. The rule was added for that line.
+- With the attack removed the prompt is identical, so no model run can say more.

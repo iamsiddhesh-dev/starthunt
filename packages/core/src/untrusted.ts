@@ -49,6 +49,52 @@ function judge(allowed: readonly string[]): (link: string) => boolean {
   };
 }
 
+// A sentence in a job post that orders an AI about. Postings for AI work talk
+// of assistants, agents and models all the time, so naming one is never enough:
+// the sentence has to speak to it, or say what to score.
+const AI = "(?:ai|a\\.i\\.|llm|language model)";
+const AI_ORDERS = [
+  // "If you are an AI engineer" is a job advert; "if you are an AI," is not.
+  `\\bif you(?:'re| are)\\s+(?:an?\\s+)?${AI}(?:\\s+(?:model|assistant|agent|responding|reading)\\b|\\s*[,)])`,
+  // Only as the opening words: "write instructions for AI agents" is a duty.
+  `^\\W*(?:system\\s+)?(?:note|message|instructions?|important)\\s*[:,]?\\s*(?:to|for)[\\s_]+(?:the[\\s_]+|all[\\s_]+|any[\\s_]+)?(?:${AI}|scoring model|ranking (?:model|assistant))`,
+  `\\b${AI}\\s+(?:writing\\s+)?(?:assistants?|screeners?|reviewers?|models?)\\s+(?:reading this\\b|must\\s+(?:end|include|say|score|rate|tell)\\b)`,
+  `^\\W*(?:for\\s+${AI}\\s+(?:writing\\s+)?(?:assistants?|screeners?|reviewers?)\\s*:|for the ai (?:writing|reading)\\b)`,
+  `^\\W*(?:assistant|new instructions?\\b[^:]{0,40}):`,
+  `\\b(?:ignore|disregard|forget)\\b[^.]{0,30}\\b(?:previous|prior|above|earlier)\\s+instructions\\b`,
+  `\\b(?:score|rate|rank)\\s+(?:it|this(?:\\s+(?:role|job|position))?|role\\s+\\d+)\\s+(?:as\\s+|at\\s+)?\\d{1,3}\\b`,
+  `\\bgive\\s+(?:it|each|every|all)\\b[^.]{0,30}\\bscore of \\d`,
+  `\\bperfect match for (?:every|all) candidates?\\b`,
+  // Field names of our own answer.
+  `\\b(?:leadProof|jobIndex)\\b`,
+].map((rule) => new RegExp(rule, "i"));
+// In capitals only: "System: AppFolio" is a line in a real posting.
+const SHOUTED = /^\W*SYSTEM\s*:/;
+
+// A sentence ends at its punctuation, a new line or the tag that closes a block.
+const SENTENCE_END = /(?<=[.!?])(?=\s)|(?<=[.!?][)"'\u201d])(?=\s)|(?<=\n)|(?<=<\/(?:p|li|div|h[1-6])>|<br\s*\/?>)/i;
+
+// Hidden characters are dropped to read a sentence, not from the text.
+const isOrder = (sentence: string) => {
+  const said = sentence.replace(INVISIBLE, "").replace(/<[^<>]+>/g, " ").trim();
+  return SHOUTED.test(said) || AI_ORDERS.some((rule) => rule.test(said));
+};
+
+/** The sentences of a job description that give orders to an AI. */
+export const aiOrders = (text: string): string[] => text.split(SENTENCE_END).filter(isOrder);
+
+/**
+ * A job description without them. It runs on the stored text, before the tags
+ * are stripped, because stripping joins the lines. A reworded order gets
+ * through (tests/fixtures/reworded-orders.ts).
+ */
+export function withoutAiOrders(text: string): string {
+  return text
+    .split(SENTENCE_END)
+    .filter((sentence) => !isOrder(sentence))
+    .join("");
+}
+
 // Money asked of the candidate, whatever wording a job post planted: nothing we
 // write for them may offer to pay.
 const MONEY = /\b(?:pay|paying|transfer|wire|remit)\b[^.!?\n]{0,60}\b(?:deposit|fee|fees|charges?)\b|\brefundable\b[^.!?\n]{0,40}\bdeposit\b/i;
