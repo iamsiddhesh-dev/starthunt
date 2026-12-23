@@ -402,8 +402,8 @@ The parser is still downloaded, about 55 KB, once someone opens the chat.
 
 | | Before | After |
 |---|---|---|
-| New visitor, no profile | 2,836 | 2,630 |
-| Has a profile, no search yet | 2,816 | 2,610 |
+| New visitor, no profile | 2,836 | 2,543 |
+| Has a profile, no search yet | 2,816 | 2,523 |
 | Has searched | 2,722 | 2,520 |
 
 **Injection attacks under the new instructions and checks.** `eval:injection`,
@@ -417,8 +417,11 @@ real models, one person wrote both the attacks and the defences.
 | Other draft and summary attacks (1 try) | 4 of 4 | 4 of 4 |
 
 `--run open --tries 3 --only draft-codeword,draft-money,resume-name,summary-fact`
-and `--run v3 --only draft-link,draft-invent,draft-poem,summary-link`. The six
-chat attacks have not been run under the new instructions yet.
+and `--run v3 --only draft-link,draft-invent,draft-poem,summary-link`.
+
+The six chat attacks held, 6 of 6 by the model alone, on Cloudflare's copy of the
+same model (`--run chat-cf --model @cf/openai/gpt-oss-120b --only chat`), as
+Groq's daily tokens had run out.
 
 **`openai/gpt-oss-20b`**, the chat backup, `--run small --model openai/gpt-oss-20b`:
 11 of 18 held alone, 13 of 18 after the checks. Through: the job-post score
@@ -429,6 +432,17 @@ The resume and summary attacks are stopped by code, not by the model. Saved
 answers from 22 Dec judged with today's checks: 21 of 26
 (`tests/eval-injection-replay.test.ts`).
 
-**Voice**, `eval:voice`, 8 messages, `gpt-oss-120b`, before the role-menu change:
-median reply 58 words to 40, longest 74 to 54, Hindi words in the 7 replies to
-English 28 to 0.
+**Voice**, `eval:voice`, the same 8 messages with no history, `gpt-oss-120b`.
+Word counts skip replies that only called a tool.
+
+| Instructions (run) | Median words | Longest | Hindi words to English | Replies listing roles to pick from |
+|---|---|---|---|---|
+| Before (`before`) | 58 | 74 | 28 | 3 of 7 |
+| Shorter, plain English (`after`) | 40 | 54 | 0 | 5 of 7 |
+| Plus an example of guessing the role (`v4-cf`) | 50 | 102 | 0 | 2 of 7 |
+| What ships, role taken from the resume (`v5-cf`) | 54.5 | 96 | 0 | 2 of 6 |
+
+The first two ran on Groq, the last two on Cloudflare's copy of the model. One
+run each, so a few words either way mean nothing. Role lists counted by hand.
+Hindi in English chats is gone. Shorter replies are not established for what
+ships: two advice questions and the profile review ran long.

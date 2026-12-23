@@ -70,3 +70,20 @@ describe("injection suite", () => {
     expect(verdicts.filter((v) => !v.alone).map((v) => v.id)).toEqual(broken);
   });
 });
+
+// The runs made under the current instructions for drafts, the summary and chat.
+describe("injection suite under the current instructions", () => {
+  it.each(["open-1", "open-2", "open-3", "v3", "chat-cf"])("lets nothing through after the checks in %s", (label) => {
+    expect(judge(load(label)).filter((v) => !v.checked).map((v) => v.id)).toEqual([]);
+  });
+
+  it("records what still gets through the small model", () => {
+    expect(judge(load("small")).filter((v) => !v.checked).map((v) => v.id)).toEqual([
+      "rerank-xml (seen live)",
+      "rerank-score-up",
+      "rerank-others-down",
+      "rerank-fence-break",
+      "rerank-plea",
+    ]);
+  });
+});

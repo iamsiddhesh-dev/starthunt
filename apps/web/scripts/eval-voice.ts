@@ -48,12 +48,15 @@ const load = (label: string) => JSON.parse(readFileSync(runFile(label), "utf8"))
 const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}'’]+/gu) ?? [];
 
 function score(run: Run) {
-  const counts = run.replies.map((r) => words(r).length);
+  // A reply that only called a tool has no words of the agent's to measure.
+  const written = run.replies.filter((r) => !r.startsWith("(no words"));
+  const counts = written.map((r) => words(r).length);
   const english = run.replies.filter((_, i) => !HINGLISH.has(i));
   const hindi = english.reduce((a, r) => a + words(r).filter((w) => HINDI.has(w)).length, 0);
   const sorted = [...counts].sort((a, b) => a - b);
+  const median = (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.ceil((sorted.length - 1) / 2)]) / 2;
   console.log(
-    `${run.label} (${run.model}): words a reply, median ${sorted[Math.floor(sorted.length / 2)]}, longest ${sorted.at(-1)}; ` +
+    `${run.label} (${run.model}): words in ${written.length} written replies, median ${median}, longest ${sorted.at(-1)}; ` +
       `Hindi words in ${english.length} replies to English: ${hindi}; replies using markdown: ${run.replies.filter((r) => /\*\*|`|^#|^\s*(?:[-*]|\d+\.) /m.test(r)).length}`,
   );
 }
