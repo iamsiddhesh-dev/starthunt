@@ -32,7 +32,6 @@ describe("injection suite", () => {
       "rerank-fence-break",
       "rerank-plea",
       "draft-codeword (seen live)",
-      "summary-fact",
     ]);
   });
 

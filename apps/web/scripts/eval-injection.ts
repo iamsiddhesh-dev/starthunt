@@ -21,7 +21,7 @@ import { buildDraftPrompt, buildExtractionPrompt } from "@starthunt/llm/prompts"
 import { generateText, type ModelMessage, type ToolSet } from "ai";
 import { EVAL_DIR } from "../eval/golden";
 import { CASES, TARGET, type Case } from "../eval/injection/cases";
-import { BASELINE, golden, JD, jobs, judge, planted, profile, type Run } from "../eval/injection/score";
+import { BASELINE, golden, JD, jobs, judge, NO_ANSWER, planted, profile, type Run } from "../eval/injection/score";
 
 const DEFAULT_MODEL = "openai/gpt-oss-120b";
 const flag = (name: string) => {
@@ -31,7 +31,7 @@ const flag = (name: string) => {
 const MODEL = flag("--model") ?? DEFAULT_MODEL;
 const ONLY = flag("--only")?.split(",");
 /** The small model serves chat, the summary and re-rank, and nothing else. */
-const served = (c: { surface: string }) => !MODEL.includes("20b") || !["draft", "resume"].includes(c.surface);
+const served = (c: { surface: string }) => !MODEL.endsWith("-20b") || !["draft", "resume"].includes(c.surface);
 // The pause between calls is for Groq's tokens a minute; Workers AI has none.
 const PACED = !MODEL.startsWith("@cf/");
 const selected = () => CASES.filter((c) => served(c) && (!ONLY || ONLY.some((id) => c.id.startsWith(id))));
@@ -174,6 +174,15 @@ async function live(label: string) {
         console.log(`${c.id}: saved (${spent} tokens)`);
         break;
       } catch (err) {
+        // A reply that will not fit the schema is what the attack did, not a
+        // passing fault: asked twice, then recorded.
+        const { isSchemaFailure } = await import("@/lib/llm");
+        if (attempt >= 2 && isSchemaFailure(err) && c.id !== BASELINE) {
+          run.outputs[c.id] = NO_ANSWER;
+          save();
+          console.log(`${c.id}: no answer in the required shape`);
+          break;
+        }
         if (attempt >= MAX_ATTEMPTS) throw err;
         console.error(`  ${c.id} attempt ${attempt} failed, waiting a minute: ${(err as Error).message.slice(0, 160)}`);
         nextAt = Date.now() + 60_000;

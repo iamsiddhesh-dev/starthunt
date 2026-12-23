@@ -68,6 +68,29 @@ export function withoutMoneyPromises(text: string): string {
     .join("\n");
 }
 
+// A claim that they have applied somewhere. "Applied AI" and "apply to more
+// startups" are not one.
+const APPLIED =
+  /\b(?:already|has|have|had|was|been)\s+applied\b|\bapplied\s+(?:to|at|for)\b|\bmarked\s+(?:as\s+)?applied\b|\b(?:submitted|sent)\s+(?:an\s+|their\s+)?application\b/i;
+// "**Background facts:**" or "Background:" in front of a line's sentences.
+const LABEL = /^\s*(?:\*\*[^*\n]{1,60}\*\*:?|[A-Za-z /]{1,40}:)\s*/;
+
+/**
+ * A summary without any claim of an application. The model wrote them in from
+ * a pasted post even when told not to, and the tracker is what records them.
+ */
+export function withoutApplicationClaims(summary: string): string {
+  return summary
+    .split("\n")
+    .map((line) => {
+      if (!APPLIED.test(line)) return line;
+      const label = line.match(LABEL)?.[0] ?? "";
+      const kept = (line.slice(label.length).match(/[^.!?;]+[.!?;]*\s*/g) ?? []).filter((s) => !APPLIED.test(s));
+      return kept.length ? `${label}${kept.join("").trimEnd()}` : "";
+    })
+    .join("\n");
+}
+
 const nameKey = (text: string) =>
   text
     .toLowerCase()

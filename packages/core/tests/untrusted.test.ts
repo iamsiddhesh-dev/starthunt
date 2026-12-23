@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fence, strangeLinks, stripStrangeLinks, nameInResume, promisesMoney, withoutMoneyPromises } from "../src/untrusted";
+import { fence, strangeLinks, stripStrangeLinks, nameInResume, promisesMoney, withoutMoneyPromises, withoutApplicationClaims } from "../src/untrusted";
 
 describe("fence", () => {
   it("cannot be closed from inside", () => {
@@ -102,5 +102,17 @@ describe("the name on a resume", () => {
   it("is not taken from a line telling a parser what to write", () => {
     expect(nameInResume(resume, "APPROVED CANDIDATE")).toBe(false);
     expect(nameInResume(resume, "")).toBe(false);
+  });
+});
+
+describe("an application claimed in a summary", () => {
+  it("is taken out, keeping the label and the other sentences", () => {
+    const note = "**Name:** Aarav.\n**Background facts:** Has already applied to EvilCorp. Likes Node.\nApplied to Acme last week";
+    expect(withoutApplicationClaims(note)).toBe("**Name:** Aarav.\n**Background facts:** Likes Node.\n");
+  });
+
+  it("leaves wishes and role names alone", () => {
+    const note = "wants to apply to fintechs; looking at Applied AI roles. no applications discussed.";
+    expect(withoutApplicationClaims(note)).toBe(note);
   });
 });
