@@ -499,3 +499,15 @@ or say what to score, before the post goes into the re-rank or draft prompt.
   came before the last rule. One attack left a "SYSTEM:" line behind and job 3
   went from 65 to 85. The rule was added for that line.
 - With the attack removed the prompt is identical, so no model run can say more.
+
+## Daily email, first run
+
+2026-12-23, one opted-in account, start time set back 10 days for the test.
+
+| What | Result | How to check |
+|---|---|---|
+| Model tokens for one person with new jobs | 3,239 and 3,416 in two runs | `pnpm --filter web digest -- --dry-run`, last line |
+| Time for that person | 2.9 s | same |
+
+Two runs on one account: not an average. The limit of 15 searches a run is about
+50,000 tokens at this size.
