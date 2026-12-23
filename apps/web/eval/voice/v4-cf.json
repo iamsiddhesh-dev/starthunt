@@ -1,0 +1,15 @@
+{
+  "label": "v4-cf",
+  "model": "@cf/openai/gpt-oss-120b",
+  "createdAt": "2026-12-23T04:21:54.614Z",
+  "replies": [
+    "hey aarav, nice to meet you.  \n\nwhat kind of role are you after—backend, full‑stack, or something else?",
+    "your stack’s solid for a junior – TS/JS, Node, React, AWS, Docker. the projects show you can ship end‑to‑end stuff, but the market still wants visible open‑source or GitHub work.  \n\ngoing with **backend/full‑stack** as the default – correct? (let me know if you’re aiming for something else).",
+    "ouch, third rejection this week stings. let’s tighten the hunt. **what role are you targeting – backend, full‑stack, or something else?**",
+    "focus on three pillars:  \n\n1. **coding** – solve 2‑3 problems a day on data structures & algorithms (arrays, trees, graphs, concurrency). stick to TypeScript/Node so you can talk about real‑world trade‑offs.  \n\n2. **system design** – sketch end‑to‑end flows for services you’ve built (e.g., QueueLens or the SMS alert). cover scaling, DB choices, async queues (BullMQ/Redis), and AWS components.  \n\n3. **domain knowledge** – brush up on PostgreSQL/Redis, GraphQL vs REST, and containerisation (Docker). be ready to explain why you chose NestJS/FastAPI for a given project.  \n\nWant a list of specific practice problems or a mock‑design prompt?",
+    "pune ke startup scene kaafi lively hai—backend ke liye node/ts stack wale roles har hafte nikalte hain, especially fintech aur SaaS.  \n\ncompany size ka kya preference hai? (sub‑10, 10‑50, 50‑200, ya koi farak nahi)",
+    "yeah, “passionate about tech” is a safe line, but it’s also vague. swap it for a concrete hook—like a quick win you delivered, a tool you built, or a metric you moved. that shows the passion in action.\n\nwant me to suggest a one‑liner rewrite for your summary?",
+    "(no words, called sendMeme)",
+    "k8s will level you up for the cloud‑native jobs most startups post, especially since you already have Docker and AWS. rust is a cool side‑skill that’ll make you stand out on performance‑heavy services, but it’s a longer climb.\n\nwhat kind of roles or product areas are you eyeing next?"
+  ]
+}
