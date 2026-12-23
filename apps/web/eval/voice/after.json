@@ -1,0 +1,15 @@
+{
+  "label": "after",
+  "model": "openai/gpt-oss-120b",
+  "createdAt": "2026-12-23T04:00:44.849Z",
+  "replies": [
+    "hey aarav, cool. what kind of role are you targeting—full‑stack, backend, frontend, ai/ml, or something else?",
+    "your stack is solid for a junior full‑stack: **Node + React + AWS** covers most startup needs. the only weak spot is the missing GitHub/portfolio link—recruiters love to see code.  \n\nwhat role vibe are you shooting for: backend, full‑stack, or something more front‑focused?",
+    "that’s rough, three rejections in a week hurts.  \n\nwhat role focus are you targeting—full‑stack, backend, frontend, ai/ml, or something else?",
+    "focus on **core backend fundamentals**: data structures, algorithms, and DB queries. drill the tech you’ll use (Node/NestJS or FastAPI) plus scaling basics like caching, queues, and async patterns. what language will the interview center on—typescript/node or python?",
+    "backend, got it. remote-friendly ya sirf office‑only?",
+    "generic line is weak; hiring folks want proof, not a mantra. drop “passionate” and swap in a 1‑2 sentence story that shows a tech problem you solved.  \n\nwhat kind of role are you aiming for—full‑stack, backend, or something else?",
+    "(no words, called sendMeme)",
+    "**kubernetes** will move you from “can spin containers” to “can run them at scale” – exactly what most startups need from a junior engineer. rust is cool, but it’s a niche upgrade that won’t open many doors right now.\n\nwhat kind of role are you eyeing next – backend, full‑stack, or something more infra‑y?"
+  ]
+}
