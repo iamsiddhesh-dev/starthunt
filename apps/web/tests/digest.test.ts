@@ -29,7 +29,8 @@ const match = {
   location: "Pune",
   applyUrl: "https://jobs.example/1",
   score: 82,
-  rationale: "Their billing service matches yours.",
+  leadProof: "Software Engineer at Ledgerly",
+  rationale: "The candidate built billing services.",
 };
 
 let sent: Outgoing[] = [];
@@ -77,6 +78,8 @@ describe("who is mailed", () => {
     expect(await run()).toEqual({ sent: 1, skipped: 0, failed: 0 });
     expect(sent[0]).toMatchObject({ to: "me@example.com", subject: "1 new job for you" });
     expect(await sentAt(ME)).not.toBeNull();
+    expect(sent[0].text).toContain("Lead with: Software Engineer at Ledgerly");
+    expect(sent[0].text).not.toContain("candidate");
 
     // Nothing has been seen since, so nothing is searched or sent.
     runMatch.mockClear();

@@ -68,7 +68,8 @@ async function newJobs(user: Recipient, maySearch: boolean): Promise<{ jobs: Dig
       location: m.location,
       applyUrl: m.applyUrl,
       score: m.score,
-      why: m.rationale,
+      // Not the rationale: it is written about "the candidate", who is the reader here.
+      why: m.leadProof ? `Lead with: ${m.leadProof}` : "",
     })),
   };
 }
