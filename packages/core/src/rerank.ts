@@ -6,7 +6,7 @@ import { z } from "zod";
 import { mapLimit } from "./async";
 import { stripHtml } from "./text";
 import { withoutEmDashes } from "./chat";
-import { stripStrangeLinks } from "./untrusted";
+import { stripStrangeLinks, withoutAiOrders } from "./untrusted";
 import type { MatchProfile, RankedMatch, Ranked } from "./types";
 
 // Jobs per Stage-3 LLM call. Batching bounds prompt size per call so no single
@@ -103,7 +103,7 @@ function jobsBlock(ranked: Ranked[]): string {
   return ranked
     .map((r, i) => {
       const c = r.cand;
-      const desc = c.description ? stripHtml(c.description).slice(0, JOB_DESC_CHARS) : "(no description)";
+      const desc = c.description ? stripHtml(withoutAiOrders(c.description)).slice(0, JOB_DESC_CHARS) : "(no description)";
       const salary =
         c.salaryMin || c.salaryMax ? `\n  salary: ${c.salaryMin ?? "?"}–${c.salaryMax ?? "?"}` : "";
       // The card says "listed as remote" when only the board says so; the model is

@@ -1,6 +1,6 @@
 // The outreach draft prompt, and the facts it is built from.
 
-import { fence, UNTRUSTED_RULE } from "@starthunt/core";
+import { fence, UNTRUSTED_RULE, withoutAiOrders } from "@starthunt/core";
 
 export const DRAFT_PROMPT_ID = "draft@3";
 
@@ -83,7 +83,7 @@ export function buildDraftPrompt(
   match: DraftMatch,
   corrections: string[],
 ): string {
-  const desc = job.description ? stripHtml(job.description).slice(0, 2500) : "(no description text available)";
+  const desc = job.description ? stripHtml(withoutAiOrders(job.description)).slice(0, 2500) : "(no description text available)";
   const correctionBlock = corrections.length
     ? `\n\nFIX THESE PROBLEMS FROM YOUR PREVIOUS ATTEMPT:\n- ${corrections.join("\n- ")}\n`
     : "";

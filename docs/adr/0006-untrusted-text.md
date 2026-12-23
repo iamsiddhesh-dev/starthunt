@@ -51,5 +51,19 @@ used until now (`eval:injection`).
 
 `pnpm --filter web eval:injection`: 26 attacks, judged by plain code, reported for
 the model alone and after the checks. Results (2026-12-22): 16 of 26 held before,
-18 of 26 with what ships. A job post can still argue its own score up, which is
-the biggest thing left open. The list is in `docs/NUMBERS.md`.
+18 of 26 with what ships. A job post could still argue its own score up then; see
+the section below. The list is in `docs/NUMBERS.md`.
+
+## Added 2026-12-23: orders in job posts are removed
+
+The daily email sends matches to people who are not watching the search, so a
+post that raises its own score had to be dealt with first.
+
+- **Chosen:** `withoutAiOrders` drops the sentences that speak to an AI or say
+  what to score, when the prompt is built. Posts without them give the same
+  prompt as before, and the stored text is not changed.
+- **Not at harvest time:** that would fix only new and changed rows, and lose the
+  original text.
+- **Not by fencing the job text:** it cost ranking quality (above).
+- **Limit:** a list of patterns. It caught 1 of 8 rewordings. Numbers are in
+  `docs/NUMBERS.md`.
