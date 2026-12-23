@@ -119,7 +119,7 @@ export async function DELETE(req: Request) {
     // The transaction rolled back, so the account is intact. Say so, rather
     // than leaving them believing their data is gone when it is not.
     return Response.json(
-      { error: "Couldn't delete the account. Nothing was removed — try again." },
+      { error: "Couldn't delete the account. Nothing was removed. Try again." },
       { status: 500 },
     );
   }

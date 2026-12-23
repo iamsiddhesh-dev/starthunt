@@ -23,7 +23,7 @@ export function adminClient(): SupabaseClient | null {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceRoleKey) {
     console.error(
-      "[supabase] admin client unavailable — SUPABASE_URL and/or " +
+      "[supabase] admin client unavailable: SUPABASE_URL and/or " +
         "SUPABASE_SERVICE_ROLE_KEY are unset. See .env.example.",
     );
     return null;

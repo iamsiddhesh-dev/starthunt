@@ -5,6 +5,7 @@ import { workLabel } from "./eligibility";
 import { z } from "zod";
 import { mapLimit } from "./async";
 import { stripHtml } from "./text";
+import { withoutEmDashes } from "./chat";
 import { stripStrangeLinks } from "./untrusted";
 import type { MatchProfile, RankedMatch, Ranked } from "./types";
 
@@ -221,6 +222,7 @@ export function mapBatchScores(
       if (idx === undefined || seen.has(idx)) continue;
       seen.add(idx);
       const c = ranked[idx].cand;
+      const proof = grounded(m, profile);
       scored.push({
         jobId: c.jobId,
         title: c.title,
@@ -234,11 +236,12 @@ export function mapBatchScores(
         source: c.source,
         score: m.score,
         vectorScore: ranked[idx].vectorScore,
-        ...grounded(m, profile),
+        ...proof,
+        leadProof: withoutEmDashes(proof.leadProof),
         standoutProject:
           profile.projects.find((p) => plain(p.name) === plain(m.standoutProject ?? ""))?.name ?? null,
-        gaps: m.gaps.map((g) => stripStrangeLinks(g)),
-        rationale: stripStrangeLinks(m.rationale),
+        gaps: m.gaps.map((g) => withoutEmDashes(stripStrangeLinks(g))),
+        rationale: withoutEmDashes(stripStrangeLinks(m.rationale)),
         hiringSignal: m.hiringSignal,
       });
     }

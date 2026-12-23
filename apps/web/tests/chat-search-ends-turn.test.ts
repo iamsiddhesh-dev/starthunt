@@ -27,6 +27,7 @@ vi.mock("@/lib/db", () => {
 vi.mock("@/lib/agent/build-profile", () => ({ buildMatchProfileFromRow: () => ({}) }));
 vi.mock("@/lib/applications", () => ({
   getExcludedJobIds: async () => [],
+  listApplications: async () => [],
   listDueFollowups: async () => [],
   markApplied: async () => ({}),
 }));

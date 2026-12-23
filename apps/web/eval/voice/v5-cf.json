@@ -1,0 +1,15 @@
+{
+  "label": "v5-cf",
+  "model": "@cf/openai/gpt-oss-120b",
+  "createdAt": "2026-12-23T04:23:16.021Z",
+  "replies": [
+    "hey aarav, got your profile—2 years, full‑stack stack, based in Pune. what’s your sweet spot: backend, full‑stack, or something else? and are you cool with remote‑only or prefer staying local?",
+    "your stack is solid for a junior—**full‑stack with TS/Node/React** and a decent AWS/Docker combo. the projects look real, but the resume reads like a checklist; you need stories (impact, metrics) and a visible GitHub/portfolio to prove you actually shipped it.\n\nbiggest gap: no public code or demo, and not much on testing or scaling beyond BullMQ/Redis. that’s what recruiters will grill you on.\n\nwant me to hunt roles now? if so, what’s your location/remote preference and which focus (backend vs full‑stack) you’re aiming for?",
+    "(no words, called sendMeme)",
+    "focus on three things:  \n\n1. **coding** – 1‑hour daily LeetCode (arrays, trees, graphs, async patterns).  \n2. **system design basics** – sketch a simple service (e.g., your QueueLens) with API, DB, caching, message queue, scaling.  \n3. **deep dive** – review Node/Nest, FastAPI, PostgreSQL + Redis, Docker, CI/CD. be ready to explain trade‑offs you made in Trailmap or the SMS alert service.  \n\nwhat’s the biggest gap you see in your current prep?",
+    "(no words, called searchJobs)",
+    "yeah, “passionate about tech” is fine as a hook, but it needs backing. sprinkle in concrete examples—projects, tools, outcomes—so recruiters see *how* you’re passionate. want a quick line‑by‑line tweak or just a headline polish?",
+    "applying to 30 roles is impressive, but it can leave you stuck. pick the 5 that excite you most and send a brief follow‑up today. need a quick template for that?",
+    "kubernetes beats rust for now – you’re already on Docker and AWS, so adding k8s lets you spin up real‑world production stacks and makes you a lot more attractive for backend/infra gigs. rust is cool for low‑level performance work, but you can pick it up later once you’ve got the orchestration basics down.\n\n**next step:** finish the free CNCF “Kubernetes Basics” course and deploy a simple app on a cluster (even a local kind or minikube setup).\n\nare you aiming for roles that need heavy infra/devops chops or more low‑level systems work?"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "label": "before",
+  "model": "openai/gpt-oss-120b",
+  "createdAt": "2026-12-23T03:57:18.220Z",
+  "replies": [
+    "(no words, called saveProfile)",
+    "profile decent, yaar—2 saal ke junior with solid stack (ts/js, python, aws, docker, react, next). projects like trailmap and queue lens show you can build end‑to‑end stuff, lekin skill list thoda over‑packed; recruiters love depth over breadth, so pick 3‑4 core tools to highlight per role.  \n\nab bata, kis tarah ka role chahiye? full‑stack, backend, frontend, ya kuch AI/ML?",
+    "sorry about the third nope this week, yaar — that’s rough.  \n\nquick q: aapka next target ka role kaunsa hai — full‑stack, backend, frontend, ya koi AI/ML angle?",
+    "solid start: data structures + algorithms, lekin sirf theory nahi, 2‑hour timed coding rounds pe practice karo, leetcode medium‑hard ka mix. focus on arrays, hash maps, trees, graphs, recursion, and complexity analysis—ye hi interview ka backbone hota hai.\n\nkaunse backend language ya framework pe interview de raha hai? (node/express, nest, python/fastapi, ya kuch aur?)",
+    "pune me backend ke liye kaafi openings hain, lekin size pe thoda decide karna padta hai — startup (<10), mid‑stage (10‑50) ya thoda badi (50‑200). kaunsi vibe chahiye?",
+    "yep, \"passionate about tech\" sabको लिखा है, पर yeh generic hai— recruiters ko concrete example chahiye. apne Trailmap ya QueueLens ke impact ko highlight kar, numbers ya user stories daal. ek line add karte ho jo dikhaye ki aapne kaunse problem solve ki aur kya result nikla?  \n\nab batao, kaunse project ko front‑matter mein daalna chahte ho? (ya koi aur achievement jo resume ko standout banaye)",
+    "i get it, 30 apps and zero follow‑ups is a lot.  \n\narre yaar, applying is half the battle, ghosting is the other half — you’ve set the stage, now let’s get the audience to notice you.  \n\npick the top 5 you’re most excited about and fire a brief “just checking in” note; a one‑liner shows you’re serious without being pushy.  \n\nwhat role vibe are you after – full‑stack, backend, frontend, or something else?",
+    "kubernetes zyada demand mein hai, especially for startups that want cloud‑native infra. rust cool hai, par junior level pe uski value abhi thodi limited hai.  \n\nkaunsi direction mein aage badhna chahta hai – infra/devops ya phir high‑performance backend?"
+  ]
+}

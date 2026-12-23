@@ -290,8 +290,8 @@ changelog nobody opens.
   table that does).
 - **An application tracker** with xlsx import/export, follow-up reminders, and
   applied-role exclusion from future searches.
-- **A voice that is engineered, not decorated.** The agent talks in lowercase
-  Hinglish and roasts the market — "entry level, 5 years experience" is fair game
+- **A voice that is engineered, not decorated.** The agent talks in short,
+  lowercase replies, picks up Hinglish once you use it, and roasts the market — "entry level, 5 years experience" is fair game
   — because job hunting grinds people down, and an agent that reads the room gets
   talked to more honestly than one that sounds like a careers portal. It never
   touches the user's worth, intelligence, college, or money, and defeat is

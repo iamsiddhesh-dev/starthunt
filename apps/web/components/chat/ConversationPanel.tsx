@@ -30,12 +30,12 @@ import type { AttachKind } from "./types";
 // LLM-generated (see lib/chat/agent.ts's system prompt); this is just the seed
 // that kicks off the very first turn, since there's no prior message for the
 // agent to react to yet.
-export const OPENER_DRAFT = "hey — i'm here, help me find startup jobs";
+export const OPENER_DRAFT = "hey, i'm here. help me find startup jobs";
 
 // How often a turn that is running elsewhere is asked after.
 const POLL_MS = 1_500;
 
-const DROPPED = "lost you there — connection dropped. try that again?";
+const DROPPED = "lost you there, connection dropped. try that again?";
 
 interface ConversationPanelProps {
   /**

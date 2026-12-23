@@ -132,7 +132,7 @@ export async function keyringFor(userId: string): Promise<UserKeyring> {
     const plaintext = decryptApiKey(row.ciphertext, userId, row.provider);
     if (!plaintext) {
       console.error(
-        `[keys] could not decrypt the ${row.provider} key for ${userId} — falling back to the ` +
+        `[keys] could not decrypt the ${row.provider} key for ${userId}, falling back to the ` +
           "shared pool. Either ENCRYPTION_KEY changed or the row was altered.",
       );
       continue;

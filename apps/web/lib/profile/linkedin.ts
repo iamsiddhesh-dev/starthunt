@@ -26,8 +26,8 @@ export async function parseLinkedinInput(input: {
       note:
         "LinkedIn profile URLs can't be read automatically (no free API, and scraping violates LinkedIn's ToS). " +
         "Two ways to give me your LinkedIn data instead: " +
-        "(1) quickest — on your profile, tap 'More' → 'Save to PDF' and upload that; or " +
-        "(2) LinkedIn's official export — Settings → 'Data Privacy' tab → 'Download your data' → follow the steps " +
+        "(1) quickest: on your profile, tap 'More' → 'Save to PDF' and upload that; or " +
+        "(2) LinkedIn's official export: Settings → 'Data Privacy' tab → 'Download your data' → follow the steps " +
         "(LinkedIn notes this is optimized for the desktop site and the file can take a while to arrive).",
     };
   }

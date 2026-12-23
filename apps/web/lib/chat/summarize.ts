@@ -15,7 +15,7 @@
 // keeps it on the same (cheap, tool-capable) keys as the conversation itself
 // rather than spending a separate task's budget.
 
-import { fence } from "@starthunt/core";
+import { fence, withoutApplicationClaims } from "@starthunt/core";
 import { generateText, type ModelMessage } from "ai";
 import { attemptLimit, chatModelChain, EmptyReply, tryInOrder, type CallerKeys } from "@/lib/llm";
 import { withTask } from "@/lib/llm/usage";
@@ -52,7 +52,7 @@ export async function summarizeTurns(
         async ({ model }, abortSignal) => {
           // No SDK retries: a busy model is skipped for the next one.
           const { text } = await generateText({ model, prompt, abortSignal, maxRetries: 0 });
-          const summary = text.trim();
+          const summary = withoutApplicationClaims(text).trim();
           // An empty completion stored as the new summary would silently wipe
           // everything the thread had established. The next model gets a go.
           if (!summary) throw new EmptyReply("Summarizer returned no text.");

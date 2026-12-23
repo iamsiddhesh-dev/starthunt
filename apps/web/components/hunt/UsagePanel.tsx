@@ -61,7 +61,7 @@ function QuotaBar({ label, quota }: { label: string; quota: Quota }) {
     return (
       <div className="flex items-baseline justify-between text-sm">
         <span className="text-bone/70">{label}</span>
-        <span className="text-emerald-400">unlimited — your own key</span>
+        <span className="text-emerald-400">unlimited, your own key</span>
       </div>
     );
   }
@@ -268,7 +268,7 @@ export function UsagePanel({
                   </p>
                 ) : !data.signedIn ? (
                   <p className="mt-2 text-xs text-bone/40">
-                    Sign in first — a key is stored against your account.
+                    Sign in first. A key is stored against your account.
                   </p>
                 ) : data.keys.length > 0 ? (
                   <div className="mt-2 space-y-2">

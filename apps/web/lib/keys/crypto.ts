@@ -65,7 +65,7 @@ function encryptionKey(): Buffer | null {
   if (!buf || buf.length !== KEY_BYTES) {
     console.error(
       "[keys] ENCRYPTION_KEY is set but is not 32 bytes. Expected 64 hex characters or " +
-        "44 base64 characters — generate one with `openssl rand -hex 32`. " +
+        "44 base64 characters. Generate one with `openssl rand -hex 32`. " +
         "Bring-your-own-key is disabled until this is fixed.",
     );
     return null;

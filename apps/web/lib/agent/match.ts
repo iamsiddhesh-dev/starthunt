@@ -549,7 +549,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
 
   const jdGates = { maxYears, isCurrentStudent: profile.isCurrentStudent };
 
-  log("Stages 1+2 — rule filter and vector rank (SQL)");
+  log("Stages 1+2: rule filter and vector rank (SQL)");
   let shortlist = await shortlistByVector(
     opts,
     dropSeniorTitles,
@@ -567,7 +567,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
   // came back short, there is nothing further down to find.
   if (kept.length < topK && shortlist.length === window) {
     const widened = window * 4;
-    log(`  only ${kept.length} of ${window} survived the JD gates — widening to ${widened}`);
+    log(`  only ${kept.length} of ${window} survived the JD gates, widening to ${widened}`);
     shortlist = await shortlistByVector(
       opts,
       dropSeniorTitles,
@@ -589,7 +589,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
   );
   if (ranked.length === 0) return [];
 
-  log("Stage 3 — LLM re-rank");
+  log("Stage 3: LLM re-rank");
   opts.onStep?.(`reading the ${ranked.length} closest jobs`);
   // A failed batch returns zero matches rather than aborting the search: with
   // 3 batches of 8, losing one still returns real results for the other 16.
@@ -635,7 +635,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
   let out = selected.results;
 
   if (opts.verifyLinks ?? true) {
-    log("Stage 4 — apply-link liveness check");
+    log("Stage 4: apply-link liveness check");
     opts.onStep?.("checking the apply links");
     const fresh = new Set(shortlist.filter((r) => r.linkFresh).map((r) => r.cand.jobId));
     out = await verifyApplyLinks(out, fresh, log);

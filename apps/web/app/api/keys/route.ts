@@ -54,7 +54,7 @@ export async function PUT(req: Request) {
   const { userId, isAnonymous } = await currentAccount();
   if (isAnonymous) {
     return Response.json(
-      { error: "Sign in first — your own API key is stored against your account." },
+      { error: "Sign in first. Your own API key is stored against your account." },
       { status: 403 },
     );
   }

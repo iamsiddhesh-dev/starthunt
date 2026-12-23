@@ -119,7 +119,7 @@ export default function DevourHeadline({
       onMouseLeave={() => onHoverChange(false)}
       disabled={igniting}
       className="group relative block w-fit text-left focus:outline-none"
-      aria-label="Let's start hunt — begin"
+      aria-label="Let's start hunt, begin"
     >
       <span className="relative block overflow-visible">
         <span className={`block font-hunt font-medium text-bone ${type.lead}`}>

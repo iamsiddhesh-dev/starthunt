@@ -14,19 +14,19 @@ export interface UploadResult {
 
 export function uploadNarration(label: string, result: UploadResult): string {
   if (!result.ok) {
-    return `(system: my ${label} upload failed — ${result.error ?? "unknown error"}. tell me what to try.)`;
+    return `(system: my ${label} upload failed: ${result.error ?? "unknown error"}. tell me what to try.)`;
   }
   return [
     `(system: i uploaded my ${label} and it parsed. here's what you extracted: ${result.playback ?? "profile built"})`,
     (result.notes ?? []).length ? `(system note: ${(result.notes as string[]).join("; ")})` : "",
     result.canSearch === false
-      ? "(system note: there still isn't enough to search on — ask for whatever is missing.)"
+      ? "(system note: there still isn't enough to search on, so ask for whatever is missing.)"
       : "",
     // Only on a REPLACEMENT, never a first upload. The distinction is made
     // server-side, where the previous resumePath is actually known; the agent
     // cannot infer it from the parsed text.
     result.replacedResume
-      ? "(system note: this REPLACED a resume they already had. offer them a clean chat — don't start one yourself.)"
+      ? "(system note: this REPLACED a resume they already had. offer them a clean chat, don't start one yourself.)"
       : "",
     "react to this naturally, then keep going.",
   ]

@@ -32,7 +32,7 @@ export function supabaseAuthEnv(): SupabaseAuthEnv | null {
     if (!warned) {
       warned = true;
       console.error(
-        "[supabase] auth is not configured — NEXT_PUBLIC_SUPABASE_URL and/or " +
+        "[supabase] auth is not configured: NEXT_PUBLIC_SUPABASE_URL and/or " +
           "NEXT_PUBLIC_SUPABASE_ANON_KEY are unset. Falling back to the sh_uid cookie " +
           "identity. See .env.example.",
       );

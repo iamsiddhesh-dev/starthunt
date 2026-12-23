@@ -31,7 +31,7 @@ import { chatModelChain, fallbackModel, type CallerKeys } from "@/lib/llm";
 import { withPrompt, withTask } from "@/lib/llm/usage";
 import { consume, quotaMessage, refund, type QuotaVerdict } from "@/lib/usage/quota";
 import { siteBusyBlocks, siteBusyMessage } from "@/lib/usage/tokens";
-import { getExcludedJobIds, listDueFollowups, markApplied } from "@/lib/applications";
+import { getExcludedJobIds, listApplications, listDueFollowups, markApplied } from "@/lib/applications";
 import { buildMatchProfileFromRow } from "@/lib/agent/build-profile";
 import { runMatch, type LocationPref, type TeamSizeBucket, type RankedMatch } from "@/lib/agent/match";
 import { persistRun } from "@/lib/agent/persist";
@@ -167,19 +167,31 @@ export function profileSnapshot(row: ProfileRow | null) {
 // definitions are identical for every user in the same gate state, so keeping
 // everything that differs per user or per conversation after them lets every
 // request reuse that prefix.
-export function buildContextMessage(snapshot: ReturnType<typeof profileSnapshot>, summary?: string): string {
+export function buildContextMessage(
+  snapshot: ReturnType<typeof profileSnapshot>,
+  summary?: string,
+  // From the tracker, which is the only record of them: the summary is not
+  // allowed to hold any, since a pasted post once wrote one into it.
+  applied: string[] = [],
+): string {
   // Fenced: the profile came out of documents, and the summary out of messages
   // that may quote a job post.
   const parts = [`(context note, not written by them. their profile right now:\n${fence("profile", JSON.stringify(snapshot))})`];
   if (summary) {
     parts.push(
-      `(EARLIER IN THIS CONVERSATION, summarized — treat as established fact, don't re-ask:\n${fence("chat", summary)})`,
+      `(EARLIER IN THIS CONVERSATION, summarized, treat as established fact, don't re-ask:\n${fence("chat", summary)})`,
     );
+  }
+  if (applied.length) {
+    parts.push(`(applications on record:\n${fence("profile", applied.join("\n"))})`);
   }
   return parts.join("\n");
 }
 
-const SEARCH_SNAG = "the search itself hit a snag on my end — say that again and i'll give it another go.";
+// The most recent applications the model is told about.
+const APPLIED_SHOWN = 10;
+
+const SEARCH_SNAG = "the search itself hit a snag on my end. say that again and i'll give it another go.";
 
 export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
   // Every way a search can fail to run ends here, so the user reads the reason.
@@ -197,7 +209,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
 
     saveProfile: tool({
       description:
-        "Store their name, a GitHub URL/username, or a portfolio URL, the moment they give it — otherwise it is lost when the conversation compacts. Not for resumes or LinkedIn PDFs; those come through the attach button.",
+        "Store their name, a GitHub URL/username, or a portfolio URL, the moment they give it, otherwise it is lost when the conversation compacts. Not for resumes or LinkedIn PDFs; those come through the attach button.",
       // .nullable().optional(), not just .nullable(). Nullable alone leaves all
       // three in the JSON Schema's `required` list, and Groq validates tool
       // calls against it strictly: a model that sends `{"name":"Meera Iyer"}` —
@@ -284,7 +296,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         const row = await loadProfileRow(ctx.userId);
         if (!row || !hasProfileSource(row)) {
           return refuseSearch(
-            "i need something to match against first — a resume, a github url or a linkedin pdf.",
+            "i need something to match against first: a resume, a github url or a linkedin pdf.",
           );
         }
         // Saved while the embedding service was down: make the vector now.
@@ -442,7 +454,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
 
     sendMeme: tool({
       description:
-        "Send a meme on a real emotional beat — a rejection, being ghosted, an absurd jd, the 2am grind, a genuine win. A reaction, not a reply. At most one per turn.",
+        "Send a meme on a real emotional beat: a rejection, being ghosted, an absurd jd, the 2am grind, a genuine win. A reaction, not a reply. At most one per turn.",
       inputSchema: z.object({
         mood: z.enum(MEME_MOODS).describe("which beat this is reacting to"),
         query: z
@@ -453,7 +465,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
       }),
       execute: async ({ mood, query, caption }) => {
         if (ctx.sentMemeThisTurn) {
-          return { ok: false as const, reason: "Already sent a meme this turn — just say your line." };
+          return { ok: false as const, reason: "Already sent a meme this turn, just say your line." };
         }
 
         const picked = await pickMeme({
@@ -704,6 +716,10 @@ export async function runChatTurn({
   };
 
   const tools = buildTools(ctx, { canSearch, hasSearched });
+  // Nothing can be recorded before a first search.
+  const applied = hasSearched
+    ? (await listApplications(userId)).slice(-APPLIED_SHOWN).map((a) => `${a.title} at ${a.company} (${a.status})`)
+    : [];
 
   // On a BYOK user's own key this chain is THEIR whole Groq account rather than
   // a slice of ours — see keysFor() in lib/llm, which uses a caller's key
@@ -712,7 +728,7 @@ export async function runChatTurn({
 
   const system = buildSystemPrompt(tools, { canSearch, hasSearched });
   const messages: ModelMessage[] = [
-    { role: "user", content: buildContextMessage(profileSnapshot(profileRow), summary) },
+    { role: "user", content: buildContextMessage(profileSnapshot(profileRow), summary, applied) },
     ...history,
   ];
 
