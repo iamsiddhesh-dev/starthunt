@@ -10,7 +10,7 @@ interface OutreachDrafts {
 }
 
 export default function JobCard({ job }: { job: RankedMatch }) {
-  const [applied, setApplied] = useState(false);
+  const [applied, setApplied] = useState(job.applied ?? false);
   const [marking, setMarking] = useState(false);
 
   const [drafts, setDrafts] = useState<OutreachDrafts | null>(null);

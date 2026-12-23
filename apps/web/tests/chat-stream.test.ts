@@ -85,6 +85,11 @@ describe("a streamed reply", () => {
     expect(out.text).toBe("you have nothing on file yet.");
   });
 
+  it("offers to attach a resume while there is nothing to search with", async () => {
+    const out = await turn([{ type: "text", text: "send me your resume." }]);
+    expect(out.actions).toEqual(["attach-resume"]);
+  });
+
   it("is counted", async () => {
     const out = await turn([{ type: "text", text: "hello there friend." }]);
     expect(out.spent).toMatchObject([{ input: 1, output: 1, task: "chat" }]);

@@ -23,6 +23,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, lt } from "drizzle-orm"
 import { db } from "@/lib/db";
 import { companies, conversations, jobs, matches, messages, runs } from "@/db/schema";
 import type { RankedMatch } from "@/lib/agent/match";
+import { getExcludedJobIds } from "@/lib/applications";
 
 export type MessageRole = "user" | "assistant";
 export type MessageKind = "text" | "jobs" | "meme";
@@ -372,6 +373,9 @@ export async function hydrateJobCards(userId: string, matchIds: string[]): Promi
     .innerJoin(companies, eq(jobs.companyId, companies.id))
     .where(and(inArray(matches.id, matchIds), eq(runs.userId, userId)));
 
+  // So a card they already applied from does not offer it again after a reload.
+  const applied = new Set(await getExcludedJobIds(userId));
+
   const byId = new Map(
     rows.map((r) => {
       const breakdown = (r.breakdown ?? {}) as {
@@ -382,6 +386,7 @@ export async function hydrateJobCards(userId: string, matchIds: string[]): Promi
       const card: RankedMatch = {
         matchId: r.matchId,
         jobId: r.jobId,
+        applied: applied.has(r.jobId),
         title: r.title,
         company: r.company,
         location: r.location,

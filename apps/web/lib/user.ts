@@ -31,6 +31,20 @@ const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 // extra UPDATEs per page interaction against a pooled free-tier connection, so
 // it is only refreshed once it has gone stale.
 const LAST_SEEN_STALE_MS = 60 * 60 * 1000;
+// Away for longer than this and coming back is a new visit.
+const VISIT_GAP_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * What a request changes about when they were seen. A new visit keeps the old
+ * time, which is what "since your last visit" counts from.
+ */
+export function seenPatch(lastSeenAt: Date | null, now = new Date()): { lastSeenAt?: Date; previousSeenAt?: Date } {
+  const ago = lastSeenAt ? now.getTime() - lastSeenAt.getTime() : Infinity;
+  return {
+    ...(lastSeenAt && ago > VISIT_GAP_MS ? { previousSeenAt: lastSeenAt } : {}),
+    ...(ago > LAST_SEEN_STALE_MS ? { lastSeenAt: now } : {}),
+  };
+}
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -307,8 +321,7 @@ async function reconcile(existing: ExistingUser, identity: AuthIdentity): Promis
     patch.avatarUrl = identity.avatarUrl;
   }
 
-  const seenAgo = existing.lastSeenAt ? Date.now() - existing.lastSeenAt.getTime() : Infinity;
-  if (seenAgo > LAST_SEEN_STALE_MS) patch.lastSeenAt = new Date();
+  Object.assign(patch, seenPatch(existing.lastSeenAt));
 
   if (Object.keys(patch).length === 0) return;
   await db.update(users).set(patch).where(eq(users.id, existing.id));

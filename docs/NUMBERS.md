@@ -371,7 +371,7 @@ times in the middle of a turn (10 chat, 10 searches), started again, and the
 thread is loaded as the page loads it. Stand-in models, so the moment can be
 chosen. A dead turn is aged by hand instead of waiting the 75 s.
 
-| | Before (`b661a21`) | After (`cac1ddb`) |
+| | Before (`b661a21`) | After (`cac1ddb`, in pull request 23) |
 |---|---|---|
 | Turns lost: message or cards gone, or no reply and no notice | 18 of 20 | 0 of 20 |
 | Cards seen and then gone | 1 of 3 | 0 of 3 |

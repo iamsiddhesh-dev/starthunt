@@ -55,6 +55,14 @@ describe("a turn", () => {
   });
 });
 
+describe("buttons", () => {
+  it("stay under the reply until they say something else", () => {
+    const offered = play({ type: "text", message: "hi" }, { type: "actions", actions: ["attach-resume"] });
+    expect(offered.actions).toEqual(["attach-resume"]);
+    expect(reduceThread(offered, { type: "said", text: "ok" }).actions).toEqual([]);
+  });
+});
+
 describe("a stored thread", () => {
   it("shows the turn still being written", () => {
     const state = play({ type: "loaded", messages: [stored("user", "hi")], running: { text: "so far", step: null } });

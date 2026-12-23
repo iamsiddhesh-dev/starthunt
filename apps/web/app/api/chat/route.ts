@@ -12,7 +12,7 @@
 // thread now lives in Postgres (lib/chat/conversations.ts) and the request body
 // carries only what is new.
 
-import type { ChatEvent } from "@starthunt/core";
+import type { ChatAction, ChatEvent } from "@starthunt/core";
 import type { ModelMessage } from "ai";
 import { after } from "next/server";
 import { runChatTurn, type AgentEvent } from "@/lib/chat/agent";
@@ -481,8 +481,11 @@ export async function POST(req: Request) {
 
       let reply: { text: string; cut?: boolean } | undefined;
       let failure: string | undefined;
+      let actions: ChatAction[] = [];
       try {
-        const { text } = await Promise.race([turn, deadline]);
+        const result = await Promise.race([turn, deadline]);
+        const { text } = result;
+        actions = result.actions ?? [];
         // Only on a turn that actually completed. Bookkeeping for the "last
         // used" line in the usage panel; deliberately not awaited on the error
         // path, where the key may be exactly what failed.
@@ -541,6 +544,7 @@ export async function POST(req: Request) {
           reportError(err, "persist turn");
         }
         if (reply) enqueue({ type: "text", message: reply.text, ...(reply.cut ? { cut: true } : {}) });
+        if (actions.length) enqueue({ type: "actions", actions });
         if (failure) enqueue({ type: "error", message: failure, retry: true });
         if (!closed) controller.close();
         closed = true;
