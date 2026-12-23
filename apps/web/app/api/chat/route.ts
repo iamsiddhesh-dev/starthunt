@@ -38,6 +38,7 @@ import {
 } from "@/lib/chat/turns";
 import { agentErrorMessage } from "@/lib/chat/errors";
 import { topMatchesLine } from "@/lib/chat/top-matches";
+import { jobsLine } from "@/lib/chat/jobs-line";
 import type { RankedMatch } from "@/lib/agent/match";
 import { summarizeTurns } from "@/lib/chat/summarize";
 import { getOrCreateUser, UUID_RX } from "@/lib/user";
@@ -118,21 +119,6 @@ const toModelMessages = (rows: StoredTurn[]): ModelMessage[] =>
     role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
     content: m.content,
   }));
-
-// What the model is told about a card it just put on screen. The cards
-// themselves are UI, and the tool result already described them in this turn —
-// but a RELOADED thread has no tool results in it, so without this line the
-// agent comes back to a conversation with results on screen it cannot see.
-// Deliberately short: five titles, not forty rows of jsonb.
-function jobsLine(jobs: { title: string; company: string }[]): string {
-  const named = jobs
-    .slice(0, 5)
-    .map((j) => `${j.title} @ ${j.company}`)
-    .join(", ");
-  const rest = jobs.length > 5 ? `, +${jobs.length - 5} more` : "";
-  const noun = jobs.length === 1 ? "job card" : "job cards";
-  return `(showed ${jobs.length} ${noun}: ${named}${rest})`;
-}
 
 export async function POST(req: Request) {
   const deadlineAt = Date.now() + TURN_DEADLINE_MS;
