@@ -98,7 +98,7 @@ export function NewChatDialog({
         </h2>
 
         <p className="mt-3 text-sm text-bone/70">
-          Your profile, resume, saved jobs and applications all stay — the agent will still know who
+          Your profile, resume, saved jobs and applications all stay, and the agent will still know who
           you are and won&apos;t ask for your resume again.
         </p>
         <p className="mt-2 text-sm text-bone/50">

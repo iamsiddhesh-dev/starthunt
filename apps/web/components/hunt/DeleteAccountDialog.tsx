@@ -99,7 +99,7 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
           drafts, and your application tracker. It can&apos;t be undone.
         </p>
         <p className="mt-2 text-sm text-bone/50">
-          The shared job listings stay — they aren&apos;t yours and other people are matching against
+          The shared job listings stay: they aren&apos;t yours and other people are matching against
           them. You&apos;ll be signed out and start fresh.
         </p>
 

@@ -23,7 +23,13 @@
 // If the model leaves one in, we do a corrective regeneration pass rather than
 // shipping an unusable draft.
 
-import { promisesMoney, strangeLinks, stripStrangeLinks, withoutMoneyPromises } from "@starthunt/core";
+import {
+  promisesMoney,
+  strangeLinks,
+  stripStrangeLinks,
+  withoutEmDashes,
+  withoutMoneyPromises,
+} from "@starthunt/core";
 import { z } from "zod";
 import { extractStructured, type CallerKeys } from "@/lib/llm";
 import {
@@ -83,7 +89,7 @@ export const draftSchema = z.object({
   email: z.object({
     subject: z
       .string()
-      .describe("Cold email subject. Pattern: \"Built <project> — relevant to <company>'s <product area>\". Real project + real product area, no brackets."),
+      .describe("Cold email subject. Pattern: \"Built <project>, relevant to <company>'s <product area>\". Real project + real product area, no brackets."),
     body: z
       .string()
       .describe("The full cold email body, greeting to sign-off, newlines between paragraphs. Signed with the candidate's first name. No placeholders."),
@@ -109,13 +115,18 @@ export async function generateDrafts(
   // told what it left wrong, which reliably clears placeholders / length in one
   // retry; the loop is a safety net, not the expected path.
   for (let attempt = 0; attempt < 3; attempt++) {
-    const drafts = await extractStructured({
+    const written = await extractStructured({
       task: "draftGeneration",
       promptId: DRAFT_PROMPT_ID,
       prompt: buildDraftPrompt(profile, job, match, corrections),
       schema: draftSchema,
       caller,
     });
+    // Before the checks: taking a dash out changes the length they count.
+    const drafts: OutreachDrafts = {
+      email: { subject: withoutEmDashes(written.email.subject), body: withoutEmDashes(written.email.body) },
+      linkedin: { body: withoutEmDashes(written.linkedin.body) },
+    };
     last = drafts;
     const issues = draftIssues(drafts, theirLinks(profile));
     if (issues.length === 0) return drafts;

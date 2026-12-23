@@ -402,9 +402,9 @@ The parser is still downloaded, about 55 KB, once someone opens the chat.
 
 | | Before | After |
 |---|---|---|
-| New visitor, no profile | 2,836 | 2,543 |
-| Has a profile, no search yet | 2,816 | 2,523 |
-| Has searched | 2,722 | 2,520 |
+| New visitor, no profile | 2,836 | 2,560 |
+| Has a profile, no search yet | 2,816 | 2,540 |
+| Has searched | 2,722 | 2,538 |
 
 **Injection attacks under the new instructions and checks.** `eval:injection`,
 real models, one person wrote both the attacks and the defences.
@@ -446,3 +446,7 @@ The first two ran on Groq, the last two on Cloudflare's copy of the model. One
 run each, so a few words either way mean nothing. Role lists counted by hand.
 Hindi in English chats is gone. Shorter replies are not established for what
 ships: two advice questions and the profile review ran long.
+
+The instructions then lost their em dashes and gained a rule against them
+(`persona@6`); code removes any the model still writes
+(`tests/no-em-dash.test.ts`). The models were not asked again after that change.

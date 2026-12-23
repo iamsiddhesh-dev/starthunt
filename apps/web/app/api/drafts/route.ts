@@ -40,14 +40,14 @@ function buildHeadline(
   const edu = facts?.education?.[0];
   if (edu) {
     const year = edu.graduationYear ? `${edu.graduationYear} ` : "";
-    parts.push(`${year}grad — ${edu.degree}, ${edu.institution}`.trim());
+    parts.push(`${year}grad, ${edu.degree}, ${edu.institution}`.trim());
   }
 
   // Top skills stand in for the discipline; without them, stay generic rather
   // than guess a specialism.
   const focus = skills.slice(0, 3).join(" / ");
   const level = seniority ?? "early-career";
-  parts.push(focus ? `${level} engineer — ${focus}` : `${level} software engineer`);
+  parts.push(focus ? `${level} engineer, ${focus}` : `${level} software engineer`);
 
   return parts.length ? parts.join("; ") : null;
 }

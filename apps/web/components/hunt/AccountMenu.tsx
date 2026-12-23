@@ -153,7 +153,7 @@ export function AccountMenu({ onNewChat, onOpenThread }: AccountMenuProps) {
         type="button"
         onClick={onPrimaryClick}
         disabled={busy}
-        aria-label={account.signedIn ? label : "Account — sign in or sign up"}
+        aria-label={account.signedIn ? label : "Account: sign in or sign up"}
         aria-haspopup="menu"
         aria-expanded={open}
         className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-bone/10 text-bone hover:bg-bone/20 disabled:opacity-50"

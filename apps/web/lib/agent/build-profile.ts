@@ -49,7 +49,7 @@ export function buildMatchProfileFromRow(row: ProfileRow): MatchProfile {
   const embedding = toVec(row.embedding);
   if (!embedding || embedding.length === 0) {
     throw new Error(
-      "This profile has no embedding yet — share a resume, GitHub, or LinkedIn first so there's something to match against.",
+      "This profile has no embedding yet. Share a resume, GitHub, or LinkedIn first so there's something to match against.",
     );
   }
 

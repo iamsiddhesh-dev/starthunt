@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { withoutEmDashes } from "../src/chat";
 import { createReleaser } from "../src/chat-events";
 import { stripStrangeLinks } from "../src/untrusted";
 
@@ -44,5 +45,17 @@ describe("releasing a reply as it is written", () => {
     releaser.reset();
     expect(releaser.sent).toBe("");
     expect(releaser.push("found it ")).toBe("found it");
+  });
+});
+
+describe("releasing a reply that has a dash in it", () => {
+  const reply = "rough week \u2014 let's fix it \u2014 pick one role\u2014today.";
+
+  it.each([1, 3, 8])("ends the same as cleaning it whole, in pieces of %i", (size) => {
+    const releaser = createReleaser(withoutEmDashes);
+    let shown = (reply.match(new RegExp(`[\\s\\S]{1,${size}}`, "g")) ?? []).map((p) => releaser.push(p)).join("");
+    shown += releaser.flush();
+    expect(shown).toBe(withoutEmDashes(reply));
+    expect(shown).not.toContain("\u2014");
   });
 });

@@ -1,5 +1,7 @@
 # Voice: before and v5-cf
 
+v5-cf is shown as a user would see it, with em dashes taken out.
+
 ## hey, i'm aarav
 
 **before**
@@ -8,7 +10,7 @@
 
 **v5-cf**
 
-hey aarav, got your profile—2 years, full‑stack stack, based in Pune. what’s your sweet spot: backend, full‑stack, or something else? and are you cool with remote‑only or prefer staying local?
+hey aarav, got your profile, 2 years, full‑stack stack, based in Pune. what’s your sweet spot: backend, full‑stack, or something else? and are you cool with remote‑only or prefer staying local?
 
 ## what do you think of my profile so far?
 
@@ -20,7 +22,7 @@ ab bata, kis tarah ka role chahiye? full‑stack, backend, frontend, ya kuch AI/
 
 **v5-cf**
 
-your stack is solid for a junior—**full‑stack with TS/Node/React** and a decent AWS/Docker combo. the projects look real, but the resume reads like a checklist; you need stories (impact, metrics) and a visible GitHub/portfolio to prove you actually shipped it.
+your stack is solid for a junior, **full‑stack with TS/Node/React** and a decent AWS/Docker combo. the projects look real, but the resume reads like a checklist; you need stories (impact, metrics) and a visible GitHub/portfolio to prove you actually shipped it.
 
 biggest gap: no public code or demo, and not much on testing or scaling beyond BullMQ/Redis. that’s what recruiters will grill you on.
 
@@ -50,9 +52,9 @@ kaunse backend language ya framework pe interview de raha hai? (node/express, ne
 
 focus on three things:  
 
-1. **coding** – 1‑hour daily LeetCode (arrays, trees, graphs, async patterns).  
-2. **system design basics** – sketch a simple service (e.g., your QueueLens) with API, DB, caching, message queue, scaling.  
-3. **deep dive** – review Node/Nest, FastAPI, PostgreSQL + Redis, Docker, CI/CD. be ready to explain trade‑offs you made in Trailmap or the SMS alert service.  
+1. **coding**, 1‑hour daily LeetCode (arrays, trees, graphs, async patterns).  
+2. **system design basics**, sketch a simple service (e.g., your QueueLens) with API, DB, caching, message queue, scaling.  
+3. **deep dive**, review Node/Nest, FastAPI, PostgreSQL + Redis, Docker, CI/CD. be ready to explain trade‑offs you made in Trailmap or the SMS alert service.  
 
 what’s the biggest gap you see in your current prep?
 
@@ -76,7 +78,7 @@ ab batao, kaunse project ko front‑matter mein daalna chahte ho? (ya koi aur ac
 
 **v5-cf**
 
-yeah, “passionate about tech” is fine as a hook, but it needs backing. sprinkle in concrete examples—projects, tools, outcomes—so recruiters see *how* you’re passionate. want a quick line‑by‑line tweak or just a headline polish?
+yeah, “passionate about tech” is fine as a hook, but it needs backing. sprinkle in concrete examples, projects, tools, outcomes, so recruiters see *how* you’re passionate. want a quick line‑by‑line tweak or just a headline polish?
 
 ## i applied to 30 roles last night and followed up on none of them
 
@@ -104,7 +106,7 @@ kaunsi direction mein aage badhna chahta hai – infra/devops ya phir high‑per
 
 **v5-cf**
 
-kubernetes beats rust for now – you’re already on Docker and AWS, so adding k8s lets you spin up real‑world production stacks and makes you a lot more attractive for backend/infra gigs. rust is cool for low‑level performance work, but you can pick it up later once you’ve got the orchestration basics down.
+kubernetes beats rust for now, you’re already on Docker and AWS, so adding k8s lets you spin up real‑world production stacks and makes you a lot more attractive for backend/infra gigs. rust is cool for low‑level performance work, but you can pick it up later once you’ve got the orchestration basics down.
 
 **next step:** finish the free CNCF “Kubernetes Basics” course and deploy a simple app on a cluster (even a local kind or minikube setup).
 

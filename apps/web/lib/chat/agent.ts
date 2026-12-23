@@ -179,7 +179,7 @@ export function buildContextMessage(
   const parts = [`(context note, not written by them. their profile right now:\n${fence("profile", JSON.stringify(snapshot))})`];
   if (summary) {
     parts.push(
-      `(EARLIER IN THIS CONVERSATION, summarized — treat as established fact, don't re-ask:\n${fence("chat", summary)})`,
+      `(EARLIER IN THIS CONVERSATION, summarized, treat as established fact, don't re-ask:\n${fence("chat", summary)})`,
     );
   }
   if (applied.length) {
@@ -191,7 +191,7 @@ export function buildContextMessage(
 // The most recent applications the model is told about.
 const APPLIED_SHOWN = 10;
 
-const SEARCH_SNAG = "the search itself hit a snag on my end — say that again and i'll give it another go.";
+const SEARCH_SNAG = "the search itself hit a snag on my end. say that again and i'll give it another go.";
 
 export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
   // Every way a search can fail to run ends here, so the user reads the reason.
@@ -209,7 +209,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
 
     saveProfile: tool({
       description:
-        "Store their name, a GitHub URL/username, or a portfolio URL, the moment they give it — otherwise it is lost when the conversation compacts. Not for resumes or LinkedIn PDFs; those come through the attach button.",
+        "Store their name, a GitHub URL/username, or a portfolio URL, the moment they give it, otherwise it is lost when the conversation compacts. Not for resumes or LinkedIn PDFs; those come through the attach button.",
       // .nullable().optional(), not just .nullable(). Nullable alone leaves all
       // three in the JSON Schema's `required` list, and Groq validates tool
       // calls against it strictly: a model that sends `{"name":"Meera Iyer"}` —
@@ -296,7 +296,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         const row = await loadProfileRow(ctx.userId);
         if (!row || !hasProfileSource(row)) {
           return refuseSearch(
-            "i need something to match against first — a resume, a github url or a linkedin pdf.",
+            "i need something to match against first: a resume, a github url or a linkedin pdf.",
           );
         }
         // Saved while the embedding service was down: make the vector now.
@@ -454,7 +454,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
 
     sendMeme: tool({
       description:
-        "Send a meme on a real emotional beat — a rejection, being ghosted, an absurd jd, the 2am grind, a genuine win. A reaction, not a reply. At most one per turn.",
+        "Send a meme on a real emotional beat: a rejection, being ghosted, an absurd jd, the 2am grind, a genuine win. A reaction, not a reply. At most one per turn.",
       inputSchema: z.object({
         mood: z.enum(MEME_MOODS).describe("which beat this is reacting to"),
         query: z
@@ -465,7 +465,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
       }),
       execute: async ({ mood, query, caption }) => {
         if (ctx.sentMemeThisTurn) {
-          return { ok: false as const, reason: "Already sent a meme this turn — just say your line." };
+          return { ok: false as const, reason: "Already sent a meme this turn, just say your line." };
         }
 
         const picked = await pickMeme({

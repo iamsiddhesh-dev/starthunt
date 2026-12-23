@@ -314,7 +314,7 @@ export async function POST(req: Request) {
       const kept = await storeSummary(conversationId, rolled, summaryThrough + fold.length);
       if (!kept) {
         console.warn(
-          `[chat] rolling summary not stored — another turn on ${conversationId} folded further first.`,
+          `[chat] rolling summary not stored: another turn on ${conversationId} folded further first.`,
         );
       }
     } catch (err) {

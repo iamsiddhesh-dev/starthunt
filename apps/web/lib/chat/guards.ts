@@ -1,7 +1,7 @@
 // What the chat model is not trusted with, checked in code: what it may store
 // about the user, and which links its words may carry.
 
-import { stripStrangeLinks } from "@starthunt/core";
+import { stripStrangeLinks, withoutEmDashes } from "@starthunt/core";
 import { redactApiKeys } from "@/lib/keys/redact";
 
 const flat = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
@@ -41,7 +41,7 @@ export function theySaid(value: string, theirWords: string): boolean {
 /** Links we hand out ourselves. */
 const OURS = ["console.groq.com"];
 
-/** A reply as it may be shown: no keys, and only links we or they know. */
+/** A reply as it may be shown: no keys, only links we or they know, no em dashes. */
 export function safeReply(text: string, allowed: readonly (string | null | undefined)[] = []): string {
-  return stripStrangeLinks(redactApiKeys(text), [...OURS, ...allowed.filter((a): a is string => !!a)]);
+  return withoutEmDashes(stripStrangeLinks(redactApiKeys(text), [...OURS, ...allowed.filter((a): a is string => !!a)]));
 }

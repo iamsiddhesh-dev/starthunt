@@ -12,6 +12,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { withoutEmDashes } from "@starthunt/core";
 import { generateText, type ToolSet } from "ai";
 import { EVAL_DIR, loadProfiles } from "../eval/golden";
 
@@ -120,9 +121,9 @@ async function live(label: string) {
 
 function compare(a: string, b: string) {
   const [before, after] = [load(a), load(b)];
-  const page = [`# Voice: ${a} and ${b}`, ""];
+  const page = [`# Voice: ${a} and ${b}`, "", `${b} is shown as a user would see it, with em dashes taken out.`, ""];
   MESSAGES.forEach((m, i) =>
-    page.push(`## ${m}`, "", `**${a}**`, "", before.replies[i] ?? "-", "", `**${b}**`, "", after.replies[i] ?? "-", ""),
+    page.push(`## ${m}`, "", `**${a}**`, "", before.replies[i] ?? "-", "", `**${b}**`, "", withoutEmDashes(after.replies[i] ?? "-"), ""),
   );
   const file = join(dir, `${a}-vs-${b}.md`);
   writeFileSync(file, page.join("\n"));

@@ -145,13 +145,13 @@ function buildPlayback(params: {
     );
     if (independent.length) {
       lines.push(
-        `I also see independent ${independent.map((e) => e.title).join(", ")} work — I'll frame that as proof of client delivery, not a gap.`,
+        `I also see independent ${independent.map((e) => e.title).join(", ")} work. I'll frame that as proof of client delivery, not a gap.`,
       );
     }
   }
   if (github) lines.push(`GitHub: ${github.publicRepos} public repos, top ones weighted by stars/recency.`);
   if (!name && !projects.length && !skills.length) {
-    lines.push("I didn't find enough to build a profile from — could you share a resume or GitHub link?");
+    lines.push("I didn't find enough to build a profile from. Could you share a resume or GitHub link?");
   }
   return lines.join(" ");
 }
