@@ -53,6 +53,10 @@ export const users = pgTable(
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
   // lastSeenAt as it was before this visit, for "since your last visit".
   previousSeenAt: timestamp("previous_seen_at", { withTimezone: true }),
+  // The daily email. Both NULL until they turn it on, and cleared when they turn
+  // it off. `digestSentAt` is where the next email's "new" starts.
+  digestOptedInAt: timestamp("digest_opted_in_at", { withTimezone: true }),
+  digestSentAt: timestamp("digest_sent_at", { withTimezone: true }),
   },
   (t) => [uniqueIndex("users_auth_user_id_unique").on(t.authUserId)],
 ).enableRLS();

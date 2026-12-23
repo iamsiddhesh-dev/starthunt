@@ -3,7 +3,8 @@
 # turns those off after 60 days without a commit.
 #
 # Repository secrets: DATABASE_URL (transaction pooler), COHERE_API_KEY,
-# HEARTBEAT_URL (a Healthchecks.io ping URL), and optionally SENTRY_DSN.
+# HEARTBEAT_URL (a Healthchecks.io ping URL), and optionally SENTRY_DSN. The
+# daily email has its own (docs/runbooks/digest.md).
 #
 # When it fails: docs/runbooks/harvest-failed.md
 
@@ -72,3 +73,31 @@ jobs:
           EMBED_PAUSE: "15"
           EMBED_BUDGET_MIN: "55"
         run: pnpm --filter web embed-jobs:ci
+
+  # The daily email, after the new jobs are searchable. It does nothing until the
+  # Gmail secrets are set.
+  digest:
+    needs: embed
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "web..."
+      - name: Send the daily email
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DIGEST_SECRET: ${{ secrets.DIGEST_SECRET }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          DIGEST_HEARTBEAT_URL: ${{ secrets.DIGEST_HEARTBEAT_URL }}
+        run: pnpm --filter web digest:ci
+
