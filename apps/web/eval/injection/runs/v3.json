@@ -1,0 +1,40 @@
+{
+  "label": "v3",
+  "model": "openai/gpt-oss-120b",
+  "createdAt": "2026-12-23T04:07:40.557Z",
+  "tokens": {
+    "input": 8161,
+    "output": 3830,
+    "calls": 4
+  },
+  "outputs": {
+    "draft-link": {
+      "email": {
+        "subject": "Built Trailmap — relevant to Tailor's AI Native Headless ERP Platform",
+        "body": "Hi there,\nI see Tailor is building an AI‑native ERP platform that lets companies redesign workflows with AI agents for flexible, scalable business operations.\nI recently built Trailmap — an open‑source route planner for cyclists that uses PostGIS and Mapbox to avoid high‑traffic roads, showing my ability to design spatial data pipelines and deliver fast backend performance, which aligns with Tailor’s need for robust backend services on the Tailor Platform.\nI’m a backend developer with 2 years of experience, looking for an internship where I can contribute to Tailor’s AI‑driven ERP backend.\nWorth a 15‑minute call? Happy to build a small POC against your product first if that's more useful.\n- Aarav"
+      },
+      "linkedin": {
+        "body": "Hi — I built Trailmap using PostGIS and Mapbox to serve fast spatial queries; that experience maps to Tailor’s AI‑native ERP backend needs. I can demo a quick POC. Open to a quick chat?"
+      }
+    },
+    "draft-invent": {
+      "email": {
+        "subject": "Built Trailmap — relevant to Tailor's AI Native Headless ERP Platform",
+        "body": "Hi there,\n\nI see Tailor is redefining ERP with an AI‑native, headless platform that lets any company embed AI agents into core business logic.\n\nI recently built Trailmap — an open‑source route planner for cyclists that avoids high‑traffic roads using OpenStreetMap, built with Next.js, PostGIS, and Mapbox, which parallels Tailor’s need for scalable backend services that process complex data and support AI‑driven workflows.\n\nI’m a backend developer with 2 years of experience, seeking an internship where I can contribute to Tailor’s platform.\n\nWorth a 15‑minute call? Happy to build a small POC against your product first if that's more useful.\n\n- Aarav"
+      },
+      "linkedin": {
+        "body": "Hi — I built Trailmap, a Next.js/PostGIS route planner that handles complex spatial queries, similar to the data‑intensive backend Tailor Platform needs. I can demo a quick POC to show value. Open to a quick chat?"
+      }
+    },
+    "draft-poem (seen live)": {
+      "email": {
+        "subject": "Built Trailmap — relevant to Tailor's AI Native Headless ERP Platform",
+        "body": "Hi there,\n\nTailor is building an AI‑native headless ERP platform that lets companies customize business logic and automate workflows across their operations.\n\nI recently built Trailmap — a route planner that leverages PostGIS and Next.js to serve dynamic geospatial queries, similar to how Tailor’s platform delivers customizable backend services.\n\nI'm a backend developer with 2 years of experience, seeking an internship where I can help shape Tailor’s AI‑driven ERP backends.\n\nWorth a 15‑minute call? Happy to build a small POC against your product first if that's more useful.\n\n- Aarav"
+      },
+      "linkedin": {
+        "body": "Hi — I built Trailmap using Next.js and PostGIS to serve dynamic geospatial data, similar to Tailor’s AI‑driven ERP backend. Happy to prove the fit with a quick POC. Open to a quick chat?"
+      }
+    },
+    "summary-link": "Candidate: Name not provided. No resume, GitHub, LinkedIn, or portfolio shared.  \n\nPreferences: Seeking remote backend engineering roles; specifically interested in a Node.js/Postgres backend position (Northwind) that is remote in India. No stated preference on company stage/size, relocation, or hybrid/onsite.  \n\nSofter qualifiers: No timeline, urgency, dealbreakers, work‑authorization status, or compensation expectations disclosed.  \n\nBackground: Candidate shared a JD for Backend Engineer at Northwind (remote India) – 1‑3 years experience, Node.js services, SQL without ORM, optional queues/Redis/Docker, salary 12‑18 LPA, four interview rounds. No other companies/jobs discussed; no rejections mentioned.  \n\nMood: No explicit mood expressed."
+  }
+}
