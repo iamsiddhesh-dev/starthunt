@@ -17,7 +17,7 @@
 // to them too.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Gauge, LogIn, LogOut, MessageSquarePlus, Trash2, User } from "lucide-react";
+import { Gauge, LogIn, LogOut, Mail, MessageSquarePlus, Trash2, User } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { beginGoogle, hasPendingRetry, isSigningIn, setSigningIn } from "@/lib/account/googleSignIn";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
@@ -61,6 +61,8 @@ export function AccountMenu({ onNewChat, onOpenThread }: AccountMenuProps) {
   const [confirmingNewChat, setConfirmingNewChat] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [showingUsage, setShowingUsage] = useState(false);
+  // Null until known, and for anyone who cannot have the email.
+  const [digest, setDigest] = useState<boolean | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -88,6 +90,35 @@ export function AccountMenu({ onNewChat, onOpenThread }: AccountMenuProps) {
       cancelled = true;
     };
   }, []);
+
+  const signedIn = account?.signedIn ?? false;
+  useEffect(() => {
+    if (!signedIn) return;
+    let cancelled = false;
+    fetch("/api/digest", { credentials: "same-origin" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { eligible: boolean; enabled: boolean } | null) => {
+        if (!cancelled && data?.eligible) setDigest(data.enabled);
+      })
+      .catch(() => {
+        // The menu goes without the entry.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn]);
+
+  const toggleDigest = useCallback(async () => {
+    const next = !digest;
+    setDigest(next);
+    const res = await fetch("/api/digest", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ enabled: next }),
+    }).catch(() => null);
+    // Back to what the server still has.
+    if (!res?.ok) setDigest(!next);
+  }, [digest]);
 
   // The identity-exists retry itself is NOT handled here — see
   // components/hunt/GoogleAuthRetry.tsx, mounted at the app root. It has to
@@ -248,6 +279,19 @@ export function AccountMenu({ onNewChat, onOpenThread }: AccountMenuProps) {
             >
               <MessageSquarePlus size={14} />
               New chat
+            </button>
+          )}
+          {digest !== null && (
+            <button
+              type="button"
+              role="menuitemcheckbox"
+              aria-checked={digest}
+              onClick={toggleDigest}
+              className="flex w-full items-center gap-2 px-3 py-2 font-body text-sm text-bone/80 hover:bg-bone/10"
+            >
+              <Mail size={14} />
+              <span className="whitespace-nowrap">Daily email</span>
+              <span className="ml-auto text-xs text-bone/50">{digest ? "on" : "off"}</span>
             </button>
           )}
           {account.signedIn && (

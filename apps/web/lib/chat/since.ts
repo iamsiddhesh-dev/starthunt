@@ -40,10 +40,12 @@ export interface SinceLastVisit {
   followups: { id: string; title: string; company: string; status: string }[];
 }
 
-async function newSince(userId: string): Promise<Pick<SinceLastVisit, "newJobs" | "closest">> {
-  const none = { newJobs: 0, closest: [] };
-  const [[user], [run], [profile]] = await Promise.all([
-    db.select({ since: users.previousSeenAt }).from(users).where(eq(users.id, userId)).limit(1),
+/**
+ * Their last search, narrowed to what was first seen after `since`. Null when
+ * they have not searched, or have nothing to be matched against.
+ */
+export async function lastSearch(userId: string, since: Date) {
+  const [[run], [profile]] = await Promise.all([
     db
       .select({ roleFocus: runs.roleFocus, filters: runs.filters })
       .from(runs)
@@ -52,8 +54,7 @@ async function newSince(userId: string): Promise<Pick<SinceLastVisit, "newJobs" 
       .limit(1),
     db.select().from(profiles).where(eq(profiles.userId, userId)).limit(1),
   ]);
-  // A first visit, someone who has not searched, or nothing to compare with.
-  if (!user?.since || !run || !profile?.embedding || !hasProfileSource(profile)) return none;
+  if (!run || !profile?.embedding || !hasProfileSource(profile)) return null;
 
   const seeker = buildMatchProfileFromRow({ ...profile, embedding: profile.embedding });
   const filters = (run.filters ?? {}) as { locationPref?: LocationPref; teamSizeBucket?: TeamSizeBucket };
@@ -63,8 +64,19 @@ async function newSince(userId: string): Promise<Pick<SinceLastVisit, "newJobs" 
     locationPref: filters.locationPref ?? "local",
     teamSizeBucket: filters.teamSizeBucket,
     excludeJobIds: await getExcludedJobIds(userId),
-    firstSeenAfter: user.since,
+    firstSeenAfter: since,
   };
+  return { seeker, opts };
+}
+
+async function newSince(userId: string): Promise<Pick<SinceLastVisit, "newJobs" | "closest">> {
+  const none = { newJobs: 0, closest: [] };
+  const [user] = await db.select({ since: users.previousSeenAt }).from(users).where(eq(users.id, userId)).limit(1);
+  // A first visit: nothing to compare with.
+  const search = user?.since ? await lastSearch(userId, user.since) : null;
+  if (!search) return none;
+
+  const { seeker, opts } = search;
   const { maxYears } = resolveMatchOptions(seeker.yearsExperience, opts);
   const dropSeniorTitles = seeker.yearsExperience < SENIOR_FROM_YEARS;
   const gates = { maxYears, isCurrentStudent: seeker.isCurrentStudent };
