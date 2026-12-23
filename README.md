@@ -288,6 +288,10 @@ changelog nobody opens.
   pull request that edits the schema without a migration, and a test fails if
   any table has row-level security off (the browser's public key can reach any
   table that does).
+- **A daily email, if you turn it on:** new jobs that fit your last search and
+  follow-ups that fell due, sent after the harvest, with one-click unsubscribe.
+  Job posts that tell the model what to score have those sentences removed first
+  ([decision record](docs/adr/0009-daily-email-over-gmail.md)).
 - **An application tracker** with xlsx import/export, follow-up reminders, and
   applied-role exclusion from future searches.
 - **A voice that is engineered, not decorated.** The agent talks in short,
