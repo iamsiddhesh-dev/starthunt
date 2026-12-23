@@ -511,3 +511,7 @@ or say what to score, before the post goes into the re-rank or draft prompt.
 
 Two runs on one account: not an average. The limit of 15 searches a run is about
 50,000 tokens at this size.
+
+First run in GitHub Actions (run 51361584670, one opted-in account): 0 sent, 1
+skipped, 0 failed, 2,883 tokens, 8.9 s in the script and 44 s for the job. It
+searched and found nothing that scored 50.
