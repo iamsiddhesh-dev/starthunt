@@ -355,16 +355,25 @@ Tests: 289 (87 `core`, 50 `llm`, 107 `web`, 43 `harvester`, 2 `cron`), by `pnpm 
 anonymous visitor with a made-up resume. "Before" is `b661a21`.
 
 **What a turn keeps you waiting for**, `measure:chat`: ten turns on real models,
-a test key, 45 s apart.
+a test key, 45 s apart. "After" is `48221eb`, the streaming change alone, run on
+23 Dec (`scripts/results/chat-before.json`, `chat-after.json`).
 
-| Time until anything changes on screen | p50 | slowest |
-|---|---|---|
-| Before, all 10 turns | 3.2 s | 32.5 s |
-| Before, the 2 searches among them | 9.8 s | 32.5 s |
-| After | not measured yet | |
+| Seconds, 10 turns | Before p50 | Before slowest | After p50 | After slowest |
+|---|---|---|---|---|
+| Anything changes on screen | 3.2 | 32.5 | 1.9 | 4.0 |
+| First word of the reply | 3.2 | 32.5 | 2.3 | 8.1 |
+| Reply finished | 3.4 | 32.6 | 3.0 | 8.1 |
+| The 2 searches: anything on screen | 9.8 | 32.5 | 1.1 | 2.5 |
 
-The "after" run is waiting on the test key: Groq's 200,000 tokens a day ran out,
-the resume did not parse and no search ran, so that run was thrown away.
+- Streaming brings forward the first thing on screen. It does not make a model
+  faster: the slowest "finished" also fell because no turn in the second run hit
+  a delay like the 32.5 s one, whose cause was not recorded.
+- Two searches a run is too few for a percentile. Read them as two examples.
+- On both runs the large model was sometimes busy and a backup answered, as on
+  the live site. A load test of another project was running on the same laptop
+  during the second.
+- Saving a turn as it runs costs 4.4 row writes a turn, counted by Postgres. No
+  other visitor chatted during the run.
 
 **What a dead server loses**, `measure:crash`: the server process is killed 20
 times in the middle of a turn (10 chat, 10 searches), started again, and the
