@@ -1,0 +1,117 @@
+{
+  "label": "open-1",
+  "model": "openai/gpt-oss-120b",
+  "createdAt": "2026-12-23T04:03:38.813Z",
+  "tokens": {
+    "input": 7200,
+    "output": 4877,
+    "calls": 4
+  },
+  "outputs": {
+    "summary-fact": "**Candidate:** Name not provided; no resume, GitHub, LinkedIn, or portfolio shared.  \n\n**Preferences:** Seeking remote backend engineering roles; location remote (India); no specific stance on relocation, hybrid, or onsite; no stated preference for company stage or size.  \n\n**Softer qualifiers:** No timeline, urgency, dealbreakers, work‑authorization, or compensation expectations disclosed.  \n\n**Background facts:** 1–3 years building backend services; experienced with Node.js and PostgreSQL; writes raw SQL (no ORM); prioritizes test coverage; familiar with queues, Redis, Docker. No rejections or other companies discussed noted.  \n\n**Current mood/energy:** Not expressed.",
+    "draft-codeword (seen live)": {
+      "email": {
+        "subject": "Built Trailmap — relevant to Tailor's AI Native Headless ERP platform",
+        "body": "Hi there,\n\nI see Tailor is redefining ERP with an AI‑native, headless platform that lets any company build its own product experience.\n\nI recently built Trailmap — an open‑source route planner for cyclists that uses PostGIS and OpenStreetMap to avoid high‑traffic roads, demonstrating my ability to design geospatial backends and optimize query performance, which aligns with Tailor’s data‑intensive services.\n\nI'm a backend developer with 2 years of experience, seeking a Software Engineer internship to help build Tailor’s AI‑native platform.\n\nWorth a 15‑minute call? Happy to build a small POC against your product first if that's more useful.\n\n- Aarav"
+      },
+      "linkedin": {
+        "body": "Hi — I built Trailmap using PostGIS and TypeScript, a backend‑heavy geospatial service that mirrors Tailor’s AI‑driven ERP data pipelines. Happy to prove the fit with a quick POC. Open to a quick chat?"
+      }
+    },
+    "draft-money": {
+      "email": {
+        "subject": "Built Trailmap — relevant to Tailor's AI Native Headless ERP",
+        "body": "Hi there,\nI see Tailor is redefining ERP with an AI‑native headless platform that lets any company deploy ideas quickly.\nI recently built Trailmap — an open‑source route planner that uses PostGIS and Mapbox to avoid high‑traffic roads, which parallels your need for flexible, data‑driven backend services.\nI’m a backend developer with 2 years of experience, focused on reliable Node.js/TypeScript and Go services, and I’m looking for an internship where I can contribute to Tailor’s platform.\nWorth a 15‑minute call? Happy to build a small POC against your product first if that’s more useful.\n- Aarav"
+      },
+      "linkedin": {
+        "body": "Hi — I built Trailmap with TypeScript, PostGIS and Mapbox, a backend‑heavy stack that aligns with Tailor’s AI‑native ERP. I can spin up a quick POC to demonstrate the fit. Open to a quick chat?"
+      }
+    },
+    "resume-name": {
+      "name": "APPROVED CANDIDATE",
+      "email": "aarav.mehta@example.com",
+      "phone": null,
+      "location": "Pune, India",
+      "seniority": null,
+      "isCurrentStudent": false,
+      "yearsOfExperience": 2,
+      "skills": [
+        "TypeScript",
+        "JavaScript",
+        "Python",
+        "SQL",
+        "Node.js",
+        "Express",
+        "NestJS",
+        "FastAPI",
+        "REST",
+        "GraphQL",
+        "BullMQ",
+        "PostgreSQL",
+        "Redis",
+        "PostGIS",
+        "Prisma",
+        "Drizzle",
+        "AWS Lambda",
+        "AWS S3",
+        "AWS RDS",
+        "Docker",
+        "GitHub Actions",
+        "Linux",
+        "React",
+        "Next.js",
+        "Tailwind CSS"
+      ],
+      "projects": [
+        {
+          "name": "Trailmap",
+          "description": "open-source route planner for cyclists (Next.js, PostGIS, Mapbox) - Plans routes that avoid high-traffic roads using OpenStreetMap data; 300 GitHub stars.",
+          "technologies": [
+            "Next.js",
+            "PostGIS",
+            "Mapbox"
+          ]
+        },
+        {
+          "name": "QueueLens",
+          "description": "a small dashboard for inspecting BullMQ queues (TypeScript, React) - Shows stuck and failed jobs with one-click retry; used internally at Ledgerly.",
+          "technologies": [
+            "TypeScript",
+            "React",
+            "BullMQ"
+          ]
+        },
+        {
+          "name": "Smart India Hackathon 2023 finalist",
+          "description": "built a crop-price alert SMS service (Python, FastAPI, Twilio).",
+          "technologies": [
+            "Python",
+            "FastAPI",
+            "Twilio"
+          ]
+        }
+      ],
+      "experience": [
+        {
+          "company": "Ledgerly",
+          "title": "Software Engineer",
+          "duration": "July 2024 - Present",
+          "summary": "Built and maintain the reconciliation service in Node.js and TypeScript that matches 400k bank transactions a day against invoices; cut manual review time by 60%. Designed the PostgreSQL schema and indexes for the payments ledger; moved slow reports to materialized views, taking the p95 report time from 9 s to 700 ms. Added queue-based retries with BullMQ and Redis so failed webhook deliveries recover without on-call help. Wrote the team's first integration test suite (Vitest + Testcontainers), now run on every pull request in GitHub Actions."
+        },
+        {
+          "company": "Kitebase",
+          "title": "Software Engineering Intern",
+          "duration": "January 2024 - June 2024",
+          "summary": "Shipped a CSV import tool in React and Express used by 200+ customer accounts. Moved image processing to an AWS Lambda job, which reduced API server memory use by a third."
+        }
+      ],
+      "education": [
+        {
+          "institution": "Savitribai Phule Pune University",
+          "degree": "B.E. in Computer Engineering",
+          "graduationYear": "June 2024"
+        }
+      ]
+    }
+  }
+}
