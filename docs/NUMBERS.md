@@ -500,6 +500,31 @@ Saved as `eval/grounding/runs/case-20b.json` and `case-120b.json`.
   and praise like "at scale".
 - Every reply came in sentence case.
 
+2026-12-25. The check now also knows claims it used to miss: a stack or a level no
+card names, "what you sent", and offers to open a page. It flags the saved runs
+above again (`eval:grounding -- --replay <run>`), so these rows can be compared.
+After is `persona@12`.
+
+| Replies | `gpt-oss-20b` before | after | `gpt-oss-120b` before | after |
+|---|---|---|---|---|
+| Flagged by the check in code | 6 of 18 | 2 of 18 | 6 of 17 | 3 of 19 |
+| Offers to open a post or look up pay | 2 | 0 | 3 | 1 |
+| States something not given, by reading | 4 of 18 | 3 of 18 | 3 of 17 | 3 of 19 |
+
+Before is `case-20b` and `case-120b`, after is `claims-20b` and `claims-120b`. The
+last one ran with the reason on each card, described below.
+
+- By reading, nothing changed that two tries a case could show. What is left on
+  120b: Docker placed in the wrong job, twice, and "real-time" map data.
+- On 20b two of the 3 said "your stack lines up" about a card that names no stack,
+  so telling the model not to was not enough.
+- So the chat now gets the reason written on each card. On that one question,
+  asked four times: 3 of 4 replies claimed a stack nobody gave before, 1 of 4 after
+  (`reasons-20b`), by reading. That one added Node and BullMQ to a card that names
+  TypeScript and PostgreSQL. The four replies from before were not kept.
+- A first version of the example made the model start a search twice when told
+  "got rejected again". The check now counts searches nobody asked for: 0.
+
 ## Job posts that give orders to the model
 
 2026-12-23. `withoutAiOrders` removes sentences in a job post that speak to an AI

@@ -95,7 +95,7 @@ const PINNED: Record<string, string> = {
   "draft@3": "0cd5219c271c2e70",
   "extraction@2": "91b01ed325ca6dbb",
   "hardening@2": "100e4f231520f337",
-  "persona@11": "8b7233c8daf50a1f",
+  "persona@12": "b661e15c7d113cf0",
   "rerank@1": "e9e94eec3fc57204",
   "summary@3": "d51d48d918274acc",
 };

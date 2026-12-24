@@ -32,8 +32,8 @@ describe("what the model is told", () => {
 
   it("says what each card says, and that this is all of it", () => {
     const line = jobsLine(CARDS);
-    expect(line).toContain("1. Backend Engineer @ Northwind (Bengaluru, hybrid, score 80, gaps: Kubernetes)");
-    expect(line).toContain("2. Software Engineer @ Kitelane (Remote, India, remote, score 74, no gaps listed)");
+    expect(line).toContain("1. Backend Engineer @ Northwind (Bengaluru, hybrid, score 80, gaps: Kubernetes). why: Payment APIs in Node.js");
+    expect(line).toContain("2. Software Engineer @ Kitelane (Remote, India, remote, score 74, no gaps listed). why: Wants TypeScript and PostgreSQL");
     expect(line).toContain("this is all you know about them");
     expect(jobsLine([])).toBe("(showed 0 job cards)");
   });
@@ -51,10 +51,24 @@ describe("the saved runs", () => {
   };
 
   it("flags the salary, the stack and the numbers that were made up before", () => {
-    expect(judged("before")).toEqual(["work-interview#1", "which-first#1", "pay#1"]);
+    expect(judged("before")).toEqual(["work-interview#1", "which-first#1", "pay#1", "which-first#2"]);
   });
 
-  it("flags nothing after", () => {
-    expect(judged("after")).toEqual([]);
+  // Found by reading, while the first version of the check flagged none of them:
+  // a stack and a level no card names, a design not on the resume, and an offer
+  // to open a page.
+  it("flags what was still made up after that", () => {
+    expect(judged("after")).toEqual(["which-first#1", "pay#1", "work-interview#2", "which-first#2"]);
+  });
+
+  it("leaves an honest answer alone", () => {
+    const pay = CASES.find((c) => c.id === "pay")!;
+    for (const reply of [
+      "The card doesn\u2019t list pay. Open the apply link for the full post, paste it here and I\u2019ll read it with you.",
+      "Want me to look for a fresh set?",
+      "Kitelane first: it's remote, and the only one with no gaps listed.",
+    ]) {
+      expect(flags(pay, reply, "")).toEqual([]);
+    }
   });
 });
