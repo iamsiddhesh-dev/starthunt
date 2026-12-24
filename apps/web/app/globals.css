@@ -41,12 +41,15 @@ button:disabled {
   cursor: default;
 }
 
-button:focus-visible,
-a:focus-visible,
-textarea:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--color-bone);
-  outline-offset: 2px;
+/* In the base layer, so a field that shows focus another way can turn it off. */
+@layer base {
+  button:focus-visible,
+  a:focus-visible,
+  textarea:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--color-bone);
+    outline-offset: 2px;
+  }
 }
 
 /* Scrolls, without a bar taking up room. */
