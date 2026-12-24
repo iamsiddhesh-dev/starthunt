@@ -669,3 +669,16 @@ The page shows this count with its date; change the two and this entry together.
 
 `pnpm --filter web measure:web -- --runs 3`. Lab numbers from a local server,
 taken before the headline stopped fading in.
+
+## Resume files nobody points to
+
+2026-12-25, `pnpm --filter web count:lost-files` (reads only).
+
+| | Files |
+|---|---|
+| In storage | 12 |
+| No profile points to | 1, from a guest who later signed in |
+| Named by a profile but not in storage | 1 |
+
+Signing in used to leave the guest's file behind, where "Delete my data" could
+not find it. It is now removed when they sign in.

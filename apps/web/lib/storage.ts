@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
+import type { ResumeFileKind } from "@/lib/profile/resume";
 
 const supabase = createClient(
   process.env.SUPABASE_URL!,
@@ -11,9 +12,10 @@ const RESUMES_BUCKET = "resumes";
 export async function uploadResume(
   userId: string,
   file: Buffer,
-  extension: string,
+  // Never taken from the file's own name, which can hold anything.
+  kind: ResumeFileKind,
 ): Promise<string> {
-  const path = `${userId}/${randomUUID()}.${extension}`;
+  const path = `${userId}/${randomUUID()}.${kind}`;
   const { error } = await supabase.storage
     .from(RESUMES_BUCKET)
     .upload(path, file, { upsert: false });

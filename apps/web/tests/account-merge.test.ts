@@ -22,6 +22,8 @@ const keptAccountResume = async (guest: string | null | undefined, account: stri
   return result.merged && result.keptAccountResume;
 };
 
+vi.mock("@/lib/storage", () => ({ listUserFiles: async () => [], removeFiles: async () => 0 }));
+
 describe("mergeUsers and resumes", () => {
   it("says the account's resume was kept when both had one", async () => {
     expect(await keptAccountResume("guest resume", "account resume")).toBe(true);

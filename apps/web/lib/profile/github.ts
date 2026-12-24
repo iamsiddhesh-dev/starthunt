@@ -20,14 +20,21 @@ export interface GithubProfile {
 
 const GITHUB_API = "https://api.github.com";
 
-// Accepts a bare username ("your-handle"), an "@handle", or a full
-// profile URL ("https://github.com/your-handle", "github.com/your-handle/") —
-// the chat shouldn't force the user to know which form to paste.
-export function parseGithubUsername(input: string): string {
+// Each of the two requests. A person is waiting for the answer.
+const TIMEOUT_MS = 8_000;
+
+// The name goes into an address that is called with our own token, where "../user"
+// would mean "whoever owns the token". So nothing but a real name gets through.
+const USERNAME_RX = /^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$/;
+
+/**
+ * The name in a bare username ("your-handle"), an "@handle", or a profile
+ * address ("https://github.com/your-handle"). Null when there is none.
+ */
+export function parseGithubUsername(input: string): string | null {
   const trimmed = input.trim();
-  const urlMatch = trimmed.match(/github\.com\/([A-Za-z0-9-]+)/i);
-  if (urlMatch) return urlMatch[1];
-  return trimmed.replace(/^@/, "");
+  const name = trimmed.match(/github\.com\/([A-Za-z0-9_-]+)/i)?.[1] ?? trimmed.replace(/^@/, "");
+  return USERNAME_RX.test(name) ? name : null;
 }
 
 function authHeaders(): Record<string, string> {
@@ -54,8 +61,10 @@ export async function fetchGithubProfile(
   username: string,
   limit = 6,
 ): Promise<GithubProfile> {
+  if (!USERNAME_RX.test(username)) throw new Error("That is not a GitHub username.");
   const userRes = await fetch(`${GITHUB_API}/users/${username}`, {
     headers: authHeaders(),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!userRes.ok) {
     throw new Error(`GitHub user not found or rate-limited: ${username} (${userRes.status})`);
@@ -64,7 +73,7 @@ export async function fetchGithubProfile(
 
   const reposRes = await fetch(
     `${GITHUB_API}/users/${username}/repos?per_page=100&sort=updated`,
-    { headers: authHeaders() },
+    { headers: authHeaders(), signal: AbortSignal.timeout(TIMEOUT_MS) },
   );
   if (!reposRes.ok) {
     throw new Error(`GitHub repos fetch failed for ${username} (${reposRes.status})`);

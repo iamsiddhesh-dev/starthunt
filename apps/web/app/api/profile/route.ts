@@ -89,8 +89,7 @@ export async function POST(req: Request) {
       return Response.json({ error: "Resume exceeds 4 MB limit." }, { status: 400 });
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const extension = file.name.split(".").pop() || kind;
-    resumePath = await uploadResume(userId, Buffer.from(bytes), extension);
+    resumePath = await uploadResume(userId, Buffer.from(bytes), kind);
     resumeFilename = file.name;
     const trace = traceRequest("resume upload");
     try {
@@ -110,7 +109,8 @@ export async function POST(req: Request) {
   let github = null as Awaited<ReturnType<typeof fetchGithubProfile>> | null;
   if (hasGithub) {
     try {
-      github = await fetchGithubProfile(parseGithubUsername(githubUsername!));
+      // What cannot be read as a name is refused there, with a reason.
+      github = await fetchGithubProfile(parseGithubUsername(githubUsername!) ?? githubUsername!);
     } catch (err) {
       notes.push(`Couldn't fetch GitHub profile: ${(err as Error).message}`);
     }

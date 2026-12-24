@@ -248,9 +248,10 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         const theirs = (value: string | null | undefined, find = value) =>
           value && (words === undefined || theySaid(find ?? value, words)) ? value : null;
         const name = theirs(asked.name);
-        const githubUrl = theirs(asked.githubUrl, asked.githubUrl ? parseGithubUsername(asked.githubUrl) : null);
+        const username = asked.githubUrl ? parseGithubUsername(asked.githubUrl) : null;
+        const githubUsername = theirs(asked.githubUrl, username) && username;
         const portfolioUrl = theirs(asked.portfolioUrl);
-        if (!name && !githubUrl && !portfolioUrl) {
+        if (!name && !githubUsername && !portfolioUrl) {
           const refused = asked.name || asked.githubUrl || asked.portfolioUrl;
           return {
             ok: false as const,
@@ -259,15 +260,15 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         }
         ctx.givenLinks = [
           ...(ctx.givenLinks ?? []),
-          ...(githubUrl ? [`https://github.com/${parseGithubUsername(githubUrl)}`] : []),
+          ...(githubUsername ? [`https://github.com/${githubUsername}`] : []),
           ...(portfolioUrl ? [portfolioUrl] : []),
         ];
 
         const notes: string[] = [];
         let github: Awaited<ReturnType<typeof fetchGithubProfile>> | undefined;
-        if (githubUrl) {
+        if (githubUsername) {
           try {
-            github = await fetchGithubProfile(parseGithubUsername(githubUrl));
+            github = await fetchGithubProfile(githubUsername);
           } catch (err) {
             // A bad handle shouldn't lose the name they gave in the same breath.
             notes.push(`Couldn't read that GitHub: ${(err as Error).message}`);

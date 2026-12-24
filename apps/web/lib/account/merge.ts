@@ -14,6 +14,8 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { applications, conversations, llmCache, profiles, runs, usageCounters, users } from "@/db/schema";
+import { reportError } from "@/lib/report";
+import { listUserFiles, removeFiles } from "@/lib/storage";
 
 export type MergeResult =
   | { merged: false; reason: "same-user" | "source-missing" | "source-not-anonymous" | "target-missing" }
@@ -33,6 +35,33 @@ export async function mergeUsers(fromAnonUserId: string, toUserId: string): Prom
   // called to protect.
   if (fromAnonUserId === toUserId) return { merged: false, reason: "same-user" };
 
+  const result = await moveRows(fromAnonUserId, toUserId);
+  if (result.merged) await removeLeftFiles(fromAnonUserId, toUserId);
+  return result;
+}
+
+/**
+ * The guest's files, but for the resume the account took over. With the guest's
+ * row gone nothing else could find them, and "delete my data" would miss them.
+ * After the commit, and never throws: the merge itself has succeeded.
+ */
+async function removeLeftFiles(guestId: string, userId: string): Promise<void> {
+  try {
+    const [kept] = await db
+      .select({ resumePath: profiles.resumePath })
+      .from(profiles)
+      .where(eq(profiles.userId, userId))
+      .limit(1);
+    const left = (await listUserFiles(guestId)).filter((path) => path !== kept?.resumePath);
+    const removed = await removeFiles(left);
+    if (removed !== left.length) throw new Error(`Removed ${removed} of ${left.length} files.`);
+  } catch (err) {
+    console.error(`[account] files left in ${guestId}/ after a merge:`, err);
+    reportError(err, "guest files after merge");
+  }
+}
+
+function moveRows(fromAnonUserId: string, toUserId: string): Promise<MergeResult> {
   return db.transaction(async (tx) => {
     const [source] = await tx
       .select({ id: users.id, isAnonymous: users.isAnonymous })
