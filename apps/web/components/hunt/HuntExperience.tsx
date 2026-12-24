@@ -8,6 +8,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/events";
+import { CHAT_TITLE, SITE_TITLE } from "@/lib/site";
 import HeroStage from "./HeroStage";
 import InkWipe, { type Ink } from "./InkWipe";
 import { INK, playLeap } from "./leap";
@@ -42,6 +43,11 @@ export default function HuntExperience() {
   useEffect(() => {
     if (chatShown) track("chat_opened");
   }, [chatShown]);
+
+  // No page is loaded between the two, so the tab's title is changed here.
+  useEffect(() => {
+    document.title = onChat ? CHAT_TITLE : SITE_TITLE;
+  }, [onChat]);
 
   // Straight to /chat, or forward to it again: no leap, only the chat.
   useEffect(() => {

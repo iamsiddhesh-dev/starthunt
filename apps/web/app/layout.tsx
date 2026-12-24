@@ -2,14 +2,14 @@ import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { bespokeSlab, ranade, slabDigits } from "@/lib/fonts";
 import GoogleAuthRetry from "@/components/hunt/GoogleAuthRetry";
-import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL, TITLE_TEMPLATE } from "@/lib/site";
 import "./globals.css";
 
 // A page adds its own title and canonical address. The picture for shared links
 // is app/opengraph-image.jpg.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: SITE_TITLE, template: "%s · startHunt" },
+  title: { default: SITE_TITLE, template: TITLE_TEMPLATE },
   description: SITE_DESCRIPTION,
   openGraph: { siteName: "startHunt", type: "website", locale: "en" },
   twitter: { card: "summary_large_image" },

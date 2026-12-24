@@ -5,5 +5,10 @@ export const SITE_URL = "https://starthunt-live.vercel.app";
 
 export const SITE_TITLE = "startHunt: startup jobs that fit your resume";
 
+/** How every other page is titled. */
+export const TITLE_TEMPLATE = "%s · startHunt";
+export const CHAT_NAME = "Chat";
+export const CHAT_TITLE = TITLE_TEMPLATE.replace("%s", CHAT_NAME);
+
 export const SITE_DESCRIPTION =
   "A free job-search agent for early-stage startup roles. Show it your resume. It finds the jobs worth applying to and tells you what to say.";
