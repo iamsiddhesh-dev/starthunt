@@ -82,7 +82,8 @@ export default function HuntChatFrame({ onBack }: { onBack: () => void }) {
           <img
             src="/chat/blossoms.svg"
             alt=""
-            className="bloom pointer-events-none absolute -right-3.5 top-3.5 h-[102px] w-[150px] opacity-50 md:right-9 md:top-7 md:h-[150px] md:w-[220px]"
+            // On a short, narrow screen the headline rises into their corner.
+            className="bloom pointer-events-none absolute -right-3.5 top-3.5 h-[102px] w-[150px] opacity-50 md:right-9 md:top-7 md:h-[150px] md:w-[220px] [@media(max-width:1199px)_and_(max-height:779px)]:hidden"
           />
         )}
         <header className="hidden h-[76px] shrink-0 items-center pl-3 md:flex">
