@@ -1,4 +1,4 @@
-// How heavy and how busy the first screen is, in the installed Chrome:
+// How heavy and how busy the first screen and the chat are, in the installed Chrome:
 // Lighthouse (score, LCP, CLS), what is downloaded, and how hard the main thread
 // works while nobody touches the page.
 //
@@ -7,6 +7,9 @@
 // --url measures a server that is already running. --runs changes the number of
 // runs of each timed measure (the median is printed). --check fails if a figure
 // is over its budget (scripts/web-budgets.json), which CI does.
+//
+// The API is blocked: on a developer's computer it reaches the real database,
+// and every visit to /chat would make a visitor there.
 
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -27,8 +30,8 @@ const URL_ = flag("url", `http://localhost:${PORT}/`);
 
 const IDLE_MS = 10_000;
 const SLOWER_CPU = 4;
-// Error reports from these runs stay out of the real project.
-const BLOCKED = ["*.sentry.io*"];
+// Error reports and usage counts from these runs stay out of the real projects.
+const BLOCKED = ["*.sentry.io*", "*.posthog.com*", "*/api/*"];
 
 const SCREENS = {
   phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
@@ -51,12 +54,12 @@ async function serve() {
   throw new Error("next start did not answer. Run `next build` first.");
 }
 
-async function lighthouseRuns(screen) {
+async function lighthouseRuns(url, screen) {
   const results = [];
   for (let i = 0; i < runs; i++) {
     const browser = await chromium.launch({ channel: "chrome", args: [`--remote-debugging-port=${DEBUG_PORT}`] });
     const { lhr } = await lighthouse(
-      URL_,
+      url,
       { port: DEBUG_PORT, logLevel: "error", onlyCategories: ["performance"], blockedUrlPatterns: BLOCKED },
       screen === "desktop" ? desktopConfig : undefined,
     );
@@ -81,7 +84,7 @@ async function open(browser, screen) {
 }
 
 /** What one first visit downloads, as sent over the wire. */
-async function downloads(browser, screen) {
+async function downloads(url, browser, screen) {
   const { page, cdp } = await open(browser, screen);
   const seen = new Map();
   cdp.on("Network.responseReceived", (e) => seen.set(e.requestId, { type: e.type, url: e.response.url }));
@@ -89,7 +92,7 @@ async function downloads(browser, screen) {
     const r = seen.get(e.requestId);
     if (r) r.bytes = e.encodedDataLength;
   });
-  await page.goto(URL_, { waitUntil: "load" });
+  await page.goto(url, { waitUntil: "load" });
   await page.waitForTimeout(4_000);
   const families = await page.evaluate(() => [
     ...new Set([...document.fonts].map((f) => f.family.replace(/"/g, "")).filter((f) => !/fallback/i.test(f))),
@@ -111,9 +114,9 @@ async function downloads(browser, screen) {
 }
 
 /** Main thread work over ten quiet seconds on a slower CPU. */
-async function idle(browser, screen) {
+async function idle(url, browser, screen) {
   const { page, cdp } = await open(browser, screen);
-  await page.goto(URL_, { waitUntil: "load" });
+  await page.goto(url, { waitUntil: "load" });
   await page.waitForTimeout(5_000);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: SLOWER_CPU });
   await cdp.send("Performance.enable");
@@ -132,23 +135,31 @@ async function idle(browser, screen) {
   };
 }
 
-const stop = await serve();
-const report = { url: URL_, runs, screens: {} };
-try {
+async function measure(url) {
+  const screens = {};
   for (const screen of Object.keys(SCREENS)) {
-    const timed = await lighthouseRuns(screen);
+    const timed = await lighthouseRuns(url, screen);
     const browser = await chromium.launch({ channel: "chrome" });
-    const loaded = await downloads(browser, screen);
+    const loaded = await downloads(url, browser, screen);
     const quiet = [];
-    for (let i = 0; i < Math.min(runs, 3); i++) quiet.push(await idle(browser, screen));
+    for (let i = 0; i < Math.min(runs, 3); i++) quiet.push(await idle(url, browser, screen));
     report.chrome = browser.version();
     await browser.close();
-    report.screens[screen] = {
+    screens[screen] = {
       lighthouse: timed,
       downloads: loaded,
       idle: Object.fromEntries(Object.keys(quiet[0]).map((k) => [k, median(quiet.map((q) => q[k]))])),
     };
   }
+  return screens;
+}
+
+const stop = await serve();
+const report = { url: URL_, runs };
+try {
+  report.screens = await measure(URL_);
+  // With --url, only that page.
+  if (!flag("url", null)) report.chat = await measure(new URL("/chat", URL_).href);
 } finally {
   stop();
 }
@@ -157,13 +168,17 @@ console.log(JSON.stringify(report, null, 2));
 if (process.argv.includes("--check")) {
   const budgets = JSON.parse(readFileSync(join("scripts", "web-budgets.json"), "utf8"));
   const over = [];
-  for (const [screen, limits] of Object.entries(budgets.screens)) {
-    const got = { ...report.screens[screen].lighthouse, ...report.screens[screen].downloads, ...report.screens[screen].idle };
-    for (const [name, limit] of Object.entries(limits)) {
-      // A score must be at least its figure; everything else at most.
-      const ok = name === "score" ? got[name] >= limit : got[name] <= limit;
-      console.log(`${ok ? "ok  " : "OVER"} ${screen} ${name}: ${got[name]} (budget ${limit})`);
-      if (!ok) over.push(`${screen} ${name}`);
+  // "screens" is the first screen, "chat" is /chat.
+  for (const page of ["screens", "chat"]) {
+    for (const [screen, limits] of Object.entries(report[page] ? budgets[page] : {})) {
+      const got = { ...report[page][screen].lighthouse, ...report[page][screen].downloads, ...report[page][screen].idle };
+      const where = page === "chat" ? `/chat ${screen}` : screen;
+      for (const [name, limit] of Object.entries(limits)) {
+        // A score must be at least its figure; everything else at most.
+        const ok = name === "score" ? got[name] >= limit : got[name] <= limit;
+        console.log(`${ok ? "ok  " : "OVER"} ${where} ${name}: ${got[name]} (budget ${limit})`);
+        if (!ok) over.push(`${where} ${name}`);
+      }
     }
   }
   if (over.length) process.exitCode = 1;

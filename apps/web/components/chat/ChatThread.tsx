@@ -13,6 +13,7 @@ import { arrange, type ThreadState } from "./thread";
 import type { AttachKind, ChatMessage, RankedMatch } from "./types";
 import { button, ICON, Rings, SMALL_ICON } from "./ui";
 import { FILE_MARK } from "./words";
+import GoogleButton from "@/components/hunt/GoogleButton";
 
 // Within this many pixels of the end counts as reading the newest message.
 const AT_END_PX = 80;
@@ -231,11 +232,7 @@ export default function ChatThread({
                     {m.cut && <p className="text-sm text-faint">My reply got cut off here.</p>}
                     {m.upload && (
                       <div className="rise flex flex-wrap gap-2.5">
-                        {m.upload.signIn && (
-                          <button type="button" className={button.main} onClick={() => onAction("sign-in")}>
-                            Sign in with Google
-                          </button>
-                        )}
+                        {m.upload.signIn && <GoogleButton onClick={() => onAction("sign-in")} />}
                         <button
                           type="button"
                           className={m.upload.signIn ? button.outline : button.main}
@@ -264,16 +261,20 @@ export default function ChatThread({
             {busy && !draft && <Working steps={steps} reading={reading} afterFile={!!lastFromThem?.text?.startsWith(FILE_MARK)} />}
             {!busy && buttons.length > 0 && (
               <div className="rise flex flex-wrap gap-2.5">
-                {buttons.map((action) => (
-                  <button
-                    key={action}
-                    type="button"
-                    className={action === "remote-only" ? button.outline : button.main}
-                    onClick={() => onAction(action)}
-                  >
-                    {action === "attach-resume" ? "Attach resume" : action === "sign-in" ? "Sign in with Google" : "Remote only"}
-                  </button>
-                ))}
+                {buttons.map((action) =>
+                  action === "sign-in" ? (
+                    <GoogleButton key={action} onClick={() => onAction(action)} />
+                  ) : (
+                    <button
+                      key={action}
+                      type="button"
+                      className={action === "remote-only" ? button.outline : button.main}
+                      onClick={() => onAction(action)}
+                    >
+                      {action === "attach-resume" ? "Attach resume" : "Remote only"}
+                    </button>
+                  ),
+                )}
               </div>
             )}
           </div>

@@ -12,7 +12,8 @@
 // picks a turn back up after a reload or a dropped connection.
 
 import type { ChatAction } from "@starthunt/core";
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState, type ComponentProps } from "react";
+import ArrivalLine from "@/components/hunt/ArrivalLine";
 import { uploadNarration } from "@/lib/chat/narration";
 import { track } from "@/lib/events";
 import { fetchThread, streamTurn } from "./api";
@@ -32,6 +33,12 @@ const DROPPED = "Lost you there, connection dropped. Try that again?";
 interface ConversationPanelProps {
   /** Which thread to open. Null means whichever they were last in. */
   conversationId?: string | null;
+  /** The chat they left for Google from, opened if it is still theirs. */
+  returnTo?: string | null;
+  /** The line saying what just happened, above the chat. */
+  notice?: Omit<ComponentProps<typeof ArrivalLine>, "onAttach"> | null;
+  /** They said something or attached a file. */
+  onSend?: () => void;
   /** A visitor who has not signed in. */
   guest: boolean;
   /** Reports the live thread id up, so "new chat" knows what to archive. */
@@ -43,6 +50,9 @@ interface ConversationPanelProps {
 
 export default function ConversationPanel({
   conversationId = null,
+  returnTo = null,
+  notice = null,
+  onSend,
   guest,
   onConversationChange,
   onEmptyChange,
@@ -118,6 +128,11 @@ export default function ConversationPanel({
     (async () => {
       try {
         let openId = conversationId;
+        let found: Awaited<ReturnType<typeof fetchThread>> | null = null;
+        if (!openId && returnTo) {
+          found = await fetchThread(returnTo).catch(() => null);
+          if (found) openId = returnTo;
+        }
 
         if (!openId) {
           const listRes = await fetch("/api/conversations");
@@ -129,7 +144,7 @@ export default function ConversationPanel({
         }
         if (!openId || cancelled) return;
 
-        const { messages, running } = await fetchThread(openId);
+        const { messages, running } = found ?? (await fetchThread(openId));
         if (cancelled) return;
 
         setConversationId(openId);
@@ -147,7 +162,7 @@ export default function ConversationPanel({
       cancelled = true;
       aliveRef.current = false;
     };
-  }, [conversationId]);
+  }, [conversationId, returnTo]);
 
   // One agent turn. The server stores both sides as it goes, so when the stream
   // is lost, what happened is read back from the thread.
@@ -232,6 +247,7 @@ export default function ConversationPanel({
   }
 
   async function say(text: string) {
+    onSend?.();
     dispatch({ type: "said", text });
     setSends((n) => n + 1);
     await send(text);
@@ -247,6 +263,7 @@ export default function ConversationPanel({
   // they see the file's name, the model is told what was read from it. Both are
   // stored, so a reload shows the file again and not the note to the model.
   async function handleAttach(file: File, attachKind: AttachKind) {
+    onSend?.();
     const bubble = `${FILE_MARK}${file.name}`;
     dispatch({ type: "said", text: bubble });
     setSends((n) => n + 1);
@@ -287,6 +304,7 @@ export default function ConversationPanel({
 
   return (
     <>
+      {notice && <ArrivalLine {...notice} onAttach={() => composerRef.current?.attach("resume")} />}
       {/* Out of the way once they are talking. */}
       {sends === 0 && !busy && !loading && <SinceLastVisit onSearch={() => say("Search for new roles for me again.")} />}
       <div className={`chat-col flex min-h-0 flex-1 flex-col ${aside}`}>

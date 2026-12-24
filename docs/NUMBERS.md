@@ -599,3 +599,24 @@ One run, not a median: a download size does not change between runs.
 
 `pnpm --filter web measure:web -- --runs 3`. Lighthouse scored 83 on the phone
 profile and 99 on desktop in the same run.
+
+## The chat gets its own address
+
+2026-12-24. `/chat` is measured for the first time, with its API blocked so that
+a run makes no visitor in the database.
+
+| `/chat`, first measurement | Phone | Desktop |
+|---|---|---|
+| Lighthouse score | 77 | 100 |
+| Script downloaded on a first visit | 289.7 KB | 289.7 KB |
+| Images downloaded | 3.3 KB | 6.8 KB |
+| Main thread busy in 10 idle seconds, CPU slowed 4x | 1,264 ms | 1,468 ms |
+
+| `/` | Before | After | How to check |
+|---|---|---|---|
+| First-load JavaScript, gzipped | 149.0 KB | 150.1 KB | `measure:bundle` |
+| Script downloaded on a first visit | 229 KB | 234.6 KB | `measure:web`, `scriptKb` |
+
+`pnpm --filter web measure:web -- --runs 3`. Lab numbers from a local server.
+The idle work on `/chat` is several times that of the first screen; its cause has
+not been looked into.

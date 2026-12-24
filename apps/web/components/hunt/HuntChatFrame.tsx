@@ -6,21 +6,43 @@
 // Nothing here is transformed: the job panel and the dialogs are fixed to the
 // window, which a transformed ancestor would break.
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ConversationPanel from "@/components/chat/ConversationPanel";
 import { Wordmark } from "@/components/chat/ui";
+import { chatToReturnTo, forgetReturnChat, hasPendingRetry, rememberChat } from "@/lib/account/googleSignIn";
 import AccountPanel from "./AccountPanel";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
+import { fits, readArrival, withoutArrival, type Arrival } from "./arrival";
 import { NewChatDialog } from "./NewChatDialog";
-import { Drawer, IconStrip, PhoneBar } from "./Sidebar";
+import { Drawer, HomeLink, IconStrip, PhoneBar } from "./Sidebar";
+import { SignOutDialog } from "./SignOutDialog";
 import { useAccount } from "./useAccount";
 
-type Over = "menu" | "account" | "new-chat" | "delete" | null;
+type Over = "menu" | "account" | "new-chat" | "delete" | "sign-out" | null;
 
 export default function HuntChatFrame({ onBack }: { onBack: () => void }) {
   const { account, busy, signIn, signOut } = useAccount();
-  const [over, setOver] = useState<Over>(null);
+  // On the way back to Google the account panel says so.
+  const [over, setOver] = useState<Over>(() => (hasPendingRetry() ? "account" : null));
   const [empty, setEmpty] = useState(true);
+  // What brought them here, and the chat they left for Google from. Read once:
+  // this file only runs in the browser.
+  const [arrival, setArrival] = useState<Arrival | null>(() => readArrival(window.location.search));
+  const [returnTo] = useState(chatToReturnTo);
+  const [emailOn, setEmailOn] = useState(false);
+
+  useEffect(() => {
+    // A tick later: Next takes over the history calls after this first effect,
+    // and only then hears of the change.
+    const timer = setTimeout(() => {
+      if (hasPendingRetry()) return;
+      forgetReturnChat();
+      const { pathname, search, hash } = window.location;
+      const clean = withoutArrival(search);
+      if (clean !== search || hash) window.history.replaceState(null, "", pathname + clean);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Which thread the panel should open. Null resumes the most recent one, which
   // is what a normal mount wants.
@@ -60,6 +82,25 @@ export default function HuntChatFrame({ onBack }: { onBack: () => void }) {
   const askNewChat = () => setOver(empty ? null : "new-chat");
   const close = () => setOver(null);
 
+  async function goToGoogle() {
+    setArrival(null);
+    rememberChat(activeIdRef.current);
+    if (await signIn()) return;
+    setOver(null);
+    setArrival("failed");
+  }
+
+  const notice =
+    arrival && account && fits(arrival, account.signedIn)
+      ? {
+          arrival,
+          name: account.displayName ?? account.email,
+          busy,
+          onClose: () => setArrival(null),
+          onSignIn: () => void goToGoogle(),
+        }
+      : null;
+
   return (
     <div className="flex h-dvh w-full flex-col overflow-clip bg-ink text-base leading-normal text-bone md:flex-row">
       <IconStrip account={account} onMenu={openMenu} onNewChat={askNewChat} onAccount={() => setOver("account")} />
@@ -87,9 +128,9 @@ export default function HuntChatFrame({ onBack }: { onBack: () => void }) {
           />
         )}
         <header className="hidden h-[76px] shrink-0 items-center pl-3 md:flex">
-          <button type="button" aria-label="startHunt, back to the first screen" onClick={onBack} className="min-h-11">
+          <HomeLink onHome={onBack} className="flex min-h-11 items-center">
             <Wordmark />
-          </button>
+          </HomeLink>
         </header>
 
         <ConversationPanel
@@ -97,12 +138,15 @@ export default function HuntChatFrame({ onBack }: { onBack: () => void }) {
           // the load in one move.
           key={openId ?? "latest"}
           conversationId={openId}
+          returnTo={returnTo}
+          notice={notice}
+          onSend={() => setArrival(null)}
           guest={!account?.signedIn}
           onConversationChange={(id) => {
             activeIdRef.current = id;
           }}
           onEmptyChange={setEmpty}
-          onSignIn={() => void signIn()}
+          onSignIn={() => void goToGoogle()}
         />
       </main>
 
@@ -120,14 +164,18 @@ export default function HuntChatFrame({ onBack }: { onBack: () => void }) {
         <AccountPanel
           account={account}
           busy={busy}
-          onSignIn={(mode) => void signIn(mode)}
-          onSignOut={() => void signOut()}
+          onSignIn={() => void goToGoogle()}
+          onSignOut={(on) => {
+            setEmailOn(on);
+            setOver("sign-out");
+          }}
           onDelete={() => setOver("delete")}
           onClose={close}
         />
       )}
       {over === "new-chat" && <NewChatDialog onConfirm={startNewChat} onClose={close} />}
       {over === "delete" && <DeleteAccountDialog onClose={close} />}
+      {over === "sign-out" && <SignOutDialog emailOn={emailOn} onConfirm={signOut} onClose={close} />}
     </div>
   );
 }

@@ -49,13 +49,13 @@ export function Claw({ size = 16 }: { size?: number }) {
 }
 
 /** Rings on water, while something is being done. */
-export function Rings() {
+export function Rings({ small }: { small?: boolean }) {
   return (
     <svg
       aria-hidden
       className="shrink-0 overflow-visible text-bone"
-      width="64"
-      height="40"
+      width={small ? 44 : 64}
+      height={small ? 28 : 40}
       viewBox="-32 -20 64 40"
       fill="none"
       stroke="currentColor"

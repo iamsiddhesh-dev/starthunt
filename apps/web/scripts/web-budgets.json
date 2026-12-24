@@ -1,5 +1,5 @@
 {
-  "why": "Sizes sit just above what was measured on 2026-12-24. Times and the score have more room, because CI machines vary.",
+  "why": "Sizes sit just above what was measured on 2026-12-24 (/chat with its API blocked, on the day it got its own address). Times and the score have more room, because CI machines vary.",
   "screens": {
     "phone": {
       "score": 65,
@@ -18,6 +18,26 @@
       "imageKb": 370,
       "fontKb": 120,
       "mainThreadMs": 1000
+    }
+  },
+  "chat": {
+    "phone": {
+      "score": 55,
+      "lcpMs": 5000,
+      "cls": 0.05,
+      "scriptKb": 305,
+      "imageKb": 20,
+      "fontKb": 120,
+      "mainThreadMs": 3000
+    },
+    "desktop": {
+      "score": 85,
+      "lcpMs": 2500,
+      "cls": 0.05,
+      "scriptKb": 305,
+      "imageKb": 20,
+      "fontKb": 120,
+      "mainThreadMs": 3000
     }
   }
 }

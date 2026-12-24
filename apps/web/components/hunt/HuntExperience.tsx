@@ -1,9 +1,11 @@
 "use client";
 
-// The first screen, the leap, and the chat behind it. The chat's code is not
+// The first screen at "/", the leap, and the chat at "/chat". One component for
+// both, so the leap swaps them without loading a page. The chat's code is not
 // part of the first load: it is fetched when the page is idle, or as soon as
 // they reach for the headline, and the ink stays up until it has arrived.
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/events";
 import HeroStage from "./HeroStage";
@@ -16,15 +18,47 @@ type ChatFrame = Awaited<ReturnType<typeof loadChat>>["default"];
 // A failure here is tried again at the tap, which reports it.
 const prefetch = () => void loadChat().catch(() => {});
 
+// Changes the address without loading anything; usePathname follows it.
+const go = (path: "/" | "/chat") => window.history.pushState(null, "", path);
+
 export default function HuntExperience() {
+  const onChat = usePathname() === "/chat";
   const heroRef = useRef<HTMLDivElement>(null);
   const leapingRef = useRef(false);
+  const sawHomeRef = useRef(false);
   const [Chat, setChat] = useState<{ Frame: ChatFrame } | null>(null);
   const [ink, setInk] = useState<Ink | null>(null);
+  const chatShown = onChat && !!Chat;
 
   useEffect(() => {
+    // Back at the first screen, it can be left again.
+    if (onChat) return;
+    leapingRef.current = false;
+    if (sawHomeRef.current) return;
+    sawHomeRef.current = true;
     track("home_viewed");
-  }, []);
+  }, [onChat]);
+
+  useEffect(() => {
+    if (chatShown) track("chat_opened");
+  }, [chatShown]);
+
+  // Straight to /chat, or forward to it again: no leap, only the chat.
+  useEffect(() => {
+    if (!onChat || Chat || leapingRef.current) return;
+    let cancelled = false;
+    loadChat().then(
+      (mod) => !cancelled && setChat({ Frame: mod.default }),
+      (err) => {
+        console.error("[hero] could not load the chat:", err);
+        // Not a reload, which could repeat for ever: the first screen tries again at the tap.
+        window.location.assign("/");
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [onChat, Chat]);
 
   useEffect(() => {
     let idle = 0;
@@ -54,7 +88,7 @@ export default function HuntExperience() {
     try {
       const [mod] = await Promise.all([chat, covered]);
       setChat({ Frame: mod.default });
-      track("chat_opened");
+      go("/chat");
     } catch (err) {
       // Usually a new deployment since the page was opened: only a reload helps.
       console.error("[hero] could not load the chat:", err);
@@ -66,19 +100,15 @@ export default function HuntExperience() {
     setTimeout(() => setInk(null), (INK.fadeDelay + INK.fade) * 1000);
   }
 
-  function back() {
-    leapingRef.current = false;
-    setChat(null);
+  function home() {
     setInk(null);
+    go("/");
   }
 
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-ink">
-      {Chat ? (
-        <Chat.Frame onBack={back} />
-      ) : (
-        <HeroStage ref={heroRef} onIgnite={ignite} onIntent={prefetch} />
-      )}
+      {!onChat && <HeroStage ref={heroRef} onIgnite={ignite} onIntent={prefetch} />}
+      {chatShown && <Chat.Frame onBack={home} />}
       {ink && <InkWipe ink={ink} />}
     </div>
   );

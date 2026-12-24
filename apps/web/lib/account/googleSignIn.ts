@@ -35,10 +35,51 @@ export function setSigningIn(value: boolean) {
   }
 }
 
-// A pending identity-exists retry is discoverable synchronously from the URL.
-export function hasPendingRetry(): boolean {
+/** The address says the Google account already has one of ours. */
+export function retryAsked(): boolean {
   if (typeof window === "undefined") return false;
   return new URLSearchParams(window.location.search).get("auth_error") === "identity_already_exists";
+}
+
+// GoogleAuthRetry takes the answer out of the address before the chat's code has
+// loaded, so that it is going on is kept here as well, until the page leaves.
+let retrying = false;
+
+export function startRetry() {
+  retrying = true;
+}
+
+/** Another redirect to Google is about to happen. */
+export function hasPendingRetry(): boolean {
+  return retrying || retryAsked();
+}
+
+// The chat they were in when they left for Google, to open it again whatever
+// comes back. Per tab, like the flag above.
+const RETURN_CHAT_KEY = "sh_return_chat";
+
+export function rememberChat(id: string | null) {
+  try {
+    if (id) sessionStorage.setItem(RETURN_CHAT_KEY, id);
+  } catch {
+    // They get the latest chat instead.
+  }
+}
+
+export function chatToReturnTo(): string | null {
+  try {
+    return sessionStorage.getItem(RETURN_CHAT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function forgetReturnChat() {
+  try {
+    sessionStorage.removeItem(RETURN_CHAT_KEY);
+  } catch {
+    // Nothing to forget where nothing could be kept.
+  }
 }
 
 // Module level, and touching no React state on purpose. Every path through it

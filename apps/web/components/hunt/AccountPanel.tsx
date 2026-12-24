@@ -6,7 +6,8 @@
 
 import { X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { button, ICON, useOverlay } from "@/components/chat/ui";
+import { button, ICON, Rings, useOverlay } from "@/components/chat/ui";
+import GoogleButton from "./GoogleButton";
 import type { Account } from "./useAccount";
 
 interface Quota {
@@ -48,8 +49,9 @@ export default function AccountPanel({
 }: {
   account: Account | null;
   busy: boolean;
-  onSignIn: (mode: "link" | "signin") => void;
-  onSignOut: () => void;
+  onSignIn: () => void;
+  /** Asks first; told whether the daily email is on, to mention it. */
+  onSignOut: (emailOn: boolean) => void;
   onDelete: () => void;
   onClose: () => void;
 }) {
@@ -160,12 +162,19 @@ export default function AccountPanel({
                 Sign in to keep this chat on any device
                 {data ? `, with ${data.signedInLimits.chat_turn} messages and ${data.signedInLimits.search} searches a day` : ""}.
               </p>
-              <button type="button" disabled={busy} onClick={() => onSignIn("signin")} className={`${button.main} min-h-[50px] w-full rounded-[14px]`}>
-                Sign in with Google
-              </button>
-              <button type="button" disabled={busy} onClick={() => onSignIn("link")} className={`${button.quiet} w-full text-dim`}>
-                New here? Sign up with Google
-              </button>
+              {busy ? (
+                <div role="status" className="flex min-h-[50px] items-center justify-center gap-3.5 rounded-xl border border-bone/28 text-base font-medium">
+                  <Rings small />
+                  <span>Opening Google</span>
+                </div>
+              ) : (
+                <GoogleButton onClick={onSignIn} wide />
+              )}
+              <p className="text-sm leading-snug text-pretty text-dim">
+                {busy
+                  ? "You'll come straight back to this chat."
+                  : "New or returning, it is the same button. Google shares your name, email and photo with us."}
+              </p>
             </div>
           )}
 
@@ -244,7 +253,7 @@ export default function AccountPanel({
 
           <div className="-mx-3 -mb-1.5 flex justify-between gap-2">
             {signedIn && (
-              <button type="button" disabled={busy} onClick={onSignOut} className={`${button.quiet} px-3`}>
+              <button type="button" disabled={busy} onClick={() => onSignOut(digest === true)} className={`${button.quiet} px-3`}>
                 Sign out
               </button>
             )}
