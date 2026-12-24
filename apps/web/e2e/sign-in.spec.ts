@@ -36,9 +36,12 @@ async function holdGoogle(page: Page) {
 test("the chat keeps its address through reload, back and forward", async ({ page }) => {
   await serve(page);
   await page.goto("/");
+  const first = "startHunt: startup jobs that fit your resume";
+  await expect(page).toHaveTitle(first);
   await page.getByRole("button", { name: /start hunt/ }).click();
   await expect(emptyChat(page)).toBeVisible();
   await expect(page).toHaveURL(/\/chat$/);
+  await expect(page).toHaveTitle("Chat · startHunt");
 
   await page.reload();
   await expect(emptyChat(page)).toBeVisible();
@@ -47,11 +50,15 @@ test("the chat keeps its address through reload, back and forward", async ({ pag
   await page.goBack();
   await expect(tiger(page)).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveTitle(first);
   await page.goForward();
   await expect(emptyChat(page)).toBeVisible();
+  await expect(page).toHaveTitle("Chat · startHunt");
 
   await home(page).click();
   await expect(tiger(page)).toBeVisible();
+  await expect(page).toHaveTitle(first);
+  await expect(page.locator("title")).toHaveCount(1);
   // And it can be left again.
   await page.getByRole("button", { name: /start hunt/ }).click();
   await expect(emptyChat(page)).toBeVisible();

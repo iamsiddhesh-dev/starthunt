@@ -8,7 +8,7 @@ import { UUID_RX } from "@/lib/user";
 
 const page = (body: string, status = 200) =>
   new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>startHunt email</title></head><body style="font-family:sans-serif;max-width:420px;margin:64px auto;padding:0 16px;line-height:1.5">${body}</body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Daily email · startHunt</title></head><body style="font-family:sans-serif;max-width:420px;margin:64px auto;padding:0 16px;line-height:1.5">${body}</body></html>`,
     { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
   );
 

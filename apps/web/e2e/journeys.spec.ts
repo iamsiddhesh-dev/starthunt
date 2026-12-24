@@ -132,3 +132,38 @@ test("the icons, the manifest and the link picture are served", async ({ page, r
     expect((await request.get(pathname + search)).status(), link).toBe(200);
   }
 });
+
+for (const [path, title, listed] of [
+  ["/", "startHunt: startup jobs that fit your resume", true],
+  ["/chat", "Chat · startHunt", false],
+] as const) {
+  test(`${path} says what it is to a search and to a shared link`, async ({ page, request }) => {
+    await serve(page);
+    await page.goto(path);
+    await expect(page).toHaveTitle(title);
+    await expect(page.locator("title")).toHaveCount(1);
+
+    const description = page.locator('meta[name="description"]');
+    await expect(description).toHaveCount(1);
+    await expect(description).toHaveAttribute("content", /job-search agent/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      new RegExp(`^https://starthunt-live\\.vercel\\.app${path === "/" ? "/?" : path}$`),
+    );
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", title);
+    await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "startHunt");
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#07070a");
+    await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(listed ? 0 : 1);
+
+    const picture = new URL((await page.locator('meta[property="og:image"]').getAttribute("content"))!);
+    expect((await request.get(picture.pathname + picture.search)).status()).toBe(200);
+  });
+}
+
+test("a crawler is told what to read", async ({ request }) => {
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain("Disallow: /api/");
+  expect(robots).toContain("Sitemap: https://starthunt-live.vercel.app/sitemap.xml");
+  expect(await (await request.get("/sitemap.xml")).text()).toContain("<loc>https://starthunt-live.vercel.app/</loc>");
+});
