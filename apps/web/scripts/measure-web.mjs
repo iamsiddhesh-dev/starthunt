@@ -5,10 +5,11 @@
 //   pnpm --filter web build && pnpm --filter web measure:web -- --label before
 //
 // --url measures a server that is already running. --runs changes the number of
-// runs of each timed measure (the median is printed).
+// runs of each timed measure (the median is printed). --check fails if a figure
+// is over its budget (scripts/web-budgets.json), which CI does.
 
 import { spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
 import lighthouse from "lighthouse";
@@ -153,6 +154,20 @@ try {
 }
 
 console.log(JSON.stringify(report, null, 2));
+if (process.argv.includes("--check")) {
+  const budgets = JSON.parse(readFileSync(join("scripts", "web-budgets.json"), "utf8"));
+  const over = [];
+  for (const [screen, limits] of Object.entries(budgets.screens)) {
+    const got = { ...report.screens[screen].lighthouse, ...report.screens[screen].downloads, ...report.screens[screen].idle };
+    for (const [name, limit] of Object.entries(limits)) {
+      // A score must be at least its figure; everything else at most.
+      const ok = name === "score" ? got[name] >= limit : got[name] <= limit;
+      console.log(`${ok ? "ok  " : "OVER"} ${screen} ${name}: ${got[name]} (budget ${limit})`);
+      if (!ok) over.push(`${screen} ${name}`);
+    }
+  }
+  if (over.length) process.exitCode = 1;
+}
 if (label) {
   mkdirSync(join("scripts", "results"), { recursive: true });
   writeFileSync(join("scripts", "results", `web-${label}.json`), JSON.stringify(report, null, 2) + "\n");

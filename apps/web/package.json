@@ -39,6 +39,7 @@
     "build:hero-art": "node scripts/build-hero-art.mjs",
     "measure:latency": "node node_modules/tsx/dist/cli.mjs scripts/measure-latency.ts",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "eval:freeze": "node --env-file=.env node_modules/tsx/dist/cli.mjs scripts/eval-freeze.ts",
     "eval:pool-add": "node --env-file=.env node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.json scripts/eval-pool-add.ts",
     "eval:review": "node node_modules/tsx/dist/cli.mjs scripts/eval-review.ts",

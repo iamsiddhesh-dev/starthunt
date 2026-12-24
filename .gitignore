@@ -54,3 +54,7 @@ CLAUDE.md
 
 # the ranking eval's local review page
 apps/web/eval/review.html
+
+# browser test output
+**/test-results/
+**/playwright-report/

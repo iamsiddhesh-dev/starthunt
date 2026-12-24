@@ -12,20 +12,21 @@ concurrency:
 permissions:
   contents: read
 
+# Placeholders only: the builds and the tests never reach a real service, so no
+# job here needs a secret.
+env:
+  DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/ci
+  SUPABASE_URL: https://placeholder.supabase.co
+  SUPABASE_SERVICE_ROLE_KEY: placeholder
+  NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+
 jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Placeholders only: the build and the tests never reach a real service, so
-    # this job needs no secrets.
-    env:
-      DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/ci
-      SUPABASE_URL: https://placeholder.supabase.co
-      SUPABASE_SERVICE_ROLE_KEY: placeholder
-      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
-      NEXT_TELEMETRY_DISABLED: "1"
-      TURBO_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -40,6 +41,30 @@ jobs:
         run: pnpm --filter web measure:tokens
       - name: Schema and migrations agree (no database needed)
         run: pnpm --filter @starthunt/db db:check
+
+  # The screens in a real browser: the main journeys, then speed and size limits.
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web build
+      - name: Main journeys, with the API faked in the browser
+        run: pnpm --filter web test:e2e
+      - name: Speed and size budgets of the first screen
+        run: pnpm --filter web measure:web -- --runs 3 --check
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
 
   commitlint:
     if: github.event_name == 'pull_request'
