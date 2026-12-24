@@ -90,9 +90,10 @@ export const config = {
   // and so cannot write its own cookies — it is the one that most needs
   // the refresh to have already happened here.
   //
-  // Excluded: static assets and the 3D/meme payloads under public/, which carry
-  // no session and would only pay the auth round trip for nothing.
+  // Excluded: static assets and the 3D/meme payloads under public/, and the
+  // files that apps and search engines read, which carry no session and would
+  // only pay the auth round trip for nothing.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|glb|gltf|hdr|mp4|webm|woff2?)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest$|robots\\.txt$|sitemap\\.xml$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|glb|gltf|hdr|mp4|webm|woff2?)$).*)",
   ],
 };

@@ -115,3 +115,20 @@ test("nothing moves for someone who asked for less motion", async ({ page }) => 
   await expect(page.getByRole("button", { name: /See how to pitch it/ })).toBeVisible();
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
+
+test("the icons, the manifest and the link picture are served", async ({ page, request }) => {
+  await serve(page);
+  await page.goto("/");
+  const links = await page
+    .locator('link[rel="icon"], link[rel="apple-touch-icon"], meta[property="og:image"]')
+    .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("href") ?? n.getAttribute("content")!));
+  const manifest = await (await request.get("/manifest.webmanifest")).json();
+  expect(manifest.start_url).toBe("/chat");
+  expect(links.length).toBeGreaterThanOrEqual(4);
+
+  for (const link of [...links, ...manifest.icons.map((i: { src: string }) => i.src), "/seal.svg"]) {
+    // The picture's address is written with the live site's name.
+    const { pathname, search } = new URL(link, "http://localhost");
+    expect((await request.get(pathname + search)).status(), link).toBe(200);
+  }
+});

@@ -19,15 +19,6 @@ export const button = {
 export const ICON = { size: 20, strokeWidth: 1.7 } as const;
 export const SMALL_ICON = { size: 18, strokeWidth: 1.7 } as const;
 
-export function Wordmark({ className = "text-xl" }: { className?: string }) {
-  return (
-    <span className="flex items-center gap-[9px]">
-      <span className="h-2 w-2 rounded-full bg-seal" />
-      <span className={`font-hunt font-bold ${className}`}>startHunt</span>
-    </span>
-  );
-}
-
 /** Three strokes, drawn when a job is marked applied. */
 export function Claw({ size = 16 }: { size?: number }) {
   return (

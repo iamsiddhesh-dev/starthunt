@@ -6,7 +6,8 @@
 import { Menu, Plus, User, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { button, ICON, SMALL_ICON, useOverlay, Wordmark } from "@/components/chat/ui";
+import { button, ICON, SMALL_ICON, useOverlay } from "@/components/chat/ui";
+import { Wordmark } from "@/components/Wordmark";
 import { ago, listed } from "@/components/chat/words";
 import type { Account } from "./useAccount";
 
