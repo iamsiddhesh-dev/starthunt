@@ -23,6 +23,8 @@ export type MergeResult =
       movedApplications: number;
       movedConversations: number;
       profileKept: "target" | "source" | "none";
+      /** Both had a resume and the guest's was dropped, which the screen says. */
+      keptAccountResume: boolean;
     };
 
 export async function mergeUsers(fromAnonUserId: string, toUserId: string): Promise<MergeResult> {
@@ -61,13 +63,13 @@ export async function mergeUsers(fromAnonUserId: string, toUserId: string): Prom
     // the established account, and their resume facts are the ones they have
     // been searching against.
     const [targetProfile] = await tx
-      .select({ id: profiles.id })
+      .select({ id: profiles.id, resume: profiles.resumeText })
       .from(profiles)
       .where(eq(profiles.userId, toUserId))
       .limit(1);
 
     const [sourceProfile] = await tx
-      .select({ id: profiles.id })
+      .select({ id: profiles.id, resume: profiles.resumeText })
       .from(profiles)
       .where(eq(profiles.userId, fromAnonUserId))
       .limit(1);
@@ -188,6 +190,7 @@ export async function mergeUsers(fromAnonUserId: string, toUserId: string): Prom
       movedApplications: movedApplications.length,
       movedConversations: movedConversations.length,
       profileKept: targetProfile ? ("target" as const) : sourceProfile ? ("source" as const) : ("none" as const),
+      keptAccountResume: !!targetProfile?.resume && !!sourceProfile?.resume,
     };
   });
 }

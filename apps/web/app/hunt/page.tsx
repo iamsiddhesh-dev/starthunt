@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 
-// The hunt experience is now the main UI, served at "/". This route stays
-// only so old links to /hunt keep working.
+// Old links to /hunt still open the chat.
 export default function HuntPage() {
-  redirect("/");
+  redirect("/chat");
 }

@@ -10,6 +10,11 @@ import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { applyIdentityProfile, getOrCreateUser, UUID_RX } from "@/lib/user";
 import { mergeUsers } from "@/lib/account/merge";
+import { reportError } from "@/lib/report";
+
+/** Back to the chat, with what happened in the address. See components/hunt/arrival.ts. */
+const toChat = (origin: string, query: Record<string, string>) =>
+  NextResponse.redirect(new URL(`/chat?${new URLSearchParams(query)}`, origin));
 
 // Set by the client just before it starts the signInWithOAuth fallback, holding
 // the users.id of the anonymous account being left behind. A cookie rather than
@@ -49,11 +54,11 @@ export async function GET(req: Request) {
   const error = url.searchParams.get("error_code") ?? url.searchParams.get("error");
   if (error) {
     console.error("[auth/callback] provider returned an error:", error, url.searchParams.get("error_description"));
-    return NextResponse.redirect(new URL(`/?auth_error=${encodeURIComponent(error)}`, url.origin));
+    return toChat(url.origin, { auth_error: error });
   }
 
   if (!code) {
-    return NextResponse.redirect(new URL("/?auth_error=missing_code", url.origin));
+    return toChat(url.origin, { auth_error: "missing_code" });
   }
 
   const supabase = await createClient();
@@ -61,7 +66,7 @@ export async function GET(req: Request) {
     // Auth is not configured at all, so there is no session to exchange into.
     // Reachable only if the env vars went missing between the sign-in starting
     // and the redirect coming back.
-    return NextResponse.redirect(new URL("/?auth_error=not_configured", url.origin));
+    return toChat(url.origin, { auth_error: "not_configured" });
   }
 
   // auth-js 2.112 supports scoping the exchange to a specific PKCE flow. The
@@ -76,7 +81,7 @@ export async function GET(req: Request) {
 
   if (exchangeError) {
     console.error("[auth/callback] exchangeCodeForSession failed:", exchangeError.message);
-    return NextResponse.redirect(new URL("/?auth_error=exchange_failed", url.origin));
+    return toChat(url.origin, { auth_error: "exchange_failed" });
   }
 
   const store = await cookies();
@@ -99,6 +104,8 @@ export async function GET(req: Request) {
     console.error("[auth/callback] applyIdentityProfile failed:", err);
   }
 
+  const arrival: Record<string, string> = { signed_in: "1" };
+
   if (mergeFrom && UUID_RX.test(mergeFrom) && mergeFrom !== userId) {
     try {
       const result = await mergeUsers(mergeFrom, userId);
@@ -107,7 +114,10 @@ export async function GET(req: Request) {
         // just may not see what they did anonymously on this device. Worth a
         // log line because every reason here means something upstream is wrong.
         console.error("[auth/callback] merge skipped:", result.reason, { mergeFrom, userId });
+        // The other reasons mean there was nothing of a guest's to move.
+        if (result.reason === "target-missing") arrival.moved = "0";
       } else {
+        if (result.keptAccountResume) arrival.resume = "kept";
         console.log("[auth/callback] merged anonymous account", {
           mergeFrom,
           userId,
@@ -119,6 +129,8 @@ export async function GET(req: Request) {
       // intact and still holds the data, so this is recoverable; a redirect
       // loop or a 500 on the callback would not be.
       console.error("[auth/callback] merge failed:", err);
+      reportError(err, "merge on sign-in");
+      arrival.moved = "0";
     }
   }
 
@@ -135,10 +147,5 @@ export async function GET(req: Request) {
     maxAge: ONE_YEAR_SECONDS,
   });
 
-  const next = url.searchParams.get("next");
-  // Only ever redirect to a path on this origin. `next` arrives from the URL,
-  // so accepting an absolute one would turn this route into an open redirect
-  // that borrows the credibility of a login flow.
-  const destination = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
-  return NextResponse.redirect(new URL(destination, url.origin));
+  return toChat(url.origin, arrival);
 }

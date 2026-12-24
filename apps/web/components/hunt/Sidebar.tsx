@@ -4,6 +4,7 @@
 // the top on a phone, and the drawer both of them open with the past chats.
 
 import { Menu, Plus, User, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { button, ICON, SMALL_ICON, useOverlay, Wordmark } from "@/components/chat/ui";
 import { ago, listed } from "@/components/chat/words";
@@ -57,15 +58,34 @@ export function IconStrip({ account, onMenu, onNewChat, onAccount }: NavProps & 
   );
 }
 
+/** A real link to the first screen, followed without loading a page. */
+export function HomeLink({ onHome, className, children }: { onHome: () => void; className: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href="/"
+      prefetch={false}
+      aria-label="startHunt, back to the first screen"
+      className={className}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        onHome();
+      }}
+    >
+      {children}
+    </Link>
+  );
+}
+
 export function PhoneBar({ onMenu, onNewChat, onHome }: Omit<NavProps, "account"> & { onHome: () => void }) {
   return (
     <header className="relative flex h-[60px] shrink-0 items-center justify-between px-2 md:hidden">
       <button type="button" aria-label="Open menu" onClick={onMenu} className={button.icon}>
         <Menu {...ICON} />
       </button>
-      <button type="button" aria-label="startHunt, back to the first screen" onClick={onHome} className="min-h-11 px-2">
+      <HomeLink onHome={onHome} className="flex min-h-11 items-center px-2">
         <Wordmark className="text-lg" />
-      </button>
+      </HomeLink>
       <button type="button" aria-label="New chat" onClick={onNewChat} className={button.icon}>
         <Plus {...ICON} />
       </button>

@@ -20,6 +20,10 @@ import { supabaseAuthEnv } from "@/lib/supabase/env";
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request: { headers: request.headers } });
 
+  // Signing out removes the session cookies. A refresh here would write new ones
+  // into the same answer, so this one route is left alone.
+  if (request.nextUrl.pathname === "/api/account/sign-out") return response;
+
   // Unconfigured is a pass-through, not a crash. This function runs on every
   // matched request, so throwing here would take down every page and every API
   // route the moment it deployed with the env vars unset — for a site that is

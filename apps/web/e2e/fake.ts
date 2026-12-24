@@ -10,6 +10,9 @@ export interface Fake {
   messages?: object[];
   /** What the next message is answered with. */
   stream?: ChatEvent[];
+  /** The sign-out request does not arrive until the page sets __online. */
+  signOutFails?: boolean;
+  emailOn?: boolean;
 }
 
 const job = (i: number, score: number, title: string, company: string): RankedMatch => ({
@@ -61,6 +64,8 @@ export async function serve(page: Page, fake: Fake = {}) {
   await page.addInitScript(
     ({ fake, drafts }) => {
       const real = window.fetch;
+      // Signing out is a full page load, so it is remembered across one.
+      if (sessionStorage.getItem("fake_out")) fake = { ...fake, guest: true, messages: undefined };
       window.fetch = async (input, init) => {
         const url = new URL(typeof input === "string" ? input : input instanceof URL ? input : input.url, location.href);
         if (!url.pathname.startsWith("/api/")) return real(input, init);
@@ -71,8 +76,14 @@ export async function serve(page: Page, fake: Fake = {}) {
         if (url.pathname === "/api/conversations" && !init?.method) {
           return json({ conversations: fake.messages ? [{ id: "c1" }] : [] });
         }
+        if (url.pathname === "/api/conversations/someone-elses") return new Response("{}", { status: 404 });
         if (url.pathname.startsWith("/api/conversations/")) {
           return json({ id: "c1", messages: fake.messages ?? [], running: null });
+        }
+        if (url.pathname === "/api/account/sign-out") {
+          if (fake.signOutFails && !(window as { __online?: boolean }).__online) throw new TypeError("offline");
+          sessionStorage.setItem("fake_out", "1");
+          return json({ ok: true });
         }
         const answers: Record<string, object> = {
           "/api/account": {
@@ -92,7 +103,7 @@ export async function serve(page: Page, fake: Fake = {}) {
             threads: { live: [], archived: [] },
           },
           "/api/since-last-visit": { newJobs: 0, closest: [], followups: [] },
-          "/api/digest": { eligible: true, enabled: false },
+          "/api/digest": { eligible: true, enabled: !!fake.emailOn },
           "/api/drafts": { drafts },
         };
         return json(answers[url.pathname] ?? { ok: true });
@@ -102,11 +113,10 @@ export async function serve(page: Page, fake: Fake = {}) {
   );
 }
 
-/** Open the site and go through the first screen into the chat. */
+/** Open the chat at its own address. */
 export async function openChat(page: Page, fake: Fake = {}) {
   await serve(page, fake);
-  await page.goto("/");
-  await page.getByRole("button", { name: /start hunt/ }).click();
+  await page.goto("/chat");
   await page.getByPlaceholder("Type a message").waitFor();
 }
 

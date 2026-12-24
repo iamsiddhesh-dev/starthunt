@@ -75,7 +75,7 @@ test("a guest at a limit is offered sign-in", async ({ page }) => {
     ],
   });
   await say(page, "find me backend roles");
-  await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
 });
 
 test("a reply that never arrives can be asked for again", async ({ page }) => {
