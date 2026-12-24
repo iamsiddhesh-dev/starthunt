@@ -78,7 +78,8 @@ export default function Composer({
         e.preventDefault();
         send();
       }}
-      className="relative flex w-full items-end gap-1 rounded-[20px] border border-bone/22 bg-panel p-[7px]"
+      // The whole bar brightens while they type, in place of a box around the text.
+      className="relative flex w-full items-end gap-1 rounded-[20px] border border-bone/22 bg-panel p-[7px] transition-colors has-[textarea:focus]:border-bone/50"
     >
       <input
         ref={fileRef}
