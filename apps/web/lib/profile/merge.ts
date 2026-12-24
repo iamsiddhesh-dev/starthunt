@@ -47,7 +47,7 @@ export function hasProfileSource(p: {
 }
 
 function derive(input: ProfileSources) {
-  const { resumeFacts, github, linkedinText, portfolioUrl } = input;
+  const { resumeFacts, github, linkedinText } = input;
 
   const skills = new Set<string>();
   for (const s of resumeFacts?.skills ?? []) skills.add(s);
@@ -74,11 +74,11 @@ function derive(input: ProfileSources) {
 
   const embeddingSource = profileEmbeddingText({
     name,
+    otherName: github?.name,
     skills: [...skills],
     projects,
     experience: resumeFacts?.experience ?? [],
     linkedinText,
-    portfolioUrl,
   });
 
   return { name, skills: [...skills], projects, seniority, embeddingSource };
