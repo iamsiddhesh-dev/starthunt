@@ -17,6 +17,7 @@ export const SOURCE_URL = "https://github.com/iamsiddhesh-dev/starthunt";
 
 /** The pages linked from the first screen and from each other. */
 export const PAGES = [
+  { href: "/how-it-works", name: "How it works" },
   { href: "/privacy", name: "Privacy" },
   { href: "/terms", name: "Terms" },
 ];

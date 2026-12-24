@@ -148,6 +148,7 @@ test("the icons, the manifest and the link picture are served", async ({ page, r
 for (const [path, title, listed, says] of [
   ["/", "startHunt: startup jobs that fit your resume", true, /job-search agent/],
   ["/chat", "Chat · startHunt", false, /job-search agent/],
+  ["/how-it-works", "How it works · startHunt", true, /From your resume to a drafted message/],
   ["/privacy", "Privacy · startHunt", true, /What startHunt keeps/],
   ["/terms", "Terms · startHunt", true, /rules for using startHunt/],
 ] as const) {
@@ -180,7 +181,7 @@ test("a crawler is told what to read", async ({ request }) => {
   expect(robots).toContain("Disallow: /api/");
   expect(robots).toContain("Sitemap: https://starthunt-live.vercel.app/sitemap.xml");
   const sitemap = await (await request.get("/sitemap.xml")).text();
-  for (const path of ["/", "/privacy", "/terms"]) expect(sitemap).toContain(`<loc>https://starthunt-live.vercel.app${path}</loc>`);
+  for (const path of ["/", "/how-it-works", "/privacy", "/terms"]) expect(sitemap).toContain(`<loc>https://starthunt-live.vercel.app${path}</loc>`);
 });
 
 test("the contents of a long page stay put, follow the reading and jump", async ({ page, isMobile }) => {
