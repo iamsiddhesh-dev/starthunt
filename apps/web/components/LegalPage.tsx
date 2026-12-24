@@ -106,11 +106,14 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
             )}
           </header>
           {doc.sections.map(([title, blocks]) => (
-            <section key={title} id={idOf(title)} className="reveal flex scroll-mt-8 flex-col gap-3">
-              <h2 className="font-hunt text-2xl leading-tight font-bold">{title}</h2>
-              {blocks.map((block, i) => (
-                <Part key={i} block={block} />
-              ))}
+            <section key={title} id={idOf(title)} className="scroll-mt-8">
+              {/* The words rise, not the section: a jump aims at the section. */}
+              <div className="reveal flex flex-col gap-3">
+                <h2 className="font-hunt text-2xl leading-tight font-bold">{title}</h2>
+                {blocks.map((block, i) => (
+                  <Part key={i} block={block} />
+                ))}
+              </div>
             </section>
           ))}
         </article>

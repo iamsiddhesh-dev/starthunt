@@ -64,8 +64,9 @@ export default function Contents({ parts }: { parts: { id: string; title: string
               chosen.current = true;
               setActive(i);
             }}
-            className={`flex h-11 shrink-0 items-center pl-4 transition-[color,translate] duration-300 ease-out-soft hover:translate-x-1 hover:text-white ${
-              i === active ? "translate-x-1 text-bone" : "text-dim"
+            // Padding, not a shift: a shifted link overflows and brings a scrollbar.
+            className={`flex h-11 shrink-0 items-center transition-[color,padding] duration-300 ease-out-soft hover:pl-5 hover:text-white ${
+              i === active ? "pl-5 text-bone" : "pl-4 text-dim"
             }`}
           >
             {title}

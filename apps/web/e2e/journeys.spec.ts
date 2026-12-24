@@ -194,10 +194,12 @@ test("the contents of a long page stay put, follow the reading and jump", async 
 
   await list.getByRole("link", { name: "Cookies" }).click();
   await expect(page).toHaveURL(/#cookies$/);
-  await expect.poll(() => top("#cookies")).toBeLessThan(40);
+  await expect.poll(() => top("#cookies")).toBeCloseTo(32, 0);
   await expect(marked).toHaveText("Cookies");
   // The list has not moved off with the page.
   await expect.poll(async () => (await list.boundingBox())!.y).toBeCloseTo(32, 0);
+  // Nothing in it overflows, which would bring a scrollbar.
+  expect(await list.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 
   // Their own scrolling moves the marker.
   await page.mouse.wheel(0, -600);
