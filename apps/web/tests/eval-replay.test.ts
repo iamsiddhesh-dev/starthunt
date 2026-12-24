@@ -20,11 +20,11 @@ const rounded = (scored: Scored[]) => (["precision", "ndcg", "recall"] as const)
 describe("ranking eval", () => {
   it.each([
     [COHERE, "none", ["0.325", "0.441", "0.142"]],
-    [COHERE, "jd", ["0.400", "0.497", "0.225"]],
-    [COHERE, "jd+place", ["0.600", "0.685", "0.392"]],
+    [COHERE, "jd", ["0.400", "0.496", "0.225"]],
+    [COHERE, "jd+place", ["0.600", "0.693", "0.392"]],
     [BGE, "none", ["0.400", "0.376", "0.239"]],
-    [BGE, "jd", ["0.400", "0.406", "0.239"]],
-    [BGE, "jd+place", ["0.450", "0.489", "0.294"]],
+    [BGE, "jd", ["0.400", "0.409", "0.239"]],
+    [BGE, "jd+place", ["0.425", "0.452", "0.253"]],
   ] as const)("scores the %s order with gates: %s", (model, gates, expected) => {
     expect(rounded(scoreVector(profiles, pools, labels, model, gates))).toEqual(expected);
   });
@@ -46,6 +46,9 @@ describe("ranking eval", () => {
     // 0.675 bar of the two Cohere runs above.
     ["fenced", ["0.675", "0.652", "0.456"]],
     ["fenced2", ["0.525", "0.626", "0.331"]],
+    // Its wording tidied, not shipped for the same reason.
+    ["neutral", ["0.625", "0.636", "0.392"]],
+    ["neutral2", ["0.600", "0.648", "0.378"]],
   ])("replays the saved run %s", async (label, expected) => {
     expect(rounded(await scoreRun(load(label), profiles, pools, labels))).toEqual(expected);
   });

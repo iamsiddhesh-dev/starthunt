@@ -704,5 +704,15 @@ the rule again for every job it sees.
 | nDCG@10 | 0.685 | 0.693 |
 | recall@10 | 0.392 | 0.392 |
 
-`pnpm --filter web eval:ranking -- --vector`. The wider place lists changed 5 of
-the 96 jobs read by the re-rank. The re-rank itself was not run again for this.
+`pnpm --filter web eval:ranking -- --vector`. In the tables further up these
+rows were measured with the older rules.
+
+- The new rules changed 5 of the 96 jobs that go to the re-rank. All 5 that left
+  were graded 0. Of the 5 that came in, one is graded 2, three 1 and one 0.
+- Of all jobs graded 2 or 3 the rules now drop one: "Americas" as its place, and
+  Europe only in its text.
+
+**Not shipped:** the re-rank prompt with a leftover note and a "he" taken out. It
+scored 0.625 and 0.600 precision@10 against 0.675 twice for the wording in use
+(`eval:ranking -- --replay neutral neutral2`). The new rules were on in these runs
+and off in the older ones, so not all of the gap is down to the words.
