@@ -23,7 +23,17 @@ main{justify-content:center;gap:20px;padding:0 48px 120px 10vw;max-width:calc(10
 h1{font-size:48px}
 .row{flex-direction:row;gap:12px}
 .grass{height:190px}
-}`;
+}
+/* The blossoms breathe and the grass sways, as on the app's own pages. */
+.art{animation:bloom 6s ease-in-out infinite}
+@keyframes bloom{50%{scale:1.07;rotate:4deg}}
+.grass{transform-origin:50% 100%;animation:wind 6s ease-in-out infinite alternate}
+@keyframes wind{from{transform:skewX(-2deg)}to{transform:skewX(2deg)}}
+h1,p,.row{animation:rise .55s cubic-bezier(.2,.8,.2,1) backwards}
+p{animation-delay:.08s}
+.row{animation-delay:.16s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
 
 const OPEN = '<a class="main" href="/chat">Open the chat</a>';
 
