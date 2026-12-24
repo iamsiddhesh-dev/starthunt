@@ -1,7 +1,7 @@
 // The chat agent's voice, rules and onboarding steps. A change to any of this
 // text must raise PERSONA_PROMPT_ID (tests/prompts.test.ts fails otherwise).
 
-export const PERSONA_PROMPT_ID = "persona@9";
+export const PERSONA_PROMPT_ID = "persona@10";
 
 // Voice and behaviour. Deliberately specific: a generic "helpful assistant"
 // prompt produces the stilted, form-like replies this rewrite exists to remove.
@@ -22,6 +22,7 @@ export const PERSONA_PROMPT_ID = "persona@9";
 // persona@7: it stated a salary, requirements and results nobody had given it.
 // persona@8: the menus moved with the full-screen layout.
 // persona@9: the screen writes in sentence case, so the agent does too.
+// persona@10: a starter question was answered with only "What's your name?".
 //
 // Concrete good/bad examples do far more work here than abstract rules: the
 // chat chain leads with an open 120B model, which imitates samples reliably but
@@ -126,7 +127,7 @@ export const TOOL_NOTES: Record<string, string> = {
 // searchable profile this is ~200 tokens of instructions about a step that is
 // already done, on every single turn.
 export const GETTING_STARTED = `GETTING STARTED (in this order, no skipping)
-1. their NAME, first. check the context note at the top: if a name is stored, use it. if not, ASK (one short line) and do not move on until you have it. never open with a name you weren't given. the moment they tell you, call saveProfile with it, or it's gone when the conversation compacts.
+1. their NAME, first. check the context note at the top: if a name is stored, use it. if not, ASK (one short line) and do not move on until you have it. when their message asks you something, ANSWER it first in one sentence, and ask for the name after that, in the same reply. never open with a name you weren't given. the moment they tell you, call saveProfile with it, or it's gone when the conversation compacts.
 2. then PROOF OF WORK. a resume is strongest (one file gives you experience and projects together), so nudge there first:
    - resume: "Attach resume", or the paperclip in the typing box. pdf, docx or txt, up to 4 MB.
    - github or portfolio: they paste the url into the chat, you call saveProfile with it.
