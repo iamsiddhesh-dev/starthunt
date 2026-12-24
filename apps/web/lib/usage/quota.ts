@@ -230,7 +230,7 @@ export function quotaMessage(action: UsageAction, isAnonymous: boolean): string 
   if (action === "search") {
     return isAnonymous
       ? `that's your free search for today used up. search eats the most of my free daily quota, sorry. sign in and you get ${limitFor("search", false)} a day, or drop in your own groq key (100% free, 60 seconds, no card, ever) and i'll stop counting entirely.`
-      : "you've used up today's searches. they eat the most of my quota, so they're the tightest cap. add your own free groq key in the account menu (60 seconds, no card) and i'll stop counting.";
+      : "you've used up today's searches. they eat the most of my quota, so they're the tightest cap. add your own free groq key in the account panel (60 seconds, no card) and i'll stop counting.";
   }
   return isAnonymous
     ? // The real number, not a ratio like "four times as much" — a fixed
@@ -240,5 +240,5 @@ export function quotaMessage(action: UsageAction, isAnonymous: boolean): string 
       // silently becoming a 15x understatement). Computed from limitFor so
       // there is nothing left here to remember to update.
       `we've hit today's limit for guests. i'm running on a free quota and there's only so much of me to go round. sign in and you get ${limitFor("chat_turn", false)} a day, or bring your own free groq key (no card, ever) and i'll stop counting altogether.`
-    : "that's today's limit on my shared quota, sorry. it resets at midnight UTC. if you'd rather not wait, add your own free groq key in the account menu. no card, takes about a minute, and then none of this applies to you.";
+    : "that's today's limit on my shared quota, sorry. it resets at midnight UTC. if you'd rather not wait, add your own free groq key in the account panel. no card, takes about a minute, and then none of this applies to you.";
 }

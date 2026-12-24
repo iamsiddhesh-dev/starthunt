@@ -1,156 +1,162 @@
 "use client";
 
+// The typing box. It grows to about five lines and then scrolls, and it holds
+// the way to attach a file. Never disabled by anything but a reply in flight:
+// the conversation has no last step.
+
+import { ArrowUp, Paperclip } from "lucide-react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { AttachKind } from "./types";
+import { button, ICON } from "./ui";
 
-// Always-on composer for the open-ended conversation. There is no "input mode"
-// any more — the thread never reaches a terminal step, so the box is only ever
-// disabled while a reply is in flight.
-//
-// The field is a textarea, not an input: an <input> is a single-line element
-// that cannot wrap, so a long message scrolled sideways and hid its own start.
-// It auto-grows with the content up to a cap, then scrolls internally.
 export interface ComposerHandle {
-  /** Open the file picker for a resume. Call it from a click. */
-  attachResume: () => void;
+  /** Open the file picker. Call it from a click. */
+  attach: (kind: AttachKind) => void;
 }
+
+const ACCEPT: Record<AttachKind, string> = {
+  resume: ".pdf,.docx,.txt,application/pdf,text/plain",
+  linkedin: ".pdf,application/pdf",
+};
+
+const KINDS: { kind: AttachKind; label: string }[] = [
+  { kind: "resume", label: "Resume" },
+  { kind: "linkedin", label: "LinkedIn PDF" },
+];
+
+// About five lines of text.
+const TALLEST_PX = 132;
 
 export default function Composer({
   ref,
   disabled,
-  initialValue,
   onSubmit,
   onAttach,
 }: {
   ref?: Ref<ComposerHandle>;
   disabled: boolean;
-  initialValue?: string;
   onSubmit: (value: string) => void;
   onAttach: (file: File, kind: AttachKind) => void;
 }) {
-  const [value, setValue] = useState(initialValue ?? "");
+  const [value, setValue] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  // Which upload the picker is currently collecting. A LinkedIn PDF export and
-  // a resume are parsed the same way but stored in different columns, so the
-  // choice has to be made before the file dialog opens.
-  const [kind, setKind] = useState<AttachKind>("resume");
   const fileRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
+  // The picker is opened in the same click, so what it accepts is set on the
+  // input itself rather than through a render.
+  const kindRef = useRef<AttachKind>("resume");
 
-  useImperativeHandle(ref, () => ({
-    attachResume: () => {
-      setKind("resume");
-      fileRef.current?.click();
-    },
-  }));
+  const attach = (kind: AttachKind) => {
+    const input = fileRef.current;
+    if (!input) return;
+    kindRef.current = kind;
+    input.accept = ACCEPT[kind];
+    setMenuOpen(false);
+    input.click();
+  };
 
-  // Height must be reset before measuring: scrollHeight only ever grows against
-  // an explicit height, so without the reset the box can never shrink back.
-  const resize = () => {
+  useImperativeHandle(ref, () => ({ attach }));
+
+  // Height is reset before measuring, or the box could never shrink back.
+  useEffect(() => {
     const el = textRef.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  };
+    el.style.height = `${Math.min(el.scrollHeight, TALLEST_PX)}px`;
+  }, [value]);
 
-  // Covers the seeded opener and the reset after send, both of which change
-  // `value` without a keystroke.
-  useEffect(resize, [value]);
-
-  const send = (v: string) => {
-    const trimmed = v.trim();
-    if (!trimmed || disabled) return;
-    onSubmit(trimmed);
+  const ready = !disabled && !!value.trim();
+  const send = () => {
+    if (!ready) return;
+    onSubmit(value.trim());
     setValue("");
   };
 
   return (
-    <div className="border-t border-white/10 px-3 py-2.5">
-      <div className="flex items-end gap-2">
-        <input
-          ref={fileRef}
-          type="file"
-          accept={kind === "linkedin" ? ".pdf,application/pdf" : ".pdf,.docx,.txt,application/pdf,text/plain"}
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) onAttach(file, kind);
-            // Reset so picking the same file twice still fires onChange.
-            e.target.value = "";
-          }}
-        />
-        <div className="relative shrink-0">
-          {menuOpen && (
-            <>
-              {/* Click-away layer, so the menu closes without a document listener. */}
-              <button
-                type="button"
-                aria-label="Close attach menu"
-                className="fixed inset-0 z-10 cursor-default"
-                onClick={() => setMenuOpen(false)}
-              />
-              <div className="absolute bottom-11 left-0 z-20 w-44 overflow-hidden rounded-2xl border border-white/10 bg-[var(--chat-agent-bg,#3f3f46)] text-[14px] text-white shadow-lg">
-                <button
-                  type="button"
-                  className="block w-full px-3.5 py-2.5 text-left hover:bg-white/10"
-                  onClick={() => {
-                    setKind("resume");
-                    setMenuOpen(false);
-                    fileRef.current?.click();
-                  }}
-                >
-                  resume
-                </button>
-                <button
-                  type="button"
-                  className="block w-full border-t border-white/10 px-3.5 py-2.5 text-left hover:bg-white/10"
-                  onClick={() => {
-                    setKind("linkedin");
-                    setMenuOpen(false);
-                    fileRef.current?.click();
-                  }}
-                >
-                  linkedin pdf
-                </button>
-              </div>
-            </>
-          )}
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        send();
+      }}
+      className="relative flex w-full items-end gap-1 rounded-[20px] border border-bone/22 bg-panel p-[7px]"
+    >
+      <input
+        ref={fileRef}
+        type="file"
+        accept={ACCEPT.resume}
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onAttach(file, kindRef.current);
+          // So picking the same file again still fires.
+          e.target.value = "";
+        }}
+      />
+      {menuOpen && (
+        <>
           <button
             type="button"
-            disabled={disabled}
-            onClick={() => setMenuOpen((v) => !v)}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--chat-field-bg,#3f3f46)] text-[17px] text-white disabled:opacity-40"
-            aria-label="Attach a file"
-            aria-expanded={menuOpen}
-            title="Attach a resume or LinkedIn PDF export"
+            aria-label="Close the attach menu"
+            className="fixed inset-0 z-10 cursor-default"
+            onClick={() => setMenuOpen(false)}
+          />
+          <div
+            onKeyDown={(e) => e.key === "Escape" && setMenuOpen(false)}
+            className="pop absolute bottom-full left-0 z-20 mb-2 w-52 rounded-2xl border border-bone/18 bg-panel p-1.5"
           >
-            +
-          </button>
-        </div>
-        <textarea
-          ref={textRef}
-          rows={1}
-          value={value}
-          disabled={disabled}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              send(value);
-            }
-          }}
-          placeholder="Message"
-          className="scroll-slim flex-1 resize-none overflow-y-auto rounded-3xl bg-[var(--chat-field-bg,#3f3f46)] px-4 py-2 text-[15px] text-white placeholder:text-zinc-400 focus:outline-none disabled:opacity-40 max-h-32"
-        />
-        <button
-          disabled={disabled || !value.trim()}
-          onClick={() => send(value)}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--chat-accent,#0b84ff)] text-white disabled:opacity-40"
-          aria-label="Send"
-        >
-          ↑
-        </button>
-      </div>
-    </div>
+            {KINDS.map(({ kind, label }) => (
+              <button
+                key={kind}
+                type="button"
+                autoFocus={kind === "resume"}
+                className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-base hover:bg-raise"
+                onClick={() => attach(kind)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setMenuOpen((v) => !v)}
+        aria-label="Attach resume or LinkedIn PDF"
+        aria-expanded={menuOpen}
+        className={button.icon}
+      >
+        <Paperclip {...ICON} />
+      </button>
+      <label htmlFor="message" className="sr-only">
+        Message
+      </label>
+      <textarea
+        id="message"
+        ref={textRef}
+        rows={1}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            send();
+          }
+        }}
+        placeholder="Type a message"
+        className="no-bar min-h-11 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-[11px] text-base leading-[22px] wrap-anywhere text-bone outline-none placeholder:text-faint disabled:opacity-50"
+      />
+      <button
+        type="submit"
+        disabled={!ready}
+        aria-label="Send"
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] transition ${
+          ready ? "bg-bone text-ink active:scale-[.97]" : "bg-raise text-faint"
+        }`}
+      >
+        <ArrowUp {...ICON} />
+      </button>
+    </form>
   );
 }

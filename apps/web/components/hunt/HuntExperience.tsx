@@ -18,7 +18,7 @@ const prefetch = () => void loadChat().catch(() => {});
 export default function HuntExperience() {
   const heroRef = useRef<HTMLDivElement>(null);
   const leapingRef = useRef(false);
-  const [Chat, setChat] = useState<{ Frame: ChatFrame; reducedMotion: boolean } | null>(null);
+  const [Chat, setChat] = useState<{ Frame: ChatFrame } | null>(null);
   const [ink, setInk] = useState<Ink | null>(null);
 
   useEffect(() => {
@@ -48,7 +48,7 @@ export default function HuntExperience() {
 
     try {
       const [mod] = await Promise.all([chat, covered]);
-      setChat({ Frame: mod.default, reducedMotion });
+      setChat({ Frame: mod.default });
     } catch (err) {
       // Usually a new deployment since the page was opened: only a reload helps.
       console.error("[hero] could not load the chat:", err);
@@ -69,7 +69,7 @@ export default function HuntExperience() {
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-ink">
       {Chat ? (
-        <Chat.Frame onBack={back} reducedMotion={Chat.reducedMotion} />
+        <Chat.Frame onBack={back} />
       ) : (
         <HeroStage ref={heroRef} onIgnite={ignite} onIntent={prefetch} />
       )}

@@ -2,7 +2,7 @@
 // Built from the database alone, so it costs no model call and cannot invent a
 // job. The jobs carry no score: nothing has read them against the profile.
 
-import { applyJdGates, resolveMatchOptions } from "@starthunt/core";
+import { applyJdGates, resolveMatchOptions, workLabel, type WorkLabel } from "@starthunt/core";
 import { desc, eq } from "drizzle-orm";
 import { profiles, runs, users } from "@/db/schema";
 import { buildMatchProfileFromRow } from "@/lib/agent/build-profile";
@@ -29,6 +29,7 @@ export interface NewJob {
   title: string;
   company: string;
   location: string | null;
+  workLabel: WorkLabel | null;
   applyUrl: string | null;
 }
 
@@ -100,6 +101,7 @@ async function newSince(userId: string): Promise<Pick<SinceLastVisit, "newJobs" 
       title: cand.title,
       company: cand.companyName,
       location: cand.location,
+      workLabel: workLabel(cand),
       applyUrl: cand.applyUrl,
     })),
   };

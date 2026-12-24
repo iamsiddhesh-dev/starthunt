@@ -19,7 +19,7 @@ function signedUser(req: Request): string | null {
   return secret && UUID_RX.test(userId) && validToken(userId, params.get("t") ?? "", secret) ? userId : null;
 }
 
-const BAD_LINK = "<p>This link is not valid. You can turn the daily email off from the account menu on startHunt.</p>";
+const BAD_LINK = "<p>This link is not valid. You can turn the daily email off from the account panel on startHunt.</p>";
 
 export async function GET(req: Request) {
   if (!signedUser(req)) return page(BAD_LINK, 400);
@@ -31,5 +31,5 @@ export async function POST(req: Request) {
   const userId = signedUser(req);
   if (!userId) return page(BAD_LINK, 400);
   await optOut(userId);
-  return page("<p>Done. No more daily emails. You can turn them back on from the account menu.</p>");
+  return page("<p>Done. No more daily emails. You can turn them back on from the account panel.</p>");
 }

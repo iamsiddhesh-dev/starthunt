@@ -30,7 +30,7 @@ import { sql } from "drizzle-orm";
 // string" rule would redact legitimate message content, which is worse than
 // leaving a key that a human has been told to revoke anyway.
 const KEY_RX = "(gsk_|sk-[A-Za-z0-9]|csk-|AIza|sk_live_|xoxb-)[A-Za-z0-9_-]{15,}";
-const PLACEHOLDER = "[api key removed — revoke it at the provider and add it in Usage & past chats]";
+const PLACEHOLDER = "[api key removed — revoke it at the provider and add it in the account panel]";
 
 async function main() {
   const apply = process.argv.includes("--apply");

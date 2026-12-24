@@ -29,8 +29,8 @@ const heading = "mt-3 mb-1 font-semibold first:mt-0";
 function components(source: string, inline: boolean): Components {
   return {
     p: ({ children }) => (inline ? <>{children}</> : <p className={block}>{children}</p>),
-    h1: ({ children }) => <h3 className={`${heading} text-[17px]`}>{children}</h3>,
-    h2: ({ children }) => <h3 className={`${heading} text-[16px]`}>{children}</h3>,
+    h1: ({ children }) => <h3 className={`${heading} text-[1.125em]`}>{children}</h3>,
+    h2: ({ children }) => <h3 className={`${heading} text-[1em]`}>{children}</h3>,
     h3: ({ children }) => <h4 className={heading}>{children}</h4>,
     h4: ({ children }) => <h4 className={heading}>{children}</h4>,
     h5: ({ children }) => <h5 className={heading}>{children}</h5>,
@@ -46,11 +46,11 @@ function components(source: string, inline: boolean): Components {
     ),
     li: ({ children, className }) => <li className={className ? "list-none" : undefined}>{children}</li>,
     blockquote: ({ children }) => (
-      <blockquote className={`${block} border-l-2 border-white/30 pl-3 text-zinc-300`}>{children}</blockquote>
+      <blockquote className={`${block} border-l-2 border-white/30 pl-3 text-dim`}>{children}</blockquote>
     ),
     hr: () => <hr className="my-3 border-white/15" />,
     pre: ({ children }) => (
-      <pre className={`${block} scroll-slim overflow-x-auto rounded-lg border border-white/10 bg-black/45 p-2.5 text-[12.5px] leading-relaxed [&_code]:border-0 [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-[1em]`}>
+      <pre className={`${block} no-bar overflow-x-auto rounded-lg border border-white/10 bg-black/45 p-2.5 text-sm leading-relaxed [&_code]:border-0 [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-[1em]`}>
         {children}
       </pre>
     ),
@@ -60,8 +60,8 @@ function components(source: string, inline: boolean): Components {
       </code>
     ),
     table: ({ children }) => (
-      <div className={`${block} scroll-slim overflow-x-auto`}>
-        <table className="border-collapse text-[13px]">{children}</table>
+      <div className={`${block} no-bar overflow-x-auto`}>
+        <table className="border-collapse text-sm">{children}</table>
       </div>
     ),
     th: ({ children, style }) => (

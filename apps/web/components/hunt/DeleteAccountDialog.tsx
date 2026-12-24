@@ -9,12 +9,11 @@
 // The server checks the same phrase (app/api/account/route.ts); this dialog is
 // the affordance, not the gate.
 //
-// It also states what SURVIVES, because nothing else in the UI does: the shared
-// job catalog is not the user's data and is not theirs to delete, and someone
-// who expected "delete everything" to mean the whole database should find that
-// out before typing, not after.
+// It lists what goes. The shared job catalog is not the user's data and stays.
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { button, useOverlay } from "@/components/chat/ui";
+import Dialog from "./Dialog";
 
 const CONFIRM_PHRASE = "delete everything";
 
@@ -22,21 +21,9 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
-  // Escape closes, but never mid-delete: the request is already irreversible by
-  // then and dismissing the dialog would just hide what happened to it.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !busy) onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [busy, onClose]);
+  // Escape closes, but never mid-delete: the request cannot be undone by then
+  // and dismissing the dialog would hide what happened to it.
+  const inputRef = useOverlay<HTMLInputElement>(onClose, busy);
 
   const armed = value.trim().toLowerCase() === CONFIRM_PHRASE;
 
@@ -73,38 +60,14 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="delete-account-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-    >
-      {/* Click-away, disabled while the request is in flight. */}
-      <button
-        type="button"
-        aria-label="Cancel"
-        tabIndex={-1}
-        disabled={busy}
-        className="absolute inset-0 cursor-default"
-        onClick={onClose}
-      />
+    <Dialog title="Delete everything?" onClose={onClose} locked={busy}>
+      <p className="text-base leading-relaxed text-pretty">
+        This removes your resume, chats, searches, drafts and saved applications. It can&apos;t be undone.
+      </p>
 
-      <div className="relative w-full max-w-sm rounded-2xl border border-bone/10 bg-[#16161c] p-5 font-body text-bone shadow-2xl">
-        <h2 id="delete-account-title" className="font-hunt text-base font-bold">
-          Delete everything?
-        </h2>
-
-        <p className="mt-3 text-sm text-bone/70">
-          This removes your profile and resume, every conversation, every search and its results, your
-          drafts, and your application tracker. It can&apos;t be undone.
-        </p>
-        <p className="mt-2 text-sm text-bone/50">
-          The shared job listings stay: they aren&apos;t yours and other people are matching against
-          them. You&apos;ll be signed out and start fresh.
-        </p>
-
-        <label htmlFor="delete-confirm" className="mt-4 block text-xs text-bone/50">
-          Type <span className="font-mono text-bone/80">{CONFIRM_PHRASE}</span> to confirm
+      <div className="flex flex-col gap-2">
+        <label htmlFor="delete-confirm" className="text-base text-dim">
+          Type &quot;{CONFIRM_PHRASE}&quot; to confirm
         </label>
         <input
           id="delete-confirm"
@@ -114,34 +77,33 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
           autoComplete="off"
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") confirmDelete();
+            if (e.key === "Enter") void confirmDelete();
           }}
-          className="mt-1.5 w-full rounded-xl border border-bone/10 bg-[#0b0b10] px-3 py-2 text-sm text-bone outline-none focus:border-bone/30 disabled:opacity-50"
+          className="h-12 w-full rounded-xl border border-bone/35 bg-ink px-3.5 text-base disabled:opacity-50"
         />
-
-        {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
-
-        <div className="mt-4 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={busy}
-            className="rounded-xl px-3 py-2 text-sm text-bone/70 hover:bg-bone/10 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={confirmDelete}
-            // Disabled until the phrase matches exactly, so the destructive
-            // button is never one tab-and-enter away from a focused dialog.
-            disabled={!armed || busy}
-            className="rounded-xl bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {busy ? "Deleting…" : "Delete everything"}
-          </button>
-        </div>
       </div>
-    </div>
+
+      {error && (
+        <p role="alert" className="text-base text-alert">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-2 flex flex-col-reverse gap-2 md:flex-row md:justify-end">
+        <button type="button" onClick={onClose} disabled={busy} className={button.quiet}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={confirmDelete}
+          // Off until the phrase matches, so the button that cannot be undone is
+          // never one Tab and Enter away.
+          disabled={!armed || busy}
+          className={armed ? button.main : `${button.quiet} bg-raise text-faint disabled:opacity-100`}
+        >
+          {busy ? "Deleting" : "Delete everything"}
+        </button>
+      </div>
+    </Dialog>
   );
 }

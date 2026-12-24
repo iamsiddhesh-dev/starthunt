@@ -1,7 +1,7 @@
 // How each event from /api/chat changes what is on screen.
 
 import { describe, expect, it } from "vitest";
-import { emptyThread, reduceThread, UNANSWERED, type StoredMessage, type ThreadAction } from "@/components/chat/thread";
+import { arrange, emptyThread, reduceThread, UNANSWERED, type StoredMessage, type ThreadAction } from "@/components/chat/thread";
 
 const play = (...actions: ThreadAction[]) => actions.reduce(reduceThread, emptyThread);
 const shown = (state: ReturnType<typeof play>) => state.messages.map((m) => [m.role, m.kind, m.text]);
@@ -28,7 +28,7 @@ describe("a turn", () => {
 
   it("takes back words and shows what a search is doing", () => {
     const state = play({ type: "text-delta", delta: "let me look" }, { type: "text-drop" }, { type: "step", message: "read 8 of 24 jobs" });
-    expect(state).toMatchObject({ draft: "", step: "read 8 of 24 jobs", messages: [] });
+    expect(state).toMatchObject({ draft: "", steps: ["read 8 of 24 jobs"], messages: [] });
   });
 
   it("puts cards before the reply about them, and draws none for an empty search", () => {
@@ -39,7 +39,7 @@ describe("a turn", () => {
       { type: "text", message: "one there" },
     );
     expect(state.messages.map((m) => m.kind)).toEqual(["jobs", "text"]);
-    expect(state.step).toBeNull();
+    expect(state.steps).toEqual([]);
   });
 
   it("offers to try again after a cut reply, and only on the newest message", () => {
@@ -52,6 +52,50 @@ describe("a turn", () => {
   it("offers no second try for a refusal", () => {
     expect(play({ type: "error", message: "that's today's limit" }).messages[0].retry).toBeUndefined();
     expect(play({ type: "error", message: "glitch", retry: true }).messages[0].retry).toBe(true);
+  });
+});
+
+describe("search steps", () => {
+  it("keeps the finished ones and counts the jobs on one line", () => {
+    const state = play(
+      ...["looking through the job database", "reading the 24 closest jobs", "read 8 of 24 jobs", "checking the apply links"].map(
+        (message) => ({ type: "step", message }) as const,
+      ),
+    );
+    expect(state.steps).toEqual(["looking through the job database", "read 8 of 24 jobs", "checking the apply links"]);
+  });
+
+  it("starts empty again with their next message", () => {
+    expect(play({ type: "step", message: "reading" }, { type: "said", text: "stop" }).steps).toEqual([]);
+  });
+});
+
+describe("the order on screen", () => {
+  const kinds = (state: ReturnType<typeof play>, draft = state.draft) =>
+    arrange(state.messages, draft).map((m) => (m.kind === "jobs" ? "jobs" : m.text));
+
+  it("puts the words above their cards, also while they are being written", () => {
+    const found = play({ type: "said", text: "search" }, { type: "jobs", jobs: [card] });
+    expect(kinds(found)).toEqual(["search", "jobs"]);
+    expect(kinds(found, "two so")).toEqual(["search", "two so", "jobs"]);
+    expect(kinds(reduceThread(found, { type: "text", message: "two here" }))).toEqual(["search", "two here", "jobs"]);
+  });
+
+  it("keeps a later turn's words where they are", () => {
+    const state = play(
+      { type: "jobs", jobs: [card] },
+      { type: "text", message: "one there" },
+      { type: "said", text: "thanks" },
+      { type: "text", message: "any time" },
+    );
+    expect(kinds(state)).toEqual(["one there", "jobs", "thanks", "any time"]);
+  });
+});
+
+describe("a file that was not taken", () => {
+  it("says why, without sending anything", () => {
+    const state = play({ type: "upload-failed", text: "too big", signIn: false });
+    expect(state.messages.at(-1)).toMatchObject({ role: "agent", text: "too big", upload: { signIn: false } });
   });
 });
 

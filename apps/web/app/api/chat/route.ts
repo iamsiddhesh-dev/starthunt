@@ -110,9 +110,15 @@ const wasCut = (row: StoredTurn) => !!(row.display as { cut?: boolean } | null)?
 
 const ndjson = { "Content-Type": "application/x-ndjson", "Cache-Control": "no-cache" };
 
-/** A refusal is a normal reply in the agent's voice, so the status stays 200. */
-const refused = (message: string) =>
-  new Response(JSON.stringify({ type: "error", message } satisfies ChatEvent) + "\n", { headers: ndjson });
+/**
+ * A refusal is a normal reply in the agent's voice, so the status stays 200.
+ * A guest gets a button to sign in, which raises the limit they hit.
+ */
+const refused = (message: string, isAnonymous = false) => {
+  const events: ChatEvent[] = [{ type: "error", message }];
+  if (isAnonymous) events.push({ type: "actions", actions: ["sign-in"] });
+  return new Response(events.map((e) => JSON.stringify(e) + "\n").join(""), { headers: ndjson });
+};
 
 const toModelMessages = (rows: StoredTurn[]): ModelMessage[] =>
   rows.map((m) => ({
@@ -206,7 +212,7 @@ export async function POST(req: Request) {
     // gets a sentence in the agent's voice instead of a status code — which is
     // exactly what SCALE-PLAN's verification asks for. Status stays 200
     // because the request was understood and answered; the answer is no.
-    return refused(quotaMessage("chat_turn", isAnonymous));
+    return refused(quotaMessage("chat_turn", isAnonymous), isAnonymous);
   }
 
   // The day's token budget (lib/usage/tokens.ts). Checked after the turn quota
@@ -215,7 +221,7 @@ export async function POST(req: Request) {
   if (!budget.allowed) {
     await refund(userId, "chat_turn", quota);
     console.log(`[chat] token budget refused ${userId}: ${budget.used}/${budget.limit} tokens today`);
-    return refused(tokenBudgetMessage(isAnonymous));
+    return refused(tokenBudgetMessage(isAnonymous), isAnonymous);
   }
   // Adds up every model call this request makes on the shared keys, summary
   // included, and charges it once the turn has settled.

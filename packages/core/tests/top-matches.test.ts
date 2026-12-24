@@ -12,6 +12,6 @@ describe("topMatchesLine", () => {
   });
 
   it("reads right for a single match", () => {
-    expect(topMatchesLine([job("SDE 1", "Globex")])).toContain("1 role up there ☝️ it's SDE 1 at Globex.");
+    expect(topMatchesLine([job("SDE 1", "Globex")])).toContain("1 role worth a look: SDE 1 at Globex.");
   });
 });

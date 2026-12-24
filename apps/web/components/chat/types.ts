@@ -14,6 +14,8 @@ export interface ChatMessage {
   cut?: boolean;
   /** Offer to have their last message answered again. */
   retry?: boolean;
+  /** Their file was not taken: offer another. */
+  upload?: { signIn: boolean };
 }
 
 // A LinkedIn PDF export and a resume are both parsed as PDFs but land in
