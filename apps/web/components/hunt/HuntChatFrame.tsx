@@ -24,7 +24,8 @@ export default function HuntChatFrame({ onBack }: { onBack: () => void }) {
   const { account, busy, signIn, signOut } = useAccount();
   // On the way back to Google the account panel says so.
   const [over, setOver] = useState<Over>(() => (hasPendingRetry() ? "account" : null));
-  const [empty, setEmpty] = useState(true);
+  // Null until the chat has loaded: no blossoms over one that is still opening.
+  const [empty, setEmpty] = useState<boolean | null>(null);
   // What brought them here, and the chat they left for Google from. Read once:
   // this file only runs in the browser.
   const [arrival, setArrival] = useState<Arrival | null>(() => readArrival(window.location.search));
@@ -79,7 +80,7 @@ export default function HuntChatFrame({ onBack }: { onBack: () => void }) {
     setOver("menu");
   };
   // Nothing to confirm when nothing has been said.
-  const askNewChat = () => setOver(empty ? null : "new-chat");
+  const askNewChat = () => setOver(empty === false ? "new-chat" : null);
   const close = () => setOver(null);
 
   async function goToGoogle() {
@@ -114,7 +115,7 @@ export default function HuntChatFrame({ onBack }: { onBack: () => void }) {
             <img
               src="/chat/edge-desktop.svg"
               alt=""
-              className={`grass-edge h-full w-full object-cover object-bottom ${empty ? "" : "grass-low"}`}
+              className={`grass-edge h-full w-full object-cover object-bottom ${empty === false ? "grass-low" : ""}`}
             />
           </picture>
         </div>

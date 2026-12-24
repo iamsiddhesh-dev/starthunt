@@ -11,6 +11,8 @@ import JobResults from "./JobResults";
 import Markdown, { loadMarkdown } from "./LazyMarkdown";
 import { arrange, type ThreadState } from "./thread";
 import type { AttachKind, ChatMessage, RankedMatch } from "./types";
+import ChatOpening from "@/components/ChatOpening";
+import LoadFailed from "./LoadFailed";
 import { button, ICON, Rings, SMALL_ICON } from "./ui";
 import { FILE_MARK } from "./words";
 import GoogleButton from "@/components/hunt/GoogleButton";
@@ -86,6 +88,7 @@ export default function ChatThread({
   busy,
   reading,
   loading,
+  failed,
   sends,
   openId,
   applied,
@@ -100,6 +103,8 @@ export default function ChatThread({
   /** Their file is being read. */
   reading: boolean;
   loading: boolean;
+  /** Their chat could not be fetched: the two ways on. */
+  failed: { onRetry: () => void; onNew: () => void } | null;
   /** Goes up when they send something. */
   sends: number;
   openId: string | null;
@@ -166,7 +171,13 @@ export default function ChatThread({
       className="no-bar relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain"
     >
       <div className="chat-col-box flex flex-1 shrink-0 basis-auto flex-col">
-        {empty ? (
+        {failed ? (
+          <LoadFailed {...failed} />
+        ) : loading && messages.length === 0 && !busy ? (
+          <div className="flex flex-1 flex-col justify-center pb-16 md:pb-20">
+            <ChatOpening />
+          </div>
+        ) : empty ? (
           <div className="flex flex-1 flex-col justify-center gap-[26px] pt-2 pb-4 md:gap-[34px] md:pt-0 md:pb-10">
             <h1 className="rise font-hunt text-[34px] leading-[1.08] font-extrabold tracking-tight text-balance md:text-5xl">
               Show me your resume. I&apos;ll find who&apos;s hiring.

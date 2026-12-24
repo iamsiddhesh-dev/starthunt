@@ -13,6 +13,10 @@ export interface Fake {
   /** The sign-out request does not arrive until the page sets __online. */
   signOutFails?: boolean;
   emailOn?: boolean;
+  /** The stored thread cannot be fetched until the page sets __online. */
+  threadFails?: boolean;
+  /** The chats are asked for and never answered. */
+  hangs?: boolean;
 }
 
 const job = (i: number, score: number, title: string, company: string): RankedMatch => ({
@@ -72,6 +76,10 @@ export async function serve(page: Page, fake: Fake = {}) {
         const json = (body: object) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
         if (url.pathname === "/api/chat") {
           return new Response((fake.stream ?? []).map((e) => JSON.stringify(e) + "\n").join(""));
+        }
+        if (url.pathname === "/api/conversations" && !init?.method && fake.hangs) return new Promise<Response>(() => {});
+        if (fake.threadFails && url.pathname.startsWith("/api/conversations/") && !(window as { __online?: boolean }).__online) {
+          return new Response("{}", { status: 500 });
         }
         if (url.pathname === "/api/conversations" && !init?.method) {
           return json({ conversations: fake.messages ? [{ id: "c1" }] : [] });

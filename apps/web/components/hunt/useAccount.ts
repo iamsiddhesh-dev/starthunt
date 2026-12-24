@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { beginGoogle, hasPendingRetry, isSigningIn, setSigningIn } from "@/lib/account/googleSignIn";
+import { forgetHasChat } from "@/components/chat/api";
 import { track } from "@/lib/events";
 
 export interface Account {
@@ -84,6 +85,7 @@ export function useAccount() {
   const signOut = useCallback(async () => {
     const res = await fetch("/api/account/sign-out", { method: "POST", credentials: "same-origin" }).catch(() => null);
     if (!res?.ok) return false;
+    forgetHasChat();
     // Every route resolves identity on the server, so the whole page is stale.
     window.location.assign("/chat?signed_out=1");
     return true;

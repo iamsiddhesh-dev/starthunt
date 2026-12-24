@@ -30,11 +30,14 @@ const TALLEST_PX = 132;
 export default function Composer({
   ref,
   disabled,
+  offline = false,
   onSubmit,
   onAttach,
 }: {
   ref?: Ref<ComposerHandle>;
   disabled: boolean;
+  /** Nothing can be sent, and what they have typed stays in the box. */
+  offline?: boolean;
   onSubmit: (value: string) => void;
   onAttach: (file: File, kind: AttachKind) => void;
 }) {
@@ -65,7 +68,7 @@ export default function Composer({
     el.style.height = `${Math.min(el.scrollHeight, TALLEST_PX)}px`;
   }, [value]);
 
-  const ready = !disabled && !!value.trim();
+  const ready = !disabled && !offline && !!value.trim();
   const send = () => {
     if (!ready) return;
     onSubmit(value.trim());
@@ -121,7 +124,7 @@ export default function Composer({
       )}
       <button
         type="button"
-        disabled={disabled}
+        disabled={disabled || offline}
         onClick={() => setMenuOpen((v) => !v)}
         aria-label="Attach resume or LinkedIn PDF"
         aria-expanded={menuOpen}

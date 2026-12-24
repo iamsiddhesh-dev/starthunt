@@ -237,6 +237,30 @@ button:disabled {
   }
 }
 
+/* The plain pages: the tiger on the 404 watches, and the error page is clawed. */
+.stare {
+  animation: stare 7s ease-in-out infinite;
+}
+
+@keyframes stare {
+  50% {
+    opacity: 0.86;
+  }
+}
+
+.torn path {
+  animation: tear 0.5s var(--ease-out-soft) backwards;
+}
+
+@keyframes tear {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
 .grass-wind {
   transform-origin: 50% 100%;
   animation: wind 6s ease-in-out infinite alternate;

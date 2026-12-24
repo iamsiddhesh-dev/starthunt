@@ -641,3 +641,17 @@ embedding service. Vector order after the gates, 4 profiles, 235 grades.
 - No test profile has LinkedIn text. That part is covered by unit tests, and was
   tried by hand on one real LinkedIn PDF: no word of the name and no contact
   detail, page footer or school was left.
+
+## The 404, error, loading and offline screens
+
+2026-12-24. Every page carries the code for when it breaks, so it was kept small:
+the drawn error page is fetched only when there is an error.
+
+| First-load JavaScript of `/`, gzipped | KB |
+|---|---|
+| Before | 150.6 |
+| With the whole error page in both boundaries | 168.5 |
+| Now | 152.6 |
+
+`pnpm --filter web measure:bundle`. Speed budgets pass: `/` downloads 240.2 KB
+of script on a first visit (budget 250), `/chat` 295.2 KB (budget 305).
