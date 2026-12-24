@@ -11,13 +11,14 @@ import nodemailer from "nodemailer";
 import { runDigest, type Outgoing } from "@/lib/digest/run";
 import { digestSecret } from "@/lib/digest/token";
 import { withUsageSink } from "@/lib/llm/usage";
+import { SITE_URL } from "@/lib/site";
 
 const flag = (name: string) => {
   const i = process.argv.indexOf(name);
   return i === -1 ? undefined : process.argv[i + 1];
 };
 const dryRun = process.argv.includes("--dry-run");
-const siteUrl = process.env.SITE_URL?.trim() || "https://starthunt-live.vercel.app";
+const siteUrl = process.env.SITE_URL?.trim() || SITE_URL;
 
 async function ping(ok: boolean) {
   const url = process.env.DIGEST_HEARTBEAT_URL;
