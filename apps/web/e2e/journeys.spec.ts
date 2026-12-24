@@ -182,3 +182,30 @@ test("a crawler is told what to read", async ({ request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   for (const path of ["/", "/privacy", "/terms"]) expect(sitemap).toContain(`<loc>https://starthunt-live.vercel.app${path}</loc>`);
 });
+
+test("the contents of a long page stay put, follow the reading and jump", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone has no list beside the page");
+  await serve(page);
+  await page.goto("/privacy");
+  const list = page.getByRole("navigation", { name: "On this page" });
+  const marked = list.locator('[aria-current="location"]');
+  const top = async (selector: string) => (await page.locator(selector).boundingBox())!.y;
+  await expect(marked).toHaveText("Who runs this");
+
+  await list.getByRole("link", { name: "Cookies" }).click();
+  await expect(page).toHaveURL(/#cookies$/);
+  await expect.poll(() => top("#cookies")).toBeLessThan(40);
+  await expect(marked).toHaveText("Cookies");
+  // The list has not moved off with the page.
+  await expect.poll(async () => (await list.boundingBox())!.y).toBeCloseTo(32, 0);
+
+  // Their own scrolling moves the marker.
+  await page.mouse.wheel(0, -600);
+  await expect(marked).not.toHaveText("Cookies");
+  await page.mouse.wheel(0, 20_000);
+  await expect(marked).toHaveText("Changes");
+
+  // A part near the end cannot reach the top, and stays marked all the same.
+  await list.getByRole("link", { name: "Your choices" }).click();
+  await expect(marked).toHaveText("Your choices");
+});

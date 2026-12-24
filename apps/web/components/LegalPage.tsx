@@ -1,7 +1,8 @@
 // The privacy and terms pages: the same frame, with a list of their parts beside
-// them on a wide screen. Server rendered, with no script of its own.
+// them on a wide screen. Server rendered; only that list has a script.
 
 import { button } from "@/components/buttons";
+import Contents from "@/components/legal/Contents";
 import { Wordmark } from "@/components/Wordmark";
 import type { Block, LegalDoc } from "@/lib/legal";
 import { CONTACT_EMAIL, PAGES, SOURCE_URL } from "@/lib/site";
@@ -73,7 +74,7 @@ function PageLinks({ current, more }: { current: string; more?: boolean }) {
 
 export default function LegalPage({ doc }: { doc: LegalDoc }) {
   return (
-    <div className="relative min-h-dvh w-full overflow-x-clip bg-ink text-base leading-normal text-bone">
+    <div data-long-page className="relative min-h-dvh w-full overflow-x-clip bg-ink text-base leading-normal text-bone">
       <header className={`${WRAP} flex h-[60px] items-center justify-between gap-6 md:h-[88px]`}>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/" aria-label="startHunt, start page" className="flex min-h-11 items-center">
@@ -88,15 +89,9 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
       </header>
 
       <main className={`${WRAP} pt-7 pb-14 md:grid md:grid-cols-[240px_minmax(0,680px)] md:gap-24 md:pt-14 md:pb-[88px]`}>
-        <nav aria-label="On this page" className="sticky top-8 hidden flex-col self-start md:flex">
-          {doc.sections.map(([title]) => (
-            <a key={title} href={`#${idOf(title)}`} className="flex min-h-11 items-center text-dim hover:text-white">
-              {title}
-            </a>
-          ))}
-        </nav>
+        <Contents parts={doc.sections.map(([title]) => ({ id: idOf(title), title }))} />
         <article className="flex min-w-0 flex-col gap-11 md:gap-14">
-          <header className="flex flex-col gap-3.5">
+          <header className="rise flex flex-col gap-3.5">
             <h1 className="font-hunt text-[34px] leading-[1.08] font-extrabold tracking-tight md:text-5xl">{doc.title}</h1>
             <p className="text-sm text-faint">Last changed on {doc.date}</p>
             <p className="leading-[1.65] md:text-lg">{doc.lead}</p>
@@ -111,7 +106,7 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
             )}
           </header>
           {doc.sections.map(([title, blocks]) => (
-            <section key={title} id={idOf(title)} className="flex scroll-mt-8 flex-col gap-3">
+            <section key={title} id={idOf(title)} className="reveal flex scroll-mt-8 flex-col gap-3">
               <h2 className="font-hunt text-2xl leading-tight font-bold">{title}</h2>
               {blocks.map((block, i) => (
                 <Part key={i} block={block} />
