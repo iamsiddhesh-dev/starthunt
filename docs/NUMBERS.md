@@ -620,3 +620,23 @@ a run makes no visitor in the database.
 `pnpm --filter web measure:web -- --runs 3`. Lab numbers from a local server.
 The idle work on `/chat` is several times that of the first screen; its cause has
 not been looked into.
+
+## The profile text says nothing about who the person is
+
+2026-12-24. The name, portfolio address and contact details no longer go to the
+embedding service. Vector order after the gates, 4 profiles, 235 grades.
+
+| Profile text | precision@10 | nDCG@10 |
+|---|---|---|
+| With the profile's own name (as the job pools were built) | 0.600 | 0.682 |
+| No name (now) | 0.575 | 0.637 |
+| Another person's name, five tried | 0.450 to 0.525 | 0.473 to 0.574 |
+
+`pnpm --filter web eval:profile-text`.
+
+- The score moves up to 0.125 with the name alone, so a difference of 0.025 (one
+  job in 40) is not one this set can measure.
+- The pools were picked with the old text's vectors, which favours it. nDCG moves by
+  about 0.002 between two runs on the same text.
+- No test profile has LinkedIn text. That part is covered by unit tests only, and
+  has not been tried on a real LinkedIn PDF.
