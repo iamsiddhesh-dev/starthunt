@@ -72,3 +72,17 @@ test("offline is said, and what they typed stays", async ({ page, context }) => 
   await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
   expect(errors).toEqual([]);
 });
+
+// A broken link needs no database, so it can be looked at here. The other two
+// pages are the same frame (tests/digest.test.ts has their answers).
+test("a broken unsubscribe link says so, and moves only for those who want it to", async ({ page }) => {
+  const response = await page.goto("/api/digest/unsubscribe?u=nobody&t=nothing");
+  expect(response?.status()).toBe(400);
+  await expect(page.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open the chat" })).toHaveAttribute("href", "/chat");
+  expect(await page.evaluate(() => document.getAnimations().length)).toBeGreaterThan(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  expect(errors).toEqual([]);
+});

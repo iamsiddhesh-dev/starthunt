@@ -158,7 +158,7 @@ describe("the email", () => {
   });
 
   it("escapes what strangers wrote and links only the web", () => {
-    expect(email.html).not.toContain("<img");
+    expect(email.html).not.toContain("<img src=x");
     expect(email.html).not.toContain("javascript:");
     expect(email.text).not.toContain("javascript:");
   });
@@ -169,13 +169,43 @@ describe("the email", () => {
   });
 });
 
+describe("the email's parts", () => {
+  const due = { title: "Backend Engineer", company: "Acme", appliedAt: new Date("2026-12-11T23:30:00Z") };
+  const full = renderDigest({ jobs: [{ ...match, why: "Lead with: your API work" }], followups: [due], siteUrl: SITE, unsubscribeUrl: `${SITE}/u` });
+  const onlyDue = renderDigest({ jobs: [], followups: [due, due], siteUrl: SITE, unsubscribeUrl: `${SITE}/u` });
+
+  it("says the match and what to lead with, and when they applied", () => {
+    for (const part of [full.html, full.text]) {
+      expect(part).toContain("Lead with: your API work");
+      expect(part).toContain("You applied on 11 December.");
+    }
+    expect(full.text).toMatch(/\d+% match\. Lead with/);
+  });
+
+  it("sends people to the chat, with the logo as a picture mail apps can show", () => {
+    expect(full.html).toContain(`href="${SITE}/chat"`);
+    expect(full.html).toContain("See them in the chat");
+    expect(full.html).toContain(`src="${SITE}/email-seal.png"`);
+    expect(full.html).toContain(`href="${SITE}/privacy"`);
+  });
+
+  it("reads as a reminder when there are only follow-ups", () => {
+    expect(onlyDue.subject).toBe("2 follow-ups due");
+    expect(onlyDue.html).toContain("2 follow-ups due today");
+    expect(onlyDue.html).toContain("Write the follow-ups");
+    expect(onlyDue.html).not.toContain("Time to follow up");
+  });
+});
+
 describe("the unsubscribe link", () => {
   it("asks on GET and turns it off on POST", async () => {
     vi.stubEnv("DIGEST_SECRET", SECRET);
     const { GET, POST } = await import("@/app/api/digest/unsubscribe/route");
     const url = unsubscribeUrl(SITE, ME, SECRET);
 
-    expect((await GET(new Request(url))).status).toBe(200);
+    const ask = await GET(new Request(url));
+    expect(ask.status).toBe(200);
+    expect(await ask.text()).toContain('<form method="post"');
     expect((await digestState(ME)).enabled).toBe(true);
 
     expect((await POST(new Request(url.replace(ME, OTHER), { method: "POST" }))).status).toBe(400);
