@@ -716,3 +716,22 @@ rows were measured with the older rules.
 scored 0.625 and 0.600 precision@10 against 0.675 twice for the wording in use
 (`eval:ranking -- --replay neutral neutral2`). The new rules were on in these runs
 and off in the older ones, so not all of the gap is down to the words.
+
+## Job vectors that no longer match the job
+
+2026-12-25. A job's vector is made from its title, place and text. Until now it
+was made once and kept when the company edited the post.
+
+| | Value | How to check |
+|---|---|---|
+| Jobs whose text changed since the harvest 18 hours before | 2 of 3,855, on 147 boards | `pnpm --filter harvester measure:changes` |
+| The same share over all 19,328 jobs with a vector | about 10, one Cohere call | same |
+| Open jobs with a vector older than the Greenhouse fix of 11 December | 4,167, of which 1,699 from Greenhouse | `embed-jobs` logs what is left on each run |
+
+- One day, and the day before Christmas, so a busy week will be higher. Even 100
+  times as many would be 21 calls a day of the 1,000 a month Cohere gives.
+- Making the 4,167 again takes 87 calls, once.
+
+Database: 385.2 MB of 500 (`pnpm --filter @starthunt/db measure:db`), of which
+`jobs` is 355.5 MB. 7,040 closed jobs still have a vector, which goes 14 days
+after a job closes.

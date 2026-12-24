@@ -155,6 +155,23 @@ describe("boards", () => {
     ]);
   });
 
+  it("drops a job's vector when its text changes, and only then", async () => {
+    const harvest = async (found: NormalizedJob) =>
+      harvestBoards(db, await targetsFor("Acme"), deps({ acme: [found] }), { now: NOW });
+    const vector = async () => {
+      const [row] = await rows();
+      return [row.embedding !== null, row.embeddingModel, row.embeddedAt !== null];
+    };
+    await harvest(job("a1", { location: null }));
+    await db.update(jobs).set({ embedding: Array(1024).fill(0.1), embeddingModel: "m", embeddedAt: NOW });
+
+    await harvest(job("a1", { location: null, applyUrl: "https://jobs.test/moved" }));
+    expect(await vector()).toEqual([true, "m", true]);
+
+    await harvest(job("a1", { location: "Pune" }));
+    expect(await vector()).toEqual([false, null, false]);
+  });
+
   it("keeps a board's jobs for a week of failures, then forgets the board", async () => {
     await harvestBoards(db, await targetsFor("Acme"), deps({ acme: [job("a1")] }), { now: daysAgo(10) });
     const down = deps({});

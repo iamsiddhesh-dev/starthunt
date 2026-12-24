@@ -107,6 +107,14 @@ describe("who is mailed", () => {
     expect(sent).toEqual([]);
   });
 
+  it("does not search the same jobs again after finding none good enough", async () => {
+    runMatch.mockResolvedValue([]);
+    expect(await run()).toEqual({ sent: 0, skipped: 1, failed: 0 });
+    expect(runMatch).toHaveBeenCalledTimes(1);
+    expect(await run()).toEqual({ sent: 0, skipped: 1, failed: 0 });
+    expect(runMatch).toHaveBeenCalledTimes(1);
+  });
+
   it("stops searching at the limit", async () => {
     expect(await run({ maxSearches: 0 })).toEqual({ sent: 0, skipped: 1, failed: 0 });
     expect(runMatch).not.toHaveBeenCalled();
