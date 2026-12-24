@@ -9,6 +9,18 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
+test("privacy and terms open from the tiger, without the leap", async ({ page }) => {
+  await serve(page);
+  for (const name of ["Privacy", "Terms"]) {
+    await page.goto("/");
+    await page.getByRole("navigation", { name: "More" }).getByRole("link", { name }).click();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/${name.toLowerCase()}$`));
+  }
+  await page.getByRole("link", { name: "Open the chat" }).click();
+  await expect(page.getByRole("heading", { name: /Show me your resume/ })).toBeVisible();
+});
+
 test("the first screen leads into the chat", async ({ page }) => {
   await serve(page);
   await page.goto("/");
@@ -133,9 +145,11 @@ test("the icons, the manifest and the link picture are served", async ({ page, r
   }
 });
 
-for (const [path, title, listed] of [
-  ["/", "startHunt: startup jobs that fit your resume", true],
-  ["/chat", "Chat · startHunt", false],
+for (const [path, title, listed, says] of [
+  ["/", "startHunt: startup jobs that fit your resume", true, /job-search agent/],
+  ["/chat", "Chat · startHunt", false, /job-search agent/],
+  ["/privacy", "Privacy · startHunt", true, /What startHunt keeps/],
+  ["/terms", "Terms · startHunt", true, /rules for using startHunt/],
 ] as const) {
   test(`${path} says what it is to a search and to a shared link`, async ({ page, request }) => {
     await serve(page);
@@ -145,7 +159,7 @@ for (const [path, title, listed] of [
 
     const description = page.locator('meta[name="description"]');
     await expect(description).toHaveCount(1);
-    await expect(description).toHaveAttribute("content", /job-search agent/);
+    await expect(description).toHaveAttribute("content", says);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       new RegExp(`^https://starthunt-live\\.vercel\\.app${path === "/" ? "/?" : path}$`),
@@ -165,5 +179,35 @@ test("a crawler is told what to read", async ({ request }) => {
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toContain("Disallow: /api/");
   expect(robots).toContain("Sitemap: https://starthunt-live.vercel.app/sitemap.xml");
-  expect(await (await request.get("/sitemap.xml")).text()).toContain("<loc>https://starthunt-live.vercel.app/</loc>");
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  for (const path of ["/", "/privacy", "/terms"]) expect(sitemap).toContain(`<loc>https://starthunt-live.vercel.app${path}</loc>`);
+});
+
+test("the contents of a long page stay put, follow the reading and jump", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone has no list beside the page");
+  await serve(page);
+  await page.goto("/privacy");
+  const list = page.getByRole("navigation", { name: "On this page" });
+  const marked = list.locator('[aria-current="location"]');
+  const top = async (selector: string) => (await page.locator(selector).boundingBox())!.y;
+  await expect(marked).toHaveText("Who runs this");
+
+  await list.getByRole("link", { name: "Cookies" }).click();
+  await expect(page).toHaveURL(/#cookies$/);
+  await expect.poll(() => top("#cookies")).toBeCloseTo(32, 0);
+  await expect(marked).toHaveText("Cookies");
+  // The list has not moved off with the page.
+  await expect.poll(async () => (await list.boundingBox())!.y).toBeCloseTo(32, 0);
+  // Nothing in it overflows, which would bring a scrollbar.
+  expect(await list.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+
+  // Their own scrolling moves the marker.
+  await page.mouse.wheel(0, -600);
+  await expect(marked).not.toHaveText("Cookies");
+  await page.mouse.wheel(0, 20_000);
+  await expect(marked).toHaveText("Changes");
+
+  // A part near the end cannot reach the top, and stays marked all the same.
+  await list.getByRole("link", { name: "Your choices" }).click();
+  await expect(marked).toHaveText("Your choices");
 });

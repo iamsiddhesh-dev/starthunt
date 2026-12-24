@@ -5,6 +5,7 @@
 import type { Ref } from "react";
 import { Wordmark } from "@/components/Wordmark";
 import { hash } from "@/lib/anim/hash";
+import { PAGES } from "@/lib/site";
 import DevourHeadline from "./DevourHeadline";
 import TigerFigure from "./TigerFigure";
 import styles from "./hero.module.css";
@@ -108,6 +109,20 @@ export default function HeroStage({
           <span className="max-md:hidden">Click</span> to begin
         </p>
       </div>
+
+      {/* Quiet ways to the pages about the site. A tap on one is only a link:
+          the leap starts from the headline. */}
+      <nav
+        aria-label="More"
+        className={`${styles.soft} absolute bottom-[58px] left-7 z-30 flex gap-6 font-body text-base md:bottom-16 md:left-[10vw] md:gap-7 lg:left-[12vw]`}
+        style={{ textShadow: "0 0 3px #07070a, 0 0 8px #07070a, 0 0 16px #07070a" }}
+      >
+        {PAGES.map(({ href, name }) => (
+          <a key={href} href={href} className="flex min-h-11 items-center text-bone">
+            {name}
+          </a>
+        ))}
+      </nav>
 
       <svg
         data-leap="wave"

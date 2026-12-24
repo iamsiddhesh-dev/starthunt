@@ -237,6 +237,29 @@ button:disabled {
   }
 }
 
+/* The long pages: a jump to a part glides there, and each part rises as it is
+   scrolled to. A browser without scroll-driven animation just shows them. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-long-page]) {
+    scroll-behavior: smooth;
+  }
+
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 140px;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0.15;
+    transform: translateY(24px);
+  }
+}
+
 /* The plain pages: the tiger on the 404 watches, and the error page is clawed. */
 .stare {
   animation: stare 7s ease-in-out infinite;
