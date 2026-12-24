@@ -19,9 +19,12 @@ interface MarkAppliedBody {
 
 // POST /api/applications { jobId } — mark a job (from search results) applied.
 export async function POST(req: Request) {
-  const body = (await req.json()) as MarkAppliedBody;
-  if (!body.jobId && !body.companyName) {
+  const body = (await req.json().catch(() => null)) as MarkAppliedBody | null;
+  if (!body?.jobId && !body?.companyName) {
     return Response.json({ error: "jobId or companyName is required." }, { status: 400 });
+  }
+  if (body.jobId && !UUID_RX.test(body.jobId)) {
+    return Response.json({ error: "jobId is not an id." }, { status: 400 });
   }
   const userId = await getOrCreateUser();
   const id = await markApplied({
@@ -37,8 +40,8 @@ export async function POST(req: Request) {
 // PATCH /api/applications { id } — user confirms they sent a follow-up on a
 // row that surfaced as due; advances its status and computes the next date.
 export async function PATCH(req: Request) {
-  const body = (await req.json()) as { id?: string };
-  if (!body.id) return Response.json({ error: "id is required." }, { status: 400 });
+  const body = (await req.json().catch(() => null)) as { id?: string } | null;
+  if (!body?.id) return Response.json({ error: "id is required." }, { status: 400 });
   const userId = await getOrCreateUser();
   // 404 rather than 403 for someone else's row: a 403 confirms the id exists.
   // A non-uuid gets the same answer instead of a 500 from the uuid column.

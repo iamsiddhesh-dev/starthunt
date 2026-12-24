@@ -16,7 +16,7 @@ import { useEffect, useReducer, useRef, useState, type ComponentProps } from "re
 import ArrivalLine from "@/components/hunt/ArrivalLine";
 import { uploadNarration } from "@/lib/chat/narration";
 import { track } from "@/lib/events";
-import { fetchThread, hadChat, rememberHasChat, streamTurn } from "./api";
+import { askToStop, fetchThread, hadChat, rememberHasChat, streamTurn } from "./api";
 import ChatThread from "./ChatThread";
 import Composer, { type ComposerHandle } from "./Composer";
 import JobPanel from "./JobPanel";
@@ -28,6 +28,9 @@ import { FILE_MARK, MAX_UPLOAD_BYTES, uploadProblem } from "./words";
 
 // How often a turn that is running elsewhere is asked after.
 const POLL_MS = 1_500;
+
+// How long before a stop the server had no turn for is asked again.
+const STOP_AGAIN_MS = 700;
 
 const DROPPED = "Lost you there, connection dropped. Try that again?";
 
@@ -62,6 +65,7 @@ export default function ConversationPanel({
   const [thread, dispatch] = useReducer(reduceThread, emptyThread);
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
+  const [stopping, setStopping] = useState(false);
   // Blocks the composer until the stored thread is on screen, so a fast typer
   // cannot start a second conversation before their first one loads.
   const [loading, setLoading] = useState(true);
@@ -82,6 +86,9 @@ export default function ConversationPanel({
   const lastSentRef = useRef<{ message: string; displayText?: string } | null>(null);
   const composerRef = useRef<ComposerHandle>(null);
   const aliveRef = useRef(true);
+  // The turn being answered, so a stop never reaches the one after it. Null
+  // when none is.
+  const turnRef = useRef<symbol | null>(null);
 
   // In refs so the load effect below does not run again each time the parent
   // hands down a new function.
@@ -105,10 +112,44 @@ export default function ConversationPanel({
     onChangeRef.current?.(id);
   }
 
+  function begin(): symbol {
+    const turn = Symbol("turn");
+    turnRef.current = turn;
+    setStopping(false);
+    setBusy(true);
+    return turn;
+  }
+
+  // They can type once the reply is there, so by the time its stream closes the
+  // next turn may be running. Only the turn that began can end itself.
+  function end(turn: symbol) {
+    if (turnRef.current !== turn) return;
+    turnRef.current = null;
+    setBusy(false);
+  }
+
+  // The reply ends on its own stream, as every reply does. A new thread has no
+  // id until its first event, and a turn cannot be stopped before it is stored,
+  // so this asks until one of them is.
+  async function stop() {
+    const turn = turnRef.current;
+    if (!turn) return;
+    setStopping(true);
+    while (aliveRef.current && turnRef.current === turn) {
+      const id = conversationIdRef.current;
+      try {
+        if (id && (await askToStop(id))) return;
+      } catch (err) {
+        console.error("[chat] could not stop the reply:", err);
+      }
+      await new Promise((resolve) => setTimeout(resolve, STOP_AGAIN_MS));
+    }
+  }
+
   // Wait for a turn that is being answered without us: after a reload, or a
   // dropped connection. Each look updates the words and the step.
   async function follow(id: string) {
-    setBusy(true);
+    const turn = begin();
     try {
       while (aliveRef.current) {
         await new Promise((resolve) => setTimeout(resolve, POLL_MS));
@@ -121,7 +162,7 @@ export default function ConversationPanel({
       console.error("[chat] could not follow the running turn:", err);
       dispatch({ type: "note", text: DROPPED, retry: true });
     } finally {
-      setBusy(false);
+      end(turn);
     }
   }
 
@@ -183,7 +224,7 @@ export default function ConversationPanel({
   // One agent turn. The server stores both sides as it goes, so when the stream
   // is lost, what happened is read back from the thread.
   async function runTurn(request: { message?: string; displayText?: string; retry?: boolean }) {
-    setBusy(true);
+    const turn = begin();
     let ended = false;
     try {
       ended = await streamTurn({ conversationId: conversationIdRef.current, ...request }, (event) => {
@@ -193,13 +234,13 @@ export default function ConversationPanel({
         if (event.type === "jobs") track("search_finished", { jobs: event.jobs.length });
         dispatch(event);
         // The turn is stored before its ending is sent, so they can type again.
-        if (event.type === "text" || event.type === "error") setBusy(false);
+        if (event.type === "text" || event.type === "error") end(turn);
       });
     } catch (err) {
       console.error("[chat] turn request failed:", err);
     }
     if (!ended) await recover();
-    setBusy(false);
+    end(turn);
   }
 
   // The stream stopped without an ending. The turn may well still be running.
@@ -356,7 +397,15 @@ export default function ConversationPanel({
         />
       </div>
       <div className={`chat-col chat-col-box relative shrink-0 pt-1.5 pb-4 max-md:px-3 md:pt-2.5 md:pb-7 ${aside}`}>
-        <Composer ref={composerRef} disabled={busy || loading} offline={!online} onSubmit={say} onAttach={handleAttach} />
+        <Composer
+          ref={composerRef}
+          disabled={busy || loading}
+          offline={!online}
+          onSubmit={say}
+          onAttach={handleAttach}
+          onStop={busy && !reading ? stop : undefined}
+          stopping={stopping}
+        />
       </div>
       {openJob && (
         <JobPanel

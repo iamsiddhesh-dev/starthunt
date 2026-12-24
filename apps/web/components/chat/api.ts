@@ -42,6 +42,17 @@ export async function streamTurn(request: ChatRequest, onEvent: (event: ChatEven
   }
 }
 
+/** Ask for the running reply to stop. False when the server has none to stop yet. */
+export async function askToStop(conversationId: string): Promise<boolean> {
+  const res = await fetch("/api/chat/stop", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ conversationId }),
+  });
+  if (!res.ok) throw new Error(`/api/chat/stop ${res.status}`);
+  return ((await res.json()) as { stopping: boolean }).stopping;
+}
+
 // Whether this browser has had a chat, so that a failed load can say the messages
 // are saved only to someone who has some.
 const HAS_CHAT_KEY = "sh_has_chat";

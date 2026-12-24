@@ -1,0 +1,1 @@
+ALTER TABLE "chat_turns" ADD COLUMN "stop_asked" boolean DEFAULT false NOT NULL;

@@ -28,6 +28,7 @@ export interface StoredMessage {
   imageUrl?: string;
   imageAlt?: string;
   cut?: boolean;
+  stopped?: boolean;
 }
 
 export interface RunningTurn {
@@ -73,6 +74,7 @@ function load(state: ThreadState, stored: StoredMessage[], running: RunningTurn 
     imageUrl: m.imageUrl,
     imageAlt: m.imageAlt,
     cut: m.cut,
+    stopped: m.stopped,
     retry: !running && !!m.cut && i === stored.length - 1,
   }));
   const loaded = { ...state, messages, draft: running?.text ?? "", steps: running?.step ? [running.step] : [], actions: [] };
@@ -108,7 +110,7 @@ export function reduceThread(state: ThreadState, action: ThreadAction): ThreadSt
     case "text":
       return push(
         { ...state, draft: "", steps: [] },
-        { role: "agent", kind: "text", text: action.message, cut: action.cut, retry: action.cut },
+        { role: "agent", kind: "text", text: action.message, cut: action.cut, stopped: action.stopped, retry: action.cut },
       );
     case "error":
       // Already in the agent's voice (lib/chat/errors.ts), so shown as it is.

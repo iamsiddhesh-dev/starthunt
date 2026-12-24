@@ -7,9 +7,11 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { chatTurns, conversations, messages, usageCounters, users } from "@/db/schema";
 import { GET } from "@/app/api/conversations/[id]/route";
 import { POST } from "@/app/api/chat/route";
+import { POST as STOP } from "@/app/api/chat/stop/route";
 import { runChatTurn, type ChatTurnInput } from "@/lib/chat/agent";
 import { claimLostTurns, CUT_AFTER_CARDS } from "@/lib/chat/turns";
 import { db } from "@/lib/db";
+import { consume } from "@/lib/usage/quota";
 import { getOrCreateUser } from "@/lib/user";
 
 vi.mock("@/lib/db", async () => {
@@ -185,6 +187,74 @@ describe("a reply that breaks half way", () => {
     expect(events.at(-1)).toEqual({ type: "text", message: "half a", cut: true });
     const stored = await thread(idOf(events));
     expect(stored.at(-1)).toMatchObject({ content: "half a", display: { cut: true } });
+  });
+});
+
+describe("a reply they stop", () => {
+  const stop = async (conversationId: unknown) => {
+    const res = await STOP(new Request("http://test", { method: "POST", body: JSON.stringify({ conversationId }) }));
+    return { status: res.status, body: (await res.json()) as { stopping?: boolean } };
+  };
+  // Runs until the turn is ended for it, as a model call does.
+  const untilStopped = (signal: AbortSignal | undefined) =>
+    new Promise<string>((_, reject) => signal!.addEventListener("abort", () => reject(signal!.reason)));
+
+  it("keeps the words written, marked as stopped, and still counts", async () => {
+    agent(async ({ emit, signal }) => {
+      await emit({ type: "text-delta", delta: "half a" });
+      return untilStopped(signal);
+    });
+    let id = "";
+    const { events } = await send({ message: "hi" }, async (event) => {
+      if (event.type === "conversation") id = event.conversationId;
+      if (event.type === "text-delta") expect((await stop(id)).body).toEqual({ stopping: true });
+    });
+    expect(events.at(-1)).toEqual({ type: "text", message: "half a", stopped: true });
+    expect((await thread(id)).at(-1)).toMatchObject({ content: "half a", display: { stopped: true } });
+    expect(await turnsOf(id)).toEqual([]);
+    expect((await load(id)).body.messages?.at(-1)).toMatchObject({ text: "half a", stopped: true });
+    expect((await used(userId)).chat_turn).toBe(1);
+  });
+
+  it("says so when nothing was written, and keeps the search it had started counted", async () => {
+    agent(async ({ emit, signal, onSearchCharge }) => {
+      const charge = await consume(userId, "search", { isAnonymous: false });
+      onSearchCharge?.(charge);
+      await emit({ type: "step", message: "Reading the 24 closest jobs" });
+      return untilStopped(signal);
+    });
+    let id = "";
+    const { events } = await send({ message: "find me jobs" }, async (event) => {
+      if (event.type === "conversation") id = event.conversationId;
+      if (event.type === "step") await stop(id);
+    });
+    expect(events.at(-1)).toEqual({ type: "text", message: "Stopped." });
+    expect(await used(userId)).toMatchObject({ chat_turn: 1, search: 1 });
+  });
+
+  it("answers 404 for a thread that is not theirs, and false when nothing runs", async () => {
+    agent(async () => "hello");
+    const id = idOf((await send({ message: "hi" })).events);
+    expect(await stop(id)).toEqual({ status: 200, body: { stopping: false } });
+    expect((await stop("nonsense")).status).toBe(404);
+    expect((await stop(undefined)).status).toBe(400);
+    const [stranger] = await db.insert(users).values({}).returning();
+    vi.mocked(getOrCreateUser).mockResolvedValue(stranger.id);
+    expect((await stop(id)).status).toBe(404);
+  });
+});
+
+describe("what is not a message", () => {
+  it("answers 400 to a body that is not JSON", async () => {
+    const post = (body: string) => POST(new Request("http://test/api/chat", { method: "POST", body }));
+    expect((await post("{")).status).toBe(400);
+    expect((await post("null")).status).toBe(400);
+  });
+
+  it("turns away one too long to read, without counting it", async () => {
+    const { events } = await send({ message: "a".repeat(12_001) });
+    expect(events).toEqual([{ type: "error", message: expect.stringContaining("12,000") }]);
+    expect(await used(userId)).toEqual({});
   });
 });
 

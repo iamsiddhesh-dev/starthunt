@@ -241,6 +241,7 @@ export default function ChatThread({
                       <Markdown text={m.text ?? ""} streaming={m.id === "draft"} />
                     </div>
                     {m.cut && <p className="text-sm text-faint">My reply got cut off here.</p>}
+                    {m.stopped && <p className="text-sm text-faint">You stopped this reply.</p>}
                     {m.upload && (
                       <div className="rise flex flex-wrap gap-2.5">
                         {m.upload.signIn && <GoogleButton onClick={() => onAction("sign-in")} />}

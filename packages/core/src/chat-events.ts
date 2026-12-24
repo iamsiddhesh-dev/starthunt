@@ -6,6 +6,12 @@ import type { RankedMatch } from "./types";
 /** A button under the newest reply. Chosen by code, never by the model. */
 export type ChatAction = "attach-resume" | "remote-only" | "sign-in";
 
+/**
+ * The longest message taken. About 3,000 tokens: a model gets 8,000 a minute, and
+ * a turn's instructions and tools are 2,800 of them (docs/NUMBERS.md).
+ */
+export const MAX_MESSAGE_CHARS = 12_000;
+
 export type ChatEvent =
   | { type: "conversation"; conversationId: string }
   /** What a search is doing right now. Each one replaces the one before. */
@@ -14,7 +20,7 @@ export type ChatEvent =
   /** Take back the words streamed so far: the model went on to do something else. */
   | { type: "text-drop" }
   /** The whole reply, checked. It replaces whatever was streamed. */
-  | { type: "text"; message: string; cut?: boolean }
+  | { type: "text"; message: string; cut?: boolean; stopped?: boolean }
   | { type: "jobs"; jobs: RankedMatch[] }
   | { type: "meme"; url: string; alt?: string; caption?: string; memeId?: string }
   | { type: "actions"; actions: ChatAction[] }

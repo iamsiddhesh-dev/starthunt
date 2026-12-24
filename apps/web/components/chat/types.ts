@@ -12,6 +12,8 @@ export interface ChatMessage {
   imageAlt?: string;
   /** The reply stopped before its end. */
   cut?: boolean;
+  /** They stopped it. */
+  stopped?: boolean;
   /** Offer to have their last message answered again. */
   retry?: boolean;
   /** Their file was not taken: offer another. */

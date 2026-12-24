@@ -6,7 +6,7 @@ import { profiles, users } from "@/db/schema";
 import { runMatch } from "@/lib/agent/match";
 import { buildTools, runChatTurn, type ToolContext } from "@/lib/chat/agent";
 import { db } from "@/lib/db";
-import { consume, quotaMessage } from "@/lib/usage/quota";
+import { consume, quotaMessage, refund } from "@/lib/usage/quota";
 import { siteBusyBlocks, siteBusyMessage } from "@/lib/usage/tokens";
 import { streamingModel } from "./helpers/model";
 
@@ -86,6 +86,27 @@ describe("a search that does not run", () => {
   it("says the search hit a snag, without the raw error", async () => {
     vi.mocked(runMatch).mockRejectedValue(new Error("Failed query: select secret"));
     expect(await reply()).toMatch(/^The search itself hit a snag/);
+  });
+
+  // The route decides what a stopped or timed out turn hands back.
+  it("ends with the turn, and leaves the charge to the route", async () => {
+    vi.mocked(refund).mockClear();
+    const turn = new AbortController();
+    vi.mocked(runMatch).mockImplementation(async (_profile, opts) => {
+      turn.abort(new Error("stopped"));
+      opts.signal?.throwIfAborted();
+      return [];
+    });
+    await expect(
+      runChatTurn({
+        history: [{ role: "user", content: "search now" }],
+        emit: () => {},
+        userId: USER,
+        isAnonymous: true,
+        signal: turn.signal,
+      }),
+    ).rejects.toThrow("stopped");
+    expect(refund).not.toHaveBeenCalled();
   });
 
   // The tool is not offered without a profile, so this one is called directly.

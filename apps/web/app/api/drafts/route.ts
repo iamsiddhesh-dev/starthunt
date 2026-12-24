@@ -6,9 +6,11 @@
 // himself. It never sends anything (REVISED-PLAN §10).
 
 import { db } from "@/lib/db";
-import { drafts, matches, jobs, companies, runs, profiles } from "@/db/schema";
+import { drafts, matches, jobs, companies, runs, profiles, users } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { traceRequest } from "@/lib/llm/trace";
+import { withUsageSink } from "@/lib/llm/usage";
+import { chargeTokens, tokenBudget, tokenBudgetMessage, tokenMeter } from "@/lib/usage/tokens";
 import { keyringFor } from "@/lib/keys/store";
 import { getOrCreateUser, UUID_RX } from "@/lib/user";
 import { agentErrorMessage } from "@/lib/chat/errors";
@@ -53,9 +55,9 @@ function buildHeadline(
 }
 
 export async function POST(req: Request) {
-  const body = (await req.json()) as DraftsRequest;
-  const { matchId, regenerate } = body;
-  if (!matchId) {
+  const body = (await req.json().catch(() => null)) as Partial<DraftsRequest> | null;
+  const { matchId, regenerate } = body ?? {};
+  if (typeof matchId !== "string" || !matchId) {
     return Response.json({ error: "matchId is required." }, { status: 400 });
   }
   // A non-uuid reaching the uuid column is a Postgres error, i.e. a 500 on a
@@ -160,9 +162,16 @@ export async function POST(req: Request) {
 
   let generated: OutreachDrafts;
   const callerKeys = await keyringFor(userId);
+  // Drafts are written by the same models as the chat, so they come out of the
+  // same day's share (lib/usage/tokens.ts).
+  const [account] = await db.select({ isAnonymous: users.isAnonymous }).from(users).where(eq(users.id, userId)).limit(1);
+  const isAnonymous = account?.isAnonymous ?? true;
+  const budget = await tokenBudget(userId, { isAnonymous, caller: callerKeys });
+  if (!budget.allowed) return Response.json({ error: tokenBudgetMessage(isAnonymous) }, { status: 429 });
+  const meter = tokenMeter();
   const trace = traceRequest("outreach draft");
   try {
-    generated = await trace.run(() => generateDrafts(
+    generated = await trace.run(() => withUsageSink(meter.sink, () => generateDrafts(
       profile,
       {
         title: row.jobTitle,
@@ -179,7 +188,7 @@ export async function POST(req: Request) {
         gaps: row.gaps ?? [],
       },
       callerKeys,
-    ));
+    )));
     trace.end("ok");
   } catch (err) {
     trace.end("error");
@@ -187,14 +196,20 @@ export async function POST(req: Request) {
     // carried an API-key complaint and a billing link before now) is logged,
     // never rendered. the draft view prints this string straight into the card.
     return Response.json({ error: agentErrorMessage(err, "draft generation failed") }, { status: 502 });
+  } finally {
+    // A failed draft used the tokens too.
+    await chargeTokens(userId, meter.total);
   }
 
-  // Replace any prior drafts for this match, then store the fresh pair.
-  await db.delete(drafts).where(eq(drafts.matchId, matchId));
-  await db.insert(drafts).values([
-    { matchId, kind: "email", subject: generated.email.subject, body: generated.email.body },
-    { matchId, kind: "linkedin", subject: null, body: generated.linkedin.body },
-  ]);
+  // Together, so a failed write cannot leave them with neither the old pair nor
+  // the new one.
+  await db.transaction(async (tx) => {
+    await tx.delete(drafts).where(eq(drafts.matchId, matchId));
+    await tx.insert(drafts).values([
+      { matchId, kind: "email", subject: generated.email.subject, body: generated.email.body },
+      { matchId, kind: "linkedin", subject: null, body: generated.linkedin.body },
+    ]);
+  });
 
   return Response.json({ drafts: generated, cached: false });
 }

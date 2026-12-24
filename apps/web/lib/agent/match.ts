@@ -86,6 +86,8 @@ export interface MatchOptions extends MatchOptionOverrides {
   maxPostingAgeDays?: number;
   /** Only jobs the harvester first saw after this. */
   firstSeenAfter?: Date;
+  /** Ends with the chat turn that asked, so a stopped search spends no more. */
+  signal?: AbortSignal;
   verifyLinks?: boolean; // live-check the final apply URLs; default true
   /** Told what the search is doing, in words the person searching can read. */
   onStep?: (message: string) => void;
@@ -596,7 +598,8 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
   // excuse and sent the user to a competitor's site (see the incident writeup
   // on looksLikeQuotaOrServerError in lib/llm/index.ts). Losing every batch is
   // an outage, and rerankAndSelect throws so the search is refunded.
-  const deadline = AbortSignal.timeout(RERANK_BUDGET_MS);
+  const budget = AbortSignal.timeout(RERANK_BUDGET_MS);
+  const deadline = opts.signal ? AbortSignal.any([opts.signal, budget]) : budget;
   const selected = await rerankAndSelect(
     profile,
     ranked,
@@ -622,9 +625,13 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
       ...selection,
       concurrency: RERANK_CONCURRENCY,
       onBatch: (read) => opts.onStep?.(`Read ${read} of ${ranked.length} jobs`),
-      onBatchError: (err) => console.error("[match] rerank batch failed, dropping it from this search:", err),
+      onBatchError: (err) => {
+        if (!opts.signal?.aborted) console.error("[match] rerank batch failed, dropping it from this search:", err);
+      },
     },
   );
+  // Whatever was scored by then has nobody waiting for it.
+  opts.signal?.throwIfAborted();
   log(
     `  LLM scored ${selected.batches} batch(es) of up to ${RERANK_BATCH_SIZE} jobs each` +
       (selected.failedBatches > 0 ? ` (${selected.failedBatches} batch(es) failed and were dropped)` : ""),

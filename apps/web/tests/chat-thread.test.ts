@@ -49,6 +49,12 @@ describe("a turn", () => {
     expect(next.messages.filter((m) => m.retry)).toEqual([]);
   });
 
+  it("marks a reply they stopped, and does not offer it again", () => {
+    const stopped = play({ type: "said", text: "hi" }, { type: "text", message: "half", stopped: true }).messages.at(-1);
+    expect(stopped).toMatchObject({ stopped: true });
+    expect(stopped?.retry).toBeFalsy();
+  });
+
   it("offers no second try for a refusal", () => {
     expect(play({ type: "error", message: "that's today's limit" }).messages[0].retry).toBeUndefined();
     expect(play({ type: "error", message: "glitch", retry: true }).messages[0].retry).toBe(true);

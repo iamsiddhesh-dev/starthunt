@@ -4,7 +4,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { applications, users } from "@/db/schema";
-import { PATCH } from "@/app/api/applications/route";
+import { PATCH, POST } from "@/app/api/applications/route";
 import { db } from "@/lib/db";
 import { getOrCreateUser } from "@/lib/user";
 
@@ -35,6 +35,16 @@ const statusOf = async (id: string) => {
   const [row] = await db.select().from(applications).where(eq(applications.id, id));
   return row.status;
 };
+
+describe("a body that is not one", () => {
+  it.each(["{", "null", '{"jobId":"nonsense"}'])("answers 400 to %s", async (body) => {
+    vi.mocked(getOrCreateUser).mockResolvedValue(USER_A);
+    for (const [method, route] of [["POST", POST], ["PATCH", PATCH]] as const) {
+      const res = await route(new Request("http://test/api/applications", { method, body }));
+      expect(res.status).toBe(400);
+    }
+  });
+});
 
 describe("PATCH /api/applications", () => {
   let rowOfA: string;
