@@ -113,6 +113,28 @@ describe("a LinkedIn PDF", () => {
     }
   });
 
+  it("stops before the schools", () => {
+    const withSchools = `${LINKEDIN}\nEducation\nSome University\nB.Tech`;
+    expect(profileEmbeddingText({ ...nothing, linkedinText: withSchools })).toBe(text);
+  });
+
+  it("is not misled by page footers, on their own line or on a heading's", () => {
+    const paged = `${LINKEDIN.replace("Summary", "Summary Page 1 of 2")}\nPage 2 of 2\nEducation Page 2 of 2\nSome University`;
+    expect(profileEmbeddingText({ ...nothing, linkedinText: paged })).toBe(text);
+  });
+
+  it.each([
+    ["glued, with a number, wrapped after /in/", "www.linkedin.com/in/\nasharao4521 (LinkedIn)"],
+    ["wrapped after a hyphen", "www.linkedin.com/in/asha-\nrao-1a2b3c (LinkedIn)"],
+  ])("finds the name line from an address %s", (_, address) => {
+    const pdf = [
+      "Contact", address, "Asha Rao", "Engineer", "Summary", "Rao built it.", "Experience", "Asha's team",
+    ].join("\n");
+    const sent = profileEmbeddingText({ ...nothing, linkedinText: pdf });
+    expect(sent).toContain("built it.");
+    expect(sent).not.toMatch(/asha|\bRao\b|linkedin\.com/i);
+  });
+
   it("is only cleaned, not cut, when it has no such headings", () => {
     const plain = profileEmbeddingText({ ...nothing, linkedinText: "Built billing. Mail me@example.com" });
     expect(plain).toBe("LinkedIn export text:\nBuilt billing. Mail");

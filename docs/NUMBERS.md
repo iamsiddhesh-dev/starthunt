@@ -638,5 +638,6 @@ embedding service. Vector order after the gates, 4 profiles, 235 grades.
   job in 40) is not one this set can measure.
 - The pools were picked with the old text's vectors, which favours it. nDCG moves by
   about 0.002 between two runs on the same text.
-- No test profile has LinkedIn text. That part is covered by unit tests only, and
-  has not been tried on a real LinkedIn PDF.
+- No test profile has LinkedIn text. That part is covered by unit tests, and was
+  tried by hand on one real LinkedIn PDF: no word of the name and no contact
+  detail, page footer or school was left.

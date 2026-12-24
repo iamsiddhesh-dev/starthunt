@@ -28,20 +28,36 @@ function namePatterns(name: string): RegExp[] {
   return patterns;
 }
 
-/** The names in a person's own LinkedIn address, for an export with no other
- *  source of them: linkedin.com/in/first-last-1a2b. */
-function namesFromProfileAddress(text: string): string {
-  const handle = /linkedin\.com\/in\/([\p{L}\p{N}._%-]{2,100})/iu.exec(text)?.[1] ?? "";
-  return handle
+// A LinkedIn PDF prints "Page 2 of 4" on a line of its own, or on the end of
+// whatever line is last on the page, a heading included.
+const PAGE_FOOTER = /\bPage \d{1,3} of \d{1,3}\b/g;
+const linesOf = (text: string) =>
+  text.split("\n").map((l) => l.replace(PAGE_FOOTER, "").trim()).filter(Boolean);
+
+const lettersOf = (s: string) => s.replace(/[^\p{L}]/gu, "").toLowerCase();
+
+// The address can wrap after "/in/" or after a hyphen in the person's handle.
+const HANDLE = /linkedin\.com\/in\/\s{0,3}([\p{L}\p{N}._%-]{2,100}(?:(?<=-)\n[\p{L}\p{N}._%-]{1,60})?)/iu;
+
+/** The person's name in a LinkedIn export, which has no other source of it. The
+ *  handle in their own address usually spells the line their name is on, even
+ *  glued together with a number after it. */
+function nameFromProfileAddress(text: string): string {
+  const handle = HANDLE.exec(text)?.[1].replace("\n", "") ?? "";
+  // "asha-rao-1a2b3c" and "asharao42" both say Asha Rao.
+  const parts = handle
     .split(/[-_.]/)
-    .filter((p) => /^\p{L}{3,}$/u.test(p))
-    .slice(0, 2)
-    .join(" ");
+    .map((p) => p.replace(/\p{N}+$/u, ""))
+    .filter((p) => /^\p{L}+$/u.test(p));
+  const spelt = parts.join("").toLowerCase();
+  if (!spelt) return "";
+  const line = linesOf(text).find((l) => l.length < 80 && lettersOf(l) === spelt);
+  return line ?? parts.filter((p) => p.length >= 3).slice(0, 2).join(" ");
 }
 
 /** A function that removes these people and any way to reach them. */
 export function scrubber(names: (string | null | undefined)[], linkedinText?: string | null): (text: string) => string {
-  const known = [...names, linkedinText ? namesFromProfileAddress(linkedinText) : null];
+  const known = [...names, linkedinText ? nameFromProfileAddress(linkedinText) : null];
   const patterns = known.flatMap((n) => (n ? namePatterns(n) : []));
   return (text) => {
     let out = text
@@ -60,12 +76,14 @@ const HEADINGS = new Set([
 ]);
 
 /** The working part of a LinkedIn profile PDF: its top skills, and everything
- *  from the summary or the experience on. That leaves out the name, headline
- *  and contact block. Text without those headings comes back whole. */
+ *  from the summary or the experience up to the education. That leaves out the
+ *  name, headline, contact block and schools, as a resume's text does. Text
+ *  without those headings is only rid of page footers. */
 export function linkedinWork(text: string): string {
-  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const lines = linesOf(text);
   const start = lines.findIndex((l) => l === "Summary" || l === "Experience");
-  if (start < 0) return text;
+  if (start < 0) return lines.join("\n");
+  const education = lines.lastIndexOf("Education");
   const top: string[] = [];
   const skills = lines.indexOf("Top Skills");
   if (skills >= 0 && skills < start) {
@@ -75,5 +93,6 @@ export function linkedinWork(text: string): string {
       top.push(line);
     }
   }
-  return [...(top.length ? ["Top Skills", ...top] : []), ...lines.slice(start)].join("\n");
+  const work = lines.slice(start, education > start ? education : undefined);
+  return [...(top.length ? ["Top Skills", ...top] : []), ...work].join("\n");
 }
