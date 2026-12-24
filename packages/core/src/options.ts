@@ -35,5 +35,6 @@ export function resolveMatchOptions(yearsExperience: number, opts: MatchOptionOv
     layout: "interleaved" as BatchLayout,
     maxYears: opts.maxYearsRequired ?? seniority.maxYears,
     dropSeniorTitles: opts.dropSeniorTitles ?? seniority.dropSeniorTitles,
+    dropInternships: seniority.dropInternships,
   };
 }

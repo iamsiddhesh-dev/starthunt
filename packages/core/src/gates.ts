@@ -12,7 +12,8 @@ export function requiredYears(description: string | null): number | null {
   if (!description) return null;
   const text = stripHtml(description).toLowerCase();
   let max: number | null = null;
-  const re = /(\d{1,2})\s*\+?\s*(?:-\s*\d{1,2}\s*)?years?/g;
+  // "3-5", "3–5", "3 to 5" and "3+ to 5+" all ask for 3.
+  const re = /\b(\d{1,2})\s*\+?\s*(?:(?:[-–—]|to)\s*\d{1,2}\s*\+?\s*)?(?:years?|yrs?)\b/g;
   for (const m of text.matchAll(re)) {
     const n = Number(m[1]);
     if (n < 1 || n > 20) continue;
@@ -45,8 +46,14 @@ export function requiresActiveEnrollment(description: string | null): boolean {
  * fresher gets maxYears=2 (so "3+ years" roles are dropped) and senior-titled
  * roles excluded outright.
  */
-export function seniorityDefaults(yearsExperience: number): { maxYears: number; dropSeniorTitles: boolean } {
-  return { maxYears: Math.max(2, yearsExperience + 1), dropSeniorTitles: yearsExperience <= 1 };
+export function seniorityDefaults(yearsExperience: number) {
+  return {
+    maxYears: Math.max(2, yearsExperience + 1),
+    dropSeniorTitles: yearsExperience <= 1,
+    // Someone with a year of work behind them is past internships, unless they
+    // are studying or ask for one (matchConditions in the app checks both).
+    dropInternships: yearsExperience >= 1,
+  };
 }
 
 /** Drops the jobs the candidate cannot get, and counts why. */

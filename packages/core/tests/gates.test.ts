@@ -7,6 +7,17 @@ describe("requiredYears", () => {
     expect(requiredYears("2-4 years of industry experience")).toBe(2);
   });
 
+  it.each([
+    "3–5 years of experience",
+    "3 — 5 years of experience",
+    "3 to 5 years of experience",
+    "3+ to 5+ years of experience",
+    "3 - 5+ yrs experience",
+    "3 yrs of professional work",
+  ])("takes the lower end of %j", (text) => {
+    expect(requiredYears(text)).toBe(3);
+  });
+
   it("ignores years that are not a requirement", () => {
     expect(requiredYears("We were founded 6 years ago.")).toBeNull();
     expect(requiredYears("Our team has 30 years of combined experience.")).toBeNull();
@@ -29,9 +40,9 @@ describe("requiresActiveEnrollment", () => {
 
 describe("seniorityDefaults", () => {
   it("gives a fresher two years of room and hides senior titles", () => {
-    expect(seniorityDefaults(0)).toEqual({ maxYears: 2, dropSeniorTitles: true });
-    expect(seniorityDefaults(1)).toEqual({ maxYears: 2, dropSeniorTitles: true });
-    expect(seniorityDefaults(4)).toEqual({ maxYears: 5, dropSeniorTitles: false });
+    expect(seniorityDefaults(0)).toEqual({ maxYears: 2, dropSeniorTitles: true, dropInternships: false });
+    expect(seniorityDefaults(1)).toEqual({ maxYears: 2, dropSeniorTitles: true, dropInternships: true });
+    expect(seniorityDefaults(4)).toEqual({ maxYears: 5, dropSeniorTitles: false, dropInternships: true });
   });
 });
 

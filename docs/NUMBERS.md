@@ -682,3 +682,37 @@ taken before the headline stopped fading in.
 
 Signing in used to leave the guest's file behind, where "Delete my data" could
 not find it. It is now removed when they sign in.
+
+## Years, places and internships
+
+2026-12-25. `pnpm --filter harvester measure:gates` compares the rule stored with
+each of the 19,361 open jobs with what the code reads now. Taken before the
+first harvest with the new code.
+
+| Open jobs | Count |
+|---|---|
+| Years rule out of date | 960 |
+| Wrongly hidden from someone with no experience | 343 |
+| Wrongly shown to them | 11 |
+
+"3–5 years" and "3 to 5 years" were read as 5, not 3. The daily harvest writes
+the rule again for every job it sees.
+
+| Ranking eval, vector order after all gates | Before | After |
+|---|---|---|
+| precision@10 | 0.600 | 0.600 |
+| nDCG@10 | 0.685 | 0.693 |
+| recall@10 | 0.392 | 0.392 |
+
+`pnpm --filter web eval:ranking -- --vector`. In the tables further up these
+rows were measured with the older rules.
+
+- The new rules changed 5 of the 96 jobs that go to the re-rank. All 5 that left
+  were graded 0. Of the 5 that came in, one is graded 2, three 1 and one 0.
+- Of all jobs graded 2 or 3 the rules now drop one: "Americas" as its place, and
+  Europe only in its text.
+
+**Not shipped:** the re-rank prompt with a leftover note and a "he" taken out. It
+scored 0.625 and 0.600 precision@10 against 0.675 twice for the wording in use
+(`eval:ranking -- --replay neutral neutral2`). The new rules were on in these runs
+and off in the older ones, so not all of the gap is down to the words.
