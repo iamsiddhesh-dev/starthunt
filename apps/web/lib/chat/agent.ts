@@ -210,7 +210,7 @@ export function buildContextMessage(
 // The most recent applications the model is told about.
 const APPLIED_SHOWN = 10;
 
-const SEARCH_SNAG = "the search itself hit a snag on my end. say that again and i'll give it another go.";
+const SEARCH_SNAG = "The search itself hit a snag on my end. Say that again and I'll give it another go.";
 
 export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
   // Every way a search can fail to run ends here, so the user reads the reason.
@@ -315,14 +315,14 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
         const row = await loadProfileRow(ctx.userId);
         if (!row || !hasProfileSource(row)) {
           return refuseSearch(
-            "i need something to match against first: a resume, a github url or a linkedin pdf.",
+            "I need something to match against first: a resume, a GitHub URL or a LinkedIn PDF.",
           );
         }
         // Saved while the embedding service was down: make the vector now.
         const embedding = row.embedding ?? (await embedStoredProfile(row));
         if (!embedding) {
           return refuseSearch(
-            "your profile is saved, but the matching service is down right now. ask me to search again in a few minutes.",
+            "Your profile is saved, but the matching service is down right now. Ask me to search again in a few minutes.",
           );
         }
         let matchProfile;
@@ -363,7 +363,7 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
 
         ctx.onSearchCharge?.(searchQuota);
 
-        ctx.emit({ type: "step", message: "looking through the job database" });
+        ctx.emit({ type: "step", message: "Looking through the job database" });
         // Never let anything below this line throw uncaught. If it does, the
         // exception does not become a server error page — the AI SDK catches
         // an uncaught tool-execute error and hands the raw thing to the MODEL
@@ -684,9 +684,9 @@ async function closingText(params: {
     return topMatchesLine(collectedJobs);
   }
   if (toolCallCount > 0) {
-    return "looked into it and came back with nothing worth showing. want me to run a fresh search instead?";
+    return "Looked into it and came back with nothing worth showing. Want me to run a fresh search instead?";
   }
-  return "arre my brain buffered there. say that again?";
+  return "Arre, my brain buffered there. Say that again?";
 }
 
 function githubUrlOf(row: ProfileRow | null): string | null {

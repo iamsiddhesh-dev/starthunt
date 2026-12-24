@@ -227,18 +227,13 @@ export async function usageFor(
 // free, no card, ever) and scares someone off a free feature. Every mention of
 // bringing a key says "free" explicitly rather than leaving it to be inferred.
 export function quotaMessage(action: UsageAction, isAnonymous: boolean): string {
-  if (action === "search") {
-    return isAnonymous
-      ? `that's your free search for today used up. search eats the most of my free daily quota, sorry. sign in and you get ${limitFor("search", false)} a day, or drop in your own groq key (100% free, 60 seconds, no card, ever) and i'll stop counting entirely.`
-      : "you've used up today's searches. they eat the most of my quota, so they're the tightest cap. add your own free groq key in the account panel (60 seconds, no card) and i'll stop counting.";
+  if (isAnonymous) {
+    // The number is read from the limit, so it cannot go stale.
+    const signedIn = limitFor(action, false);
+    return action === "search"
+      ? `That's your free search for today. Sign in and you get ${signedIn} a day. It resets at midnight UTC.`
+      : `That's today's limit for guests. Sign in and you get ${signedIn} messages a day. It resets at midnight UTC.`;
   }
-  return isAnonymous
-    ? // The real number, not a ratio like "four times as much" — a fixed
-      // multiple is exactly the kind of copy that goes stale the moment
-      // either limit changes on its own, which is precisely what happened
-      // here (this line said "four times" when signed-in went 40 -> 150,
-      // silently becoming a 15x understatement). Computed from limitFor so
-      // there is nothing left here to remember to update.
-      `we've hit today's limit for guests. i'm running on a free quota and there's only so much of me to go round. sign in and you get ${limitFor("chat_turn", false)} a day, or bring your own free groq key (no card, ever) and i'll stop counting altogether.`
-    : "that's today's limit on my shared quota, sorry. it resets at midnight UTC. if you'd rather not wait, add your own free groq key in the account panel. no card, takes about a minute, and then none of this applies to you.";
+  const spent = action === "search" ? "You've used today's searches." : "That's today's limit.";
+  return `${spent} It resets at midnight UTC, or add your own free Groq key in the account panel.`;
 }

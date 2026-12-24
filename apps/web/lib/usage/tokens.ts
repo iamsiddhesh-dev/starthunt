@@ -131,10 +131,10 @@ export async function siteBusyBlocks(opts: { isAnonymous: boolean; caller?: Call
 // "free" said out loud wherever an own key comes up.
 export function tokenBudgetMessage(isAnonymous: boolean): string {
   return isAnonymous
-    ? "that's all the free model time i can give one visitor today, sorry. it resets at midnight utc. sign in and you get a lot more, or drop in your own groq key (100% free, 60 seconds, no card, ever) and i'll stop counting."
-    : "you've used today's share of my free model time. it resets at midnight utc. add your own free groq key in the account panel (60 seconds, no card) and i'll stop counting.";
+    ? "That's all the free model time I can give one visitor today. Sign in and you get a lot more. It resets at midnight UTC."
+    : "You've used today's share of my free model time. It resets at midnight UTC, or add your own free Groq key in the account panel.";
 }
 
 export function siteBusyMessage(): string {
-  return "the site's free model time is nearly used up for today, so searches are on hold for visitors who aren't signed in. sign in and i can still search for you, or add your own free groq key (60 seconds, no card).";
+  return "The site's free model time is nearly used up today, so searches are on hold for guests. Sign in and I can still search for you.";
 }

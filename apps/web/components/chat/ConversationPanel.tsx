@@ -26,7 +26,7 @@ import { FILE_MARK, MAX_UPLOAD_BYTES, uploadProblem } from "./words";
 // How often a turn that is running elsewhere is asked after.
 const POLL_MS = 1_500;
 
-const DROPPED = "lost you there, connection dropped. try that again?";
+const DROPPED = "Lost you there, connection dropped. Try that again?";
 
 interface ConversationPanelProps {
   /** Which thread to open. Null means whichever they were last in. */
@@ -238,7 +238,7 @@ export default function ConversationPanel({
   function handleAction(action: ChatAction) {
     if (action === "attach-resume") return composerRef.current?.attach("resume");
     if (action === "sign-in") return onSignIn();
-    void say("remote only, search again.");
+    void say("Remote only, search again.");
   }
 
   // The bubble and the narration differ, which is what `displayText` is for:
@@ -282,7 +282,7 @@ export default function ConversationPanel({
   return (
     <>
       {/* Out of the way once they are talking. */}
-      {sends === 0 && !busy && !loading && <SinceLastVisit onSearch={() => say("search for new roles for me again.")} />}
+      {sends === 0 && !busy && !loading && <SinceLastVisit onSearch={() => say("Search for new roles for me again.")} />}
       <div className={`chat-col flex min-h-0 flex-1 flex-col ${aside}`}>
         <ChatThread
           thread={thread}

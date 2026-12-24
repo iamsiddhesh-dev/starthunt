@@ -85,7 +85,7 @@ describe("a search that does not run", () => {
 
   it("says the search hit a snag, without the raw error", async () => {
     vi.mocked(runMatch).mockRejectedValue(new Error("Failed query: select secret"));
-    expect(await reply()).toMatch(/^the search itself hit a snag/);
+    expect(await reply()).toMatch(/^The search itself hit a snag/);
   });
 
   // The tool is not offered without a profile, so this one is called directly.
@@ -102,7 +102,7 @@ describe("a search that does not run", () => {
       { roleFocus: "backend", locationPref: "local", teamSizeBucket: "any" },
       { toolCallId: "1", messages: [], context: undefined },
     );
-    expect(ctx.fixedReply).toMatch(/^i need something to match against/);
+    expect(ctx.fixedReply).toMatch(/^I need something to match against/);
   });
 });
 

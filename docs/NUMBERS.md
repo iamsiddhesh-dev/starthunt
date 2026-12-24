@@ -481,6 +481,25 @@ after is `de7c464`.
   354 tokens, and a step after a search from 2,538 to 2,672.
 - Not yet run on `gpt-oss-120b`, which answers most chats.
 
+2026-12-24, the same nine messages after the agent's voice moved to sentence case
+and its menu lines changed (`persona@9`, `0b39adf`), now on both chat models.
+Saved as `eval/grounding/runs/case-20b.json` and `case-120b.json`.
+
+| Replies that state something not given | `gpt-oss-20b` | `gpt-oss-120b` |
+|---|---|---|
+| Flagged by the check in code | 2 of 18 | 0 of 17 |
+| Counted by reading every reply | 4 of 18 | 3 of 17 |
+
+- 20b was 3 of 18 before. With two tries a case, 3 and 4 cannot be told apart.
+- 120b was not measured before, so there is nothing to compare it with. One of its
+  18 replies was only a meme.
+- Still made up: a job's "stack" when the card names none, tools from a project
+  put into a job, "tighten what you sent" when nothing was sent. 20b also copied
+  "the two that went quiet" from an example in its instructions.
+- Not counted: offers to fetch pay or a full job post, which the agent cannot do,
+  and praise like "at scale".
+- Every reply came in sentence case.
+
 ## Job posts that give orders to the model
 
 2026-12-23. `withoutAiOrders` removes sentences in a job post that speak to an AI

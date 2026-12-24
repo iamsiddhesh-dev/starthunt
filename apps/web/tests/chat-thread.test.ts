@@ -58,11 +58,11 @@ describe("a turn", () => {
 describe("search steps", () => {
   it("keeps the finished ones and counts the jobs on one line", () => {
     const state = play(
-      ...["looking through the job database", "reading the 24 closest jobs", "read 8 of 24 jobs", "checking the apply links"].map(
+      ...["Looking through the job database", "Reading the 24 closest jobs", "Read 8 of 24 jobs", "Checking the apply links"].map(
         (message) => ({ type: "step", message }) as const,
       ),
     );
-    expect(state.steps).toEqual(["looking through the job database", "read 8 of 24 jobs", "checking the apply links"]);
+    expect(state.steps).toEqual(["Looking through the job database", "Read 8 of 24 jobs", "Checking the apply links"]);
   });
 
   it("starts empty again with their next message", () => {

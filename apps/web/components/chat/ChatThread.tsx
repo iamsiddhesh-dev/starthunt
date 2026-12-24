@@ -69,7 +69,7 @@ function Working({ steps, afterFile, reading }: { steps: string[]; afterFile: bo
             const finished = i < done.length - 1;
             return (
               <div key={i} className={`rise flex items-center gap-[9px] ${finished ? "text-faint" : ""}`}>
-                <span className="first-letter:uppercase">{step}</span>
+                <span>{step}</span>
                 {finished && <Check size={16} strokeWidth={1.7} className="shrink-0" />}
               </div>
             );
