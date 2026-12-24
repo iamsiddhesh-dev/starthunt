@@ -9,7 +9,7 @@ searches a live corpus of startup openings harvested straight from company
 applicant-tracking systems, and returns roles ranked on what you have actually
 built — with the gaps stated plainly.
 
-🌐 **[starthunt-live.vercel.app](https://starthunt-live.vercel.app)**
+🌐 **[starthunt-live.vercel.app](https://starthunt-live.vercel.app)** · [status page](https://stats.uptimerobot.com/uajRohhpVr)
 
 Not a job board with a chat box bolted on. Every side effect the agent can cause
 — searching, saving a profile, recording an application — goes through a tool
@@ -294,8 +294,16 @@ changelog nobody opens.
   ([decision record](docs/adr/0009-daily-email-over-gmail.md)).
 - **An application tracker** with xlsx import/export, follow-up reminders, and
   applied-role exclusion from future searches.
-- **A voice that is engineered, not decorated.** The agent talks in short,
-  lowercase replies, picks up Hinglish once you use it, and roasts the market — "entry level, 5 years experience" is fair game
+- **A first screen that is measured.** It ran a script on every frame and is now
+  still art moved by CSS: Lighthouse on a phone profile went from 34 to 83. CI
+  holds it to budgets for size, paint time and idle work, and drives the main
+  journeys in a browser ([decision record](docs/adr/0010-first-screen-without-script-motion.md)).
+- **Outages and use are watched, lightly.** `/api/health` fails when the
+  database does, and a monitor calls it. Usage is counted as ten named events
+  with no cookie, no recording and no text
+  ([what is sent](docs/learn/posthog.md)).
+- **A voice that is engineered, not decorated.** The agent talks in short
+  replies, picks up Hinglish once you use it, and roasts the market — "entry level, 5 years experience" is fair game
   — because job hunting grinds people down, and an agent that reads the room gets
   talked to more honestly than one that sounds like a careers portal. It never
   touches the user's worth, intelligence, college, or money, and defeat is
@@ -311,7 +319,7 @@ changelog nobody opens.
 | AI | Vercel AI SDK v7 · Groq · Cloudflare Workers AI · Cohere embeddings |
 | Motion | CSS and the Web Animations API |
 | Repo | pnpm workspaces · Turborepo · Vitest |
-| Ops | Vercel · GitHub Actions (CI, offline embedding backfill, sweeps) · Sentry · Langfuse |
+| Ops | Vercel · GitHub Actions (CI, offline embedding backfill, sweeps) · Sentry · Langfuse · UptimeRobot · PostHog |
 
 ## Repository layout
 
@@ -335,6 +343,8 @@ pnpm install
 cp apps/web/.env.example apps/web/.env   # every var is documented inline, including free-tier limits
 pnpm dev
 pnpm typecheck && pnpm lint && pnpm test
+pnpm --filter web build && pnpm --filter web test:e2e   # the screens in Chrome, API faked
+pnpm --filter web measure:web                           # speed and size of the first screen
 ```
 
 `apps/web/.env.example` is worth reading on its own — it records the measured free-tier
