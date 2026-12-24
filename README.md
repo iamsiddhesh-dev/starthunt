@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" width="72" alt="The startHunt logo: a red seal cut by three claw marks">
+
 # startHunt
 
 [![ci](https://github.com/iamsiddhesh-dev/starthunt/actions/workflows/ci.yml/badge.svg)](https://github.com/iamsiddhesh-dev/starthunt/actions/workflows/ci.yml)

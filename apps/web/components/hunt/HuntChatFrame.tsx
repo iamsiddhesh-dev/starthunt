@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import ConversationPanel from "@/components/chat/ConversationPanel";
-import { Wordmark } from "@/components/chat/ui";
+import { Wordmark } from "@/components/Wordmark";
 import { chatToReturnTo, forgetReturnChat, hasPendingRetry, rememberChat } from "@/lib/account/googleSignIn";
 import AccountPanel from "./AccountPanel";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";

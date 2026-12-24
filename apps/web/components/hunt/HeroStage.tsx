@@ -3,6 +3,7 @@
 // tiger's breathing are CSS animations; no script runs until the tap.
 
 import type { Ref } from "react";
+import { Wordmark } from "@/components/Wordmark";
 import { hash } from "@/lib/anim/hash";
 import DevourHeadline from "./DevourHeadline";
 import TigerFigure from "./TigerFigure";
@@ -93,9 +94,8 @@ export default function HeroStage({
       </div>
 
       <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-4 px-7 pb-[16vh] md:inset-y-0 md:right-auto md:w-full md:justify-center md:gap-6 md:px-[10vw] md:pb-0 lg:px-[12vw]">
-        <div className={`${styles.soft} flex items-center gap-[9px]`}>
-          <span className="inline-block h-2 w-2 rounded-full bg-seal" />
-          <span className="font-hunt text-[18px] font-bold text-bone md:text-[20px]">startHunt</span>
+        <div className={styles.soft}>
+          <Wordmark className="text-[18px] text-bone md:text-[20px]" />
         </div>
 
         <DevourHeadline onClick={onIgnite} onIntent={onIntent} />
