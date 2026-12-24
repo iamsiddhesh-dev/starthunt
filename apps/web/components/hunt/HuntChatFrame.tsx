@@ -66,16 +66,17 @@ export default function HuntChatFrame({ onBack }: { onBack: () => void }) {
       <PhoneBar onMenu={openMenu} onNewChat={askNewChat} onHome={onBack} />
 
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        <picture>
-          <source media="(max-width: 767.98px)" srcSet="/chat/edge-phone.svg" />
-          <img
-            src="/chat/edge-desktop.svg"
-            alt=""
-            className={`grass-edge pointer-events-none absolute bottom-0 left-0 h-[90px] w-full object-cover object-bottom md:-left-[72px] md:h-[150px] md:w-[calc(100%+72px)] ${
-              empty ? "" : "grass-low"
-            }`}
-          />
-        </picture>
+        {/* The wind is on the outer box, growing and lying down on the picture. */}
+        <div className="grass-wind pointer-events-none absolute bottom-0 left-0 h-[90px] w-full md:-left-[72px] md:h-[150px] md:w-[calc(100%+72px)]">
+          <picture className="block h-full">
+            <source media="(max-width: 767.98px)" srcSet="/chat/edge-phone.svg" />
+            <img
+              src="/chat/edge-desktop.svg"
+              alt=""
+              className={`grass-edge h-full w-full object-cover object-bottom ${empty ? "" : "grass-low"}`}
+            />
+          </picture>
+        </div>
         {empty && (
           // eslint-disable-next-line @next/next/no-img-element
           <img

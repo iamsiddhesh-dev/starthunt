@@ -27,6 +27,7 @@ frame rate. That keeps the loop, and the loop was the problem.
 
 - Lighthouse on a phone went from 34 to 82; the other figures are in
   `docs/NUMBERS.md`.
-- The grass no longer sways or follows the pointer. That was a choice about the
-  product, approved on a mock-up before it was built.
+- Nothing follows the pointer. The grass and petals were still at first; the
+  owner asked for them back after seeing it live. They move by `transform` alone,
+  a few layers at a time, which the browser does off the main thread.
 - Changing the art means running the script and committing its output.
