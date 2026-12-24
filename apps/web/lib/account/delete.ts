@@ -61,7 +61,7 @@ export interface DeleteAccountResult {
   usageRows: number;
   /** Cached model answers about their resume (llm_cache rows with their user_id). */
   cachedResults: number;
-  /** Objects removed from the user's `${userId}/` prefix in the resumes bucket. */
+  /** Resume files removed from storage. */
   storageObjects: number;
   /**
    * False when the Supabase auth user could not be removed — no auth_user_id on
@@ -92,6 +92,11 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     .select({ authUserId: users.authUserId })
     .from(users)
     .where(eq(users.id, userId))
+    .limit(1);
+  const [profile] = await db
+    .select({ resumePath: profiles.resumePath })
+    .from(profiles)
+    .where(eq(profiles.userId, userId))
     .limit(1);
 
   if (!account) {
@@ -229,26 +234,22 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     };
   });
 
-  // Storage, after the commit. Lists the PREFIX rather than reading
-  // profiles.resumePath, which is the point: uploadResume() writes a new random
-  // path on every upload and only the newest was ever stored, so every resume
-  // uploaded before Phase C's cleanup is in this bucket referenced by nothing.
-  // The column would find one file; the prefix finds all of them.
-  let storageObjects = 0;
+  // Storage, after the commit. The folder finds files no row points to any more;
+  // the profile finds a resume that came from a guest, which stays in the
+  // guest's folder (lib/account/merge.ts).
+  const paths = new Set(profile?.resumePath ? [profile.resumePath] : []);
   try {
-    const paths = await listUserFiles(userId);
-    storageObjects = await removeFiles(paths);
-    if (storageObjects !== paths.length) {
-      console.error(
-        `[account] storage wipe incomplete for ${userId}: removed ${storageObjects} of ${paths.length}.`,
-      );
-    }
+    for (const path of await listUserFiles(userId)) paths.add(path);
   } catch (err) {
     // The rows are already gone and cannot come back, so this must not throw:
     // the user's account IS deleted, and reporting failure would invite a retry
     // that now has no account to find. Logged with the id, which is still the
     // storage prefix and therefore all a manual cleanup needs.
-    console.error(`[account] could not wipe the storage prefix ${userId}/:`, err);
+    console.error(`[account] could not list the storage prefix ${userId}/:`, err);
+  }
+  const storageObjects = await removeFiles([...paths]);
+  if (storageObjects !== paths.size) {
+    console.error(`[account] storage wipe incomplete for ${userId}: removed ${storageObjects} of ${paths.size}.`);
   }
 
   // Finally the Supabase auth user. Skipping this leaves an auth user with no
