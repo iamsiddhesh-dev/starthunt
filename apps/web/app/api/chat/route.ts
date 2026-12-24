@@ -12,7 +12,7 @@
 // thread now lives in Postgres (lib/chat/conversations.ts) and the request body
 // carries only what is new.
 
-import { withoutNul, type ChatAction, type ChatEvent } from "@starthunt/core";
+import { MAX_MESSAGE_CHARS, withoutNul, type ChatAction, type ChatEvent } from "@starthunt/core";
 import type { ModelMessage } from "ai";
 import { after } from "next/server";
 import { runChatTurn, type AgentEvent } from "@/lib/chat/agent";
@@ -34,6 +34,7 @@ import {
   runningTurn,
   saveTurn,
   startTurn,
+  watchForStop,
   type TurnCharge,
 } from "@/lib/chat/turns";
 import { agentErrorMessage } from "@/lib/chat/errors";
@@ -104,6 +105,14 @@ const TEXT_SAVE_MS = 1_000;
 // Said to the model, not stored: it is asked to answer a message it half answered.
 const ANSWER_AGAIN = "(system: your last reply got cut off before the end. answer my last message again.)";
 
+// All of a reply that was stopped before its first word. A turn always ends in
+// words, or the thread would offer to answer the message again.
+const STOPPED = "Stopped.";
+
+class StoppedByUser extends Error {
+  override name = "AbortError";
+}
+
 type StoredTurn = { role: string; kind: string; content: string; display?: unknown };
 
 const wasCut = (row: StoredTurn) => !!(row.display as { cut?: boolean } | null)?.cut;
@@ -129,7 +138,10 @@ const toModelMessages = (rows: StoredTurn[]): ModelMessage[] =>
 export async function POST(req: Request) {
   const deadlineAt = Date.now() + TURN_DEADLINE_MS;
   const trace = traceRequest("chat turn");
-  const body = (await req.json()) as ChatRequest;
+  const body = (await req.json().catch(() => null)) as ChatRequest | null;
+  if (!body || typeof body !== "object") {
+    return Response.json({ error: "Expected a JSON body." }, { status: 400 });
+  }
   // Redacted at the very edge, before anything else touches it — the message is
   // stored before the turn runs (see below) and then replayed to the providers
   // as history on every later turn, so a key that gets past this line is
@@ -149,6 +161,10 @@ export async function POST(req: Request) {
   const retry = body.retry === true;
   if (!message && !retry) {
     return Response.json({ error: "message is required." }, { status: 400 });
+  }
+  // The box in the chat says so before it is sent. This is for anything else.
+  if (message.length > MAX_MESSAGE_CHARS || displayText.length > MAX_MESSAGE_CHARS) {
+    return refused(`That's too long for me to read in one go. Keep it under ${MAX_MESSAGE_CHARS.toLocaleString("en-US")} characters.`);
   }
 
   // Resolved before the stream opens: getOrCreateUser may set the identity
@@ -268,6 +284,12 @@ export async function POST(req: Request) {
   const charges: TurnCharge[] = quota.chargedDay ? [{ action: "chat_turn", day: quota.chargedDay }] : [];
   const turnId = await startTurn(conversationId, charges);
 
+  // Ends the turn's work: at the deadline, when they press stop, or once it is
+  // settled. The reason says which.
+  const abort = new AbortController();
+  const stopped = () => abort.signal.reason instanceof StoppedByUser;
+  void watchForStop(turnId, abort.signal, () => abort.abort(new StoppedByUser("They stopped the reply.")));
+
   // Everything not yet folded into the summary, oldest first.
   const pending = await loadTurnContext(conversationId, summaryThrough);
   // Answering again: the half reply is left out, and if something else of that
@@ -287,7 +309,10 @@ export async function POST(req: Request) {
     const fold = pending.slice(0, pending.length - RAW_KEEP);
     history = toHistory(pending.slice(-RAW_KEEP));
     try {
-      const signal = AbortSignal.timeout(Math.max(1_000, Math.min(SUMMARY_BUDGET_MS, deadlineAt - Date.now())));
+      const signal = AbortSignal.any([
+        abort.signal,
+        AbortSignal.timeout(Math.max(1_000, Math.min(SUMMARY_BUDGET_MS, deadlineAt - Date.now()))),
+      ]);
       const rolled = await trace.run(() =>
         withUsageSink(meter.sink, () =>
           summarizeTurns(toModelMessages(fold), priorSummary, { caller: callerKeys, signal }),
@@ -313,8 +338,10 @@ export async function POST(req: Request) {
       // Summarization is an optimization, not a requirement. Keep the previous
       // summary, do NOT advance summaryThrough, and widen the raw window so the
       // unfolded messages are not lost from this turn's context entirely.
-      console.error("[chat] rolling summary failed, degrading to a wider window:", err);
-      reportError(err, "rolling summary");
+      if (!stopped()) {
+        console.error("[chat] rolling summary failed, degrading to a wider window:", err);
+        reportError(err, "rolling summary");
+      }
       history = toHistory(pending.slice(-DEGRADED_KEEP));
     }
   } else {
@@ -430,17 +457,19 @@ export async function POST(req: Request) {
       // in-flight model call; the race caps the turn even when the time is
       // being spent somewhere a signal can't reach — a slow database query
       // inside a tool, or a provider socket that never answers.
-      const abort = new AbortController();
       const remaining = Math.max(1_000, deadlineAt - Date.now());
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const deadline = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => {
-          abort.abort();
-          const err = new Error(`Chat turn exceeded ${TURN_DEADLINE_MS}ms.`);
-          err.name = "TimeoutError";
-          reject(err);
-        }, remaining);
+      const timer = setTimeout(() => {
+        const err = new Error(`Chat turn exceeded ${TURN_DEADLINE_MS}ms.`);
+        err.name = "TimeoutError";
+        abort.abort(err);
+      }, remaining);
+      const ended = new Promise<never>((_, reject) => {
+        const end = () => reject(abort.signal.reason);
+        if (abort.signal.aborted) end();
+        else abort.signal.addEventListener("abort", end, { once: true });
       });
+      // A search charged after the turn was given up on, being handed back.
+      let lateRefund: Promise<unknown> = Promise.resolve();
 
       const turn = trace.run(() => withUsageSink(meter.sink, () => runChatTurn({
         history,
@@ -452,6 +481,10 @@ export async function POST(req: Request) {
         isAnonymous,
         callerKeys,
         onSearchCharge: (charge) => {
+          if (over) {
+            if (!stopped()) lateRefund = refund(userId, "search", charge);
+            return;
+          }
           searchCharges.push(charge);
           if (charge.chargedDay) {
             charges.push({ action: "search", day: charge.chargedDay });
@@ -469,13 +502,15 @@ export async function POST(req: Request) {
       // deadline the turn keeps running and will reject on the abort, long
       // after the user has already been told. Still logged — when a turn blows
       // the deadline, why it was slow is the only thing worth knowing.
-      turn.catch((err) => console.error("[chat] abandoned turn later failed:", err));
+      turn.catch((err) => {
+        if (!stopped()) console.error("[chat] abandoned turn later failed:", err);
+      });
 
-      let reply: { text: string; cut?: boolean } | undefined;
+      let reply: { text: string; cut?: boolean; stopped?: boolean } | undefined;
       let failure: string | undefined;
       let actions: ChatAction[] = [];
       try {
-        const result = await Promise.race([turn, deadline]);
+        const result = await Promise.race([turn, ended]);
         const { text } = result;
         actions = result.actions ?? [];
         // Only on a turn that actually completed. Bookkeeping for the "last
@@ -488,11 +523,20 @@ export async function POST(req: Request) {
         reply = { text };
         trace.end("ok");
       } catch (err) {
-        trace.end("error");
+        // A stopped turn is not handed back: stopping would be a way around the
+        // limits, and the models had started on it.
+        const byThem = stopped();
+        trace.end(byThem ? "ok" : "error");
+        // Without cards the search gave them nothing.
+        if (!byThem && !cardsDelivered.length) {
+          for (const charge of searchCharges) await refund(userId, "search", charge);
+        }
         // The real error goes to the server log; the user gets one line in the
         // agent's voice. A provider's message must never reach a chat bubble.
-        const apology = agentErrorMessage(err, "turn failed");
-        if (written) {
+        const apology = byThem ? "" : agentErrorMessage(err, "turn failed");
+        if (byThem && (written || !cardsDelivered.length)) {
+          reply = written ? { text: written, stopped: true } : { text: STOPPED };
+        } else if (written) {
           // Part of a reply is on screen. Keep it, and say that is all of it.
           reply = { text: written, cut: true };
         } else if (cardsDelivered.length > 0) {
@@ -507,7 +551,6 @@ export async function POST(req: Request) {
           failure = apology;
           // Awaited before the stream closes, for the same reason as below.
           await refund(userId, "chat_turn", quota);
-          for (const charge of searchCharges) await refund(userId, "search", charge);
         }
       } finally {
         over = true;
@@ -527,6 +570,7 @@ export async function POST(req: Request) {
               kind: "text",
               content: reply.text,
               ...(reply.cut ? { display: { cut: true } } : {}),
+              ...(reply.stopped ? { display: { stopped: true } } : {}),
             },
           );
         } catch (err) {
@@ -535,12 +579,15 @@ export async function POST(req: Request) {
           console.error("[chat] failed to persist turn:", err);
           reportError(err, "persist turn");
         }
-        if (reply) enqueue({ type: "text", message: reply.text, ...(reply.cut ? { cut: true } : {}) });
+        if (reply) {
+          const { text, ...how } = reply;
+          enqueue({ type: "text", message: text, ...how });
+        }
         if (actions.length) enqueue({ type: "actions", actions });
         if (failure) enqueue({ type: "error", message: failure, retry: true });
         if (!closed) controller.close();
         closed = true;
-        done(charged);
+        done(charged.then(() => lateRefund));
       }
     },
     cancel() {

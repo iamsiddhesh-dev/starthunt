@@ -35,7 +35,8 @@ export type MessageDisplay =
   // text: a resume upload shows "📎 cv.pdf" to the user while the model is told
   // what was actually parsed out of it.
   // 'text' also carries `cut` on a reply that broke off before its end.
-  | { text?: string; cut?: boolean }
+  // and `stopped` on one they stopped.
+  | { text?: string; cut?: boolean; stopped?: boolean }
   // 'jobs'. Ids into `matches`, NOT the hydrated cards — see hydrateJobCards.
   | { matchIds?: string[] }
   // 'meme'.
@@ -60,6 +61,7 @@ export interface ThreadMessage {
   imageAlt?: string;
   /** The reply stopped before its end. */
   cut?: boolean;
+  stopped?: boolean;
 }
 
 export interface ConversationSummary {
@@ -449,6 +451,7 @@ export async function loadThread(userId: string, conversationId: string): Promis
       alt?: string;
       caption?: string;
       cut?: boolean;
+      stopped?: boolean;
     };
     const role: MessageRole = r.role === "assistant" ? "assistant" : "user";
 
@@ -485,6 +488,7 @@ export async function loadThread(userId: string, conversationId: string): Promis
       // narration the model was given, instead of the "📎 cv.pdf" the user sent.
       text: display.text ?? r.content,
       ...(display.cut ? { cut: true } : {}),
+      ...(display.stopped ? { stopped: true } : {}),
     };
   });
 }

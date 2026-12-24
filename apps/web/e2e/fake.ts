@@ -10,6 +10,8 @@ export interface Fake {
   messages?: object[];
   /** What the next message is answered with. */
   stream?: ChatEvent[];
+  /** The reply stays open after `stream`, until it is asked to stop. */
+  holds?: boolean;
   /** The sign-out request does not arrive until the page sets __online. */
   signOutFails?: boolean;
   emailOn?: boolean;
@@ -74,6 +76,24 @@ export async function serve(page: Page, fake: Fake = {}) {
         const url = new URL(typeof input === "string" ? input : input instanceof URL ? input : input.url, location.href);
         if (!url.pathname.startsWith("/api/")) return real(input, init);
         const json = (body: object) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+        if (url.pathname === "/api/chat/stop") {
+          (window as { __stop?: () => void }).__stop?.();
+          return json({ stopping: true });
+        }
+        if (url.pathname === "/api/chat" && fake.holds) {
+          const line = (event: ChatEvent) => new TextEncoder().encode(JSON.stringify(event) + "\n");
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                for (const event of fake.stream ?? []) controller.enqueue(line(event));
+                (window as { __stop?: () => void }).__stop = () => {
+                  controller.enqueue(line({ type: "text", message: "Here is the first half", stopped: true }));
+                  controller.close();
+                };
+              },
+            }),
+          );
+        }
         if (url.pathname === "/api/chat") {
           return new Response((fake.stream ?? []).map((e) => JSON.stringify(e) + "\n").join(""));
         }

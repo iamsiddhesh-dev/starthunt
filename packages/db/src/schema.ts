@@ -331,6 +331,9 @@ export const chatTurns = pgTable(
     // Whether job cards were shown, and what to give back if nothing was.
     shown: boolean("shown").notNull().default(false),
     charges: jsonb("charges").notNull().default([]),
+    // They pressed stop. The function answering may be another one than the one
+    // that hears about it, so it is told here.
+    stopAsked: boolean("stop_asked").notNull().default(false),
   },
   (t) => [
     index("chat_turns_conversation_idx").on(t.conversationId),

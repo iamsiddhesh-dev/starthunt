@@ -42,6 +42,7 @@ vi.mock("@/lib/chat/turns", () => ({
   runningTurn: vi.fn(async () => null),
   saveTurn: vi.fn(),
   startTurn: vi.fn(async () => "55555555-5555-4555-8555-555555555555"),
+  watchForStop: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/keys/store", () => ({ keyringFor: vi.fn(async () => ({})), touchKeys: vi.fn() }));
 

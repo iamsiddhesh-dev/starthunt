@@ -61,6 +61,43 @@ export async function finishTurn(turnId: string, conversationId: string, reply?:
   });
 }
 
+// How often a running turn asks whether it should stop.
+const STOP_CHECK_MS = 1_000;
+
+/** Ask the turn running on this thread to stop. False if none is. The caller checks ownership. */
+export async function askToStop(conversationId: string): Promise<boolean> {
+  const rows = await db
+    .update(chatTurns)
+    .set({ stopAsked: true })
+    .where(and(eq(chatTurns.conversationId, conversationId), gte(chatTurns.startedAt, lostBefore)))
+    .returning({ id: chatTurns.id });
+  return rows.length > 0;
+}
+
+/** Calls `onStop` once if they ask this turn to stop. Ends with `signal`. */
+export async function watchForStop(turnId: string, signal: AbortSignal, onStop: () => void): Promise<void> {
+  while (!signal.aborted) {
+    try {
+      const [row] = await db.select({ asked: chatTurns.stopAsked }).from(chatTurns).where(eq(chatTurns.id, turnId));
+      // No row: the turn has been settled.
+      if (!row || signal.aborted) return;
+      if (row.asked) return onStop();
+    } catch (err) {
+      // The next look may work, and a turn nobody can stop still ends.
+      console.error("[chat] could not check for a stop:", err);
+    }
+    await new Promise<void>((resolve) => {
+      const next = () => {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", next);
+        resolve();
+      };
+      const timer = setTimeout(next, STOP_CHECK_MS);
+      signal.addEventListener("abort", next);
+    });
+  }
+}
+
 /** The reply being written for this thread, if one is. The caller checks ownership. */
 export async function runningTurn(conversationId: string): Promise<{ text: string; step: string | null } | null> {
   const [row] = await db

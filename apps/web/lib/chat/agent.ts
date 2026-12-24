@@ -91,6 +91,8 @@ export interface ToolContext {
   // re-rank runs on their key too, not just their chat — the search quota
   // exemption in lib/usage/quota.ts is only honest if that is actually true.
   callerKeys?: CallerKeys;
+  // Ends with the turn, at its deadline or when they stop it.
+  signal?: AbortSignal;
   // Told about each search charged, so the route can refund it if the turn dies
   // before the cards reach the user.
   onSearchCharge?: (charge: QuotaVerdict) => void;
@@ -392,8 +394,11 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
             // So the LLM re-rank — the expensive part of a search — runs on the
             // user's own key when they have one.
             caller: ctx.callerKeys,
+            signal: ctx.signal,
           });
         } catch (err) {
+          // Not a failed search: the turn is over, and the route settles it.
+          if (ctx.signal?.aborted) throw err;
           console.error("[chat] search failed:", err);
           reportError(err, "search");
           await refund(ctx.userId, "search", searchQuota);
@@ -718,6 +723,7 @@ export async function runChatTurn({
     recentMemeIds,
     isAnonymous,
     callerKeys,
+    signal,
     onSearchCharge,
   };
 

@@ -1,7 +1,7 @@
 // The pages and lines for when something is missing, slow, broken or offline.
 
 import { expect, test, type Page } from "@playwright/test";
-import { FOUND, openChat, serve } from "./fake";
+import { FOUND, openChat, say, serve } from "./fake";
 
 const errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -70,6 +70,29 @@ test("offline is said, and what they typed stays", async ({ page, context }) => 
   await context.setOffline(false);
   await expect(page.getByText("You're offline")).toBeHidden();
   await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test("a reply can be stopped, and what it said stays", async ({ page }) => {
+  await openChat(page, {
+    holds: true,
+    stream: [{ type: "conversation", conversationId: "c1" }, { type: "text-delta", delta: "Here is the first half" }],
+  });
+  await say(page, "tell me everything");
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page.getByText("You stopped this reply.")).toBeVisible();
+  await expect(page.getByText("Here is the first half")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeHidden();
+  await expect(page.getByPlaceholder("Type a message")).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test("a message that is too long says so and is not sent", async ({ page }) => {
+  await openChat(page, { messages: FOUND });
+  const box = page.getByPlaceholder("Type a message");
+  await box.fill("a".repeat(12_005));
+  await expect(page.getByText("Too long by 5 characters.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
   expect(errors).toEqual([]);
 });
 

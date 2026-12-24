@@ -1,13 +1,14 @@
 "use client";
 
 // The typing box. It grows to about five lines and then scrolls, and it holds
-// the way to attach a file. Never disabled by anything but a reply in flight:
-// the conversation has no last step.
+// the way to attach a file. Never disabled by anything but a reply in flight,
+// and then the send button stops that reply: the conversation has no last step.
 
-import { ArrowUp, Paperclip } from "lucide-react";
+import { MAX_MESSAGE_CHARS } from "@starthunt/core/chat-events";
+import { ArrowUp, Paperclip, Square } from "lucide-react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { AttachKind } from "./types";
-import { button, ICON } from "./ui";
+import { button, ICON, SMALL_ICON } from "./ui";
 
 export interface ComposerHandle {
   /** Open the file picker. Call it from a click. */
@@ -24,6 +25,8 @@ const KINDS: { kind: AttachKind; label: string }[] = [
   { kind: "linkedin", label: "LinkedIn PDF" },
 ];
 
+const round = "flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] transition";
+
 // About five lines of text.
 const TALLEST_PX = 132;
 
@@ -33,6 +36,8 @@ export default function Composer({
   offline = false,
   onSubmit,
   onAttach,
+  onStop,
+  stopping = false,
 }: {
   ref?: Ref<ComposerHandle>;
   disabled: boolean;
@@ -40,6 +45,10 @@ export default function Composer({
   offline?: boolean;
   onSubmit: (value: string) => void;
   onAttach: (file: File, kind: AttachKind) => void;
+  /** Given while a reply is being written. */
+  onStop?: () => void;
+  /** Asked to stop, and not stopped yet. */
+  stopping?: boolean;
 }) {
   const [value, setValue] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -68,7 +77,8 @@ export default function Composer({
     el.style.height = `${Math.min(el.scrollHeight, TALLEST_PX)}px`;
   }, [value]);
 
-  const ready = !disabled && !offline && !!value.trim();
+  const over = value.trim().length - MAX_MESSAGE_CHARS;
+  const ready = !disabled && !offline && !!value.trim() && over <= 0;
   const send = () => {
     if (!ready) return;
     onSubmit(value.trim());
@@ -96,6 +106,11 @@ export default function Composer({
           e.target.value = "";
         }}
       />
+      {over > 0 && (
+        <p role="status" className="absolute bottom-full left-0 mb-2 px-1.5 text-sm text-alert">
+          Too long by {over.toLocaleString("en-US")} characters.
+        </p>
+      )}
       {menuOpen && (
         <>
           <button
@@ -151,16 +166,30 @@ export default function Composer({
         placeholder="Type a message"
         className="no-bar min-h-11 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-[11px] text-base leading-[22px] wrap-anywhere text-bone outline-none placeholder:text-faint disabled:opacity-50"
       />
-      <button
-        type="submit"
-        disabled={!ready}
-        aria-label="Send"
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] transition ${
-          ready ? "bg-bone text-ink active:scale-[.97]" : "bg-raise text-faint"
-        }`}
-      >
-        <ArrowUp {...ICON} />
-      </button>
+      {onStop ? (
+        <button
+          key="stop"
+          type="button"
+          disabled={stopping || offline}
+          aria-label={stopping ? "Stopping" : "Stop"}
+          // It takes the place of Send, so the second click of a double click
+          // on Send lands here.
+          onClick={(e) => e.detail < 2 && onStop()}
+          className={`${round} ${stopping || offline ? "bg-raise text-faint" : "bg-bone text-ink active:scale-[.97]"}`}
+        >
+          <Square {...SMALL_ICON} fill="currentColor" />
+        </button>
+      ) : (
+        <button
+          key="send"
+          type="submit"
+          disabled={!ready}
+          aria-label="Send"
+          className={`${round} ${ready ? "bg-bone text-ink active:scale-[.97]" : "bg-raise text-faint"}`}
+        >
+          <ArrowUp {...ICON} />
+        </button>
+      )}
     </form>
   );
 }
