@@ -20,6 +20,21 @@ it. It never invents results.
 
 ---
 
+## What it looks like
+
+| The first screen | How it works |
+|---|---|
+| ![The first screen: a woodcut tiger and the words let's start hunt](docs/screens/first-screen.webp) | ![How it works: the tiger leaps onto the chat](docs/screens/how-it-works.webp) |
+| **A job, opened** | **A drafted message** |
+| ![Six roles with match scores, and one opened with why it fits and what is missing](docs/screens/job.webp) | ![An email drafted for that job, ready to copy](docs/screens/draft.webp) |
+
+<p align="center"><img src="docs/screens/phone.webp" width="260" alt="The same job opened on a phone"></p>
+
+The person and companies are made up. The pictures are taken from the built app
+by `pnpm --filter web capture:screens --readme`.
+
+---
+
 ## The matching pipeline
 
 Four stages. The interesting part is which work happens where, because that

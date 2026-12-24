@@ -3,6 +3,8 @@
 // Run it again when the chat's screens change, and commit what it writes.
 //
 //   pnpm --filter web build && pnpm --filter web capture:screens
+//
+// --readme writes the README's pictures to docs/screens as well.
 
 import { spawn } from "node:child_process";
 import { mkdirSync, statSync } from "node:fs";
@@ -13,6 +15,14 @@ import sharp from "sharp";
 const PORT = 3124;
 const URL_ = `http://localhost:${PORT}`;
 const OUT = join("public", "how");
+const README = process.argv.includes("--readme") ? join("..", "..", "docs", "screens") : null;
+
+/** One picture for the README, of a whole window. */
+async function forReadme(page, name, width) {
+  if (!README) return;
+  await sharp(await page.screenshot()).resize({ width }).webp({ quality: 82 }).toFile(join(README, `${name}.webp`));
+  console.log("readme", name);
+}
 
 const job = (i, score, title, company, location, workLabel, more = {}) => ({ jobId: `j${i}`, matchId: `m${i}`, score, title, company, location, workLabel, isRemote: workLabel === "remote", applyUrl: "https://example.com/apply", teamSize: 18, ycBatch: null, source: "test", vectorScore: 0.5, leadProof: "The filters page you rebuilt at Fieldnote.", leadProofType: "experience", standoutProject: null, gaps: [], rationale: "They want React and TypeScript.", hiringSignal: "verified", ...more });
 const JOBS = [
@@ -126,6 +136,7 @@ async function hunt(browser, name, viewport, phone) {
 
   await page.getByRole("button", { name: /See how to pitch it/ }).click();
   await shot(page, "job", 1500);
+  await forReadme(page, phone ? "phone" : "job", phone ? 390 : 1280);
   const panel = page.getByRole("complementary", { name: "Job details" });
   const close = async (what, wait) => {
     if (phone) return;
@@ -138,6 +149,7 @@ async function hunt(browser, name, viewport, phone) {
   await close("writing", 1300);
   await page.evaluate(() => __go("drafts"));
   await close("draft", 1300);
+  if (!phone) await forReadme(page, "draft", 1280);
   if (phone) {
     await panel.getByRole("button", { name: "Back to the job" }).click();
     await panel.getByRole("button", { name: "Mark applied" }).click();
@@ -145,10 +157,27 @@ async function hunt(browser, name, viewport, phone) {
   }
 }
 
+/** The two pages about the site, for the README alone. */
+async function pages(browser) {
+  if (!README) return;
+  for (const [name, path] of [["first-screen", "/"], ["how-it-works", "/how-it-works"]]) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, baseURL: URL_ });
+    const page = await context.newPage();
+    await page.route("**/_vercel/**", (r) => r.fulfill({ body: "" }));
+    await page.goto(path);
+    // Past the leap, so the tiger has landed.
+    await page.waitForTimeout(3500);
+    await forReadme(page, name, 1280);
+    await context.close();
+  }
+}
+
 mkdirSync(OUT, { recursive: true });
+if (README) mkdirSync(README, { recursive: true });
 const stop = await serve();
 const browser = await chromium.launch({ channel: "chrome" });
 try {
+  await pages(browser);
   await hunt(browser, "desktop", { width: 1280, height: 800 }, false);
   await hunt(browser, "phone", { width: 390, height: 844 }, true);
 } finally {
