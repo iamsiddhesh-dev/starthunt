@@ -11,6 +11,7 @@ describe("resolveMatchOptions", () => {
       layout: "interleaved",
       maxYears: 3,
       dropSeniorTitles: false,
+      dropInternships: true,
     });
   });
 

@@ -36,6 +36,8 @@ import { CACHE_TTL_MS } from "@/lib/llm/cache";
 import {
   mapLimit,
   UA,
+  INDIA_PLACES,
+  regionsOf,
   RERANK_BATCH_SIZE,
   applyJdGates,
   jobEmbeddingText,
@@ -193,12 +195,9 @@ const SENIOR_TITLE_RX =
 // A "local" search means "roles I could actually take from where I live", which
 // requires knowing which cities count as that candidate's country. There is no
 // worldwide city dataset here and inventing one would be worse than admitting
-// the limit — so this is an extension point with one country filled in. Add a
-// row to widen coverage; anything unlisted degrades gracefully below.
-const COUNTRY_LOCATION_PATTERNS: Record<string, string> = {
-  india:
-    "india|bangalore|bengaluru|pune|mumbai|delhi|hyderabad|gurgaon|gurugram|noida|chennai|kolkata|ahmedabad|jaipur",
-};
+// the limit: India is listed (packages/core), anything else degrades below.
+
+const INTERNSHIP_TITLE_RX = "\\y(intern|interns|internship|internships|working student|werkstudent|werkstudentin)\\y";
 
 const GLOBAL_REMOTE_RX = "world ?wide|anywhere|globally|global remote|remote - global";
 const REMOTE_SQL_RX = `remote|${GLOBAL_REMOTE_RX}`;
@@ -220,19 +219,15 @@ function escapeRx(s: string): string {
 // Which country pattern (if any) covers this candidate's free-text location.
 function localPatternFor(profileLocation: string | null): string | null {
   if (!profileLocation) return null;
-  const hay = profileLocation.toLowerCase();
-
-  for (const [country, rx] of Object.entries(COUNTRY_LOCATION_PATTERNS)) {
-    // Match either the country name or any of its listed cities, so both
-    // "Pune, India" and a bare "Pune" resolve.
-    if (hay.includes(country) || new RegExp(`\\b(${rx})\\b`).test(hay)) return rx;
-  }
+  // "Pune, India" and a bare "Pune" both mean the whole country. \y is a word
+  // boundary in Postgres: without it "india" also finds Indianapolis.
+  if (regionsOf(profileLocation)[0] === "india") return `\\y(${INDIA_PLACES})\\y`;
 
   // Unlisted country: fall back to the raw location text. Narrower than a real
   // country map (a "Lisbon" candidate won't see "Porto" roles) but it never
   // shows an onsite role on the wrong continent, which is the failure that
   // actually wastes someone's time.
-  const token = hay.split(/[,/|]/)[0].trim();
+  const token = profileLocation.toLowerCase().split(/[,/|]/)[0].trim();
   return token.length >= 3 ? escapeRx(token) : null;
 }
 
@@ -315,7 +310,7 @@ const IMPLAUSIBLE_POSTED_BEFORE = "1990-01-01";
 
 // The two JD gates the harvester precomputes (@starthunt/core gates). A row it
 // has not reached has NULLs here, passes, and is gated in JS like before.
-export type JdGateValues = { maxYears: number; isCurrentStudent: boolean };
+export type JdGateValues = { maxYears: number; isCurrentStudent: boolean; dropInternships?: boolean };
 
 // The rule filter's WHERE clause, shared so the shortlist query and anything
 // that needs to count against the same population cannot drift apart.
@@ -358,6 +353,9 @@ function matchConditions(
     // interpolation in this file pastes a pattern into a quoted literal, so
     // there is no safe-looking template left for the next one to copy.
     conds.push(sql`${jobs.title} !~* ${SENIOR_TITLE_RX}`);
+  }
+  if (gates?.dropInternships && !gates.isCurrentStudent && !/intern/i.test(opts.roleFocus)) {
+    conds.push(sql`${jobs.title} !~* ${INTERNSHIP_TITLE_RX}`);
   }
   if (opts.excludeJobIds && opts.excludeJobIds.length > 0) {
     conds.push(notInArray(jobs.id, opts.excludeJobIds));
@@ -535,7 +533,7 @@ const RERANK_BUDGET_MS = 25_000;
 
 export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promise<RankedMatch[]> {
   const log = opts.log ?? (() => {});
-  const { topK, window, maxYears, dropSeniorTitles, ...selection } = resolveMatchOptions(
+  const { topK, window, maxYears, dropSeniorTitles, dropInternships, ...selection } = resolveMatchOptions(
     profile.yearsExperience,
     opts,
   );
@@ -547,7 +545,7 @@ export async function runMatch(profile: MatchProfile, opts: MatchOptions): Promi
   };
   const gate = (rows: Ranked[]) => applyJdGates(rows, maxYears, profile.isCurrentStudent, seeker);
 
-  const jdGates = { maxYears, isCurrentStudent: profile.isCurrentStudent };
+  const jdGates = { maxYears, isCurrentStudent: profile.isCurrentStudent, dropInternships };
 
   log("Stages 1+2: rule filter and vector rank (SQL)");
   let shortlist = await shortlistByVector(

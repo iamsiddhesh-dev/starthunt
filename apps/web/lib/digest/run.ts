@@ -54,8 +54,8 @@ async function newJobs(user: Recipient, maySearch: boolean): Promise<{ jobs: Dig
   if (!search) return { jobs: [], searched: false };
 
   const { seeker, opts } = search;
-  const { maxYears, dropSeniorTitles } = resolveMatchOptions(seeker.yearsExperience, opts);
-  const gates = { maxYears, isCurrentStudent: seeker.isCurrentStudent };
+  const { maxYears, dropSeniorTitles, dropInternships } = resolveMatchOptions(seeker.yearsExperience, opts);
+  const gates = { maxYears, isCurrentStudent: seeker.isCurrentStudent, dropInternships };
   if (!(await countShortlist(opts, dropSeniorTitles, seeker.location, gates))) return { jobs: [], searched: false };
   if (!maySearch) return null;
 

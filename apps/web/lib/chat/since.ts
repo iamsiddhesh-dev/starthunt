@@ -78,9 +78,9 @@ async function newSince(userId: string): Promise<Pick<SinceLastVisit, "newJobs" 
   if (!search) return none;
 
   const { seeker, opts } = search;
-  const { maxYears } = resolveMatchOptions(seeker.yearsExperience, opts);
+  const { maxYears, dropInternships } = resolveMatchOptions(seeker.yearsExperience, opts);
   const dropSeniorTitles = seeker.yearsExperience < SENIOR_FROM_YEARS;
-  const gates = { maxYears, isCurrentStudent: seeker.isCurrentStudent };
+  const gates = { maxYears, isCurrentStudent: seeker.isCurrentStudent, dropInternships };
 
   const [count, shortlist] = await Promise.all([
     countShortlist(opts, dropSeniorTitles, seeker.location, gates),

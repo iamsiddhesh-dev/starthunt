@@ -682,3 +682,27 @@ taken before the headline stopped fading in.
 
 Signing in used to leave the guest's file behind, where "Delete my data" could
 not find it. It is now removed when they sign in.
+
+## Years, places and internships
+
+2026-12-25. `pnpm --filter harvester measure:gates` compares the rule stored with
+each of the 19,361 open jobs with what the code reads now. Taken before the
+first harvest with the new code.
+
+| Open jobs | Count |
+|---|---|
+| Years rule out of date | 960 |
+| Wrongly hidden from someone with no experience | 343 |
+| Wrongly shown to them | 11 |
+
+"3–5 years" and "3 to 5 years" were read as 5, not 3. The daily harvest writes
+the rule again for every job it sees.
+
+| Ranking eval, vector order after all gates | Before | After |
+|---|---|---|
+| precision@10 | 0.600 | 0.600 |
+| nDCG@10 | 0.685 | 0.693 |
+| recall@10 | 0.392 | 0.392 |
+
+`pnpm --filter web eval:ranking -- --vector`. The wider place lists changed 5 of
+the 96 jobs read by the re-rank. The re-rank itself was not run again for this.

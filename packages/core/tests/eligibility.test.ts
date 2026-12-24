@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  homeOf,
   ineligibleReason,
   languagesIn,
   regionsOf,
@@ -114,5 +115,31 @@ describe("ineligibleReason", () => {
     expect(regionsOf("APAC")).toEqual([]);
     expect(regionsOf("Iasi Office")).toEqual(["europe"]);
     expect(regionsOf(null)).toEqual([]);
+  });
+
+  it.each([
+    ["Nashik, Maharashtra", ["india"]],
+    ["Kochi", ["india"]],
+    ["Bengaluru, IN", ["india"]],
+    ["San Juan, Puerto Rico", ["us"]],
+    ["Indianapolis, Indiana", ["us"]],
+    ["Ann Arbor, MI - Hybrid", ["us"]],
+    ["Remote - Americas", ["us"]],
+    ["Munich Office", ["europe"]],
+    ["Sydney", ["elsewhere"]],
+    // Nothing here names a region.
+    ["Remote, Global", []],
+    ["Remote, or hybrid", []],
+    ["Goal HQ", []],
+  ])("places %j", (place, regions) => {
+    expect(regionsOf(place)).toEqual(regions);
+  });
+
+  it("reads a home from an Indian mobile number when the resume names no place", () => {
+    expect(homeOf("Austin, TX", "+91 98765 43210")).toBe("Austin, TX");
+    for (const phone of ["+91 98765 43210", "+91-98765-43210", "(+91) 9876543210", "919876543210"]) {
+      expect(homeOf(null, phone)).toBe("India");
+    }
+    for (const phone of ["+1 919 555 0100", "9876543210", "", null]) expect(homeOf(" ", phone)).toBeNull();
   });
 });
