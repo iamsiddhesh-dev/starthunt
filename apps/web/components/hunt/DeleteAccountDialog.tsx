@@ -12,6 +12,7 @@
 // It lists what goes. The shared job catalog is not the user's data and stays.
 
 import { useState } from "react";
+import { forgetHasChat } from "@/components/chat/api";
 import { button, useOverlay } from "@/components/chat/ui";
 import Dialog from "./Dialog";
 
@@ -51,6 +52,7 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
       // server-side, and the identity this page was built against no longer
       // exists. Anything short of a full load leaves stale server-rendered
       // state on screen for an account that is gone.
+      forgetHasChat();
       window.location.href = "/";
     } catch (err) {
       console.error("[account] delete request failed:", err);

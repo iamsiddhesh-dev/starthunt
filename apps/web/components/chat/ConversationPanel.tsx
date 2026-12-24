@@ -16,13 +16,14 @@ import { useEffect, useReducer, useRef, useState, type ComponentProps } from "re
 import ArrivalLine from "@/components/hunt/ArrivalLine";
 import { uploadNarration } from "@/lib/chat/narration";
 import { track } from "@/lib/events";
-import { fetchThread, streamTurn } from "./api";
+import { fetchThread, hadChat, rememberHasChat, streamTurn } from "./api";
 import ChatThread from "./ChatThread";
 import Composer, { type ComposerHandle } from "./Composer";
 import JobPanel from "./JobPanel";
 import SinceLastVisit from "./SinceLastVisit";
 import { emptyThread, reduceThread, type StoredMessage } from "./thread";
 import type { AttachKind, RankedMatch } from "./types";
+import { useOnline } from "./useOnline";
 import { FILE_MARK, MAX_UPLOAD_BYTES, uploadProblem } from "./words";
 
 // How often a turn that is running elsewhere is asked after.
@@ -64,6 +65,10 @@ export default function ConversationPanel({
   // Blocks the composer until the stored thread is on screen, so a fast typer
   // cannot start a second conversation before their first one loads.
   const [loading, setLoading] = useState(true);
+  // Their chat exists and could not be fetched. Each new try loads again.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const online = useOnline();
   // Set when they send, so the thread jumps down to it.
   const [sends, setSends] = useState(0);
   const [openJob, setOpenJob] = useState<RankedMatch | null>(null);
@@ -89,13 +94,14 @@ export default function ConversationPanel({
 
   const empty = thread.messages.length === 0;
   useEffect(() => {
-    if (!loading) onEmptyRef.current?.(empty);
-  }, [empty, loading]);
+    if (!loading) onEmptyRef.current?.(empty && !failed);
+  }, [empty, loading, failed]);
 
   // Every write to conversationIdRef goes through here, so the parent is never
   // holding an id the panel has moved on from.
   function setConversationId(id: string | null) {
     conversationIdRef.current = id;
+    if (id) rememberHasChat();
     onChangeRef.current?.(id);
   }
 
@@ -126,6 +132,8 @@ export default function ConversationPanel({
     aliveRef.current = true;
 
     (async () => {
+      // Whether there is a chat to have lost, if something below fails.
+      let exists = hadChat();
       try {
         let openId = conversationId;
         let found: Awaited<ReturnType<typeof fetchThread>> | null = null;
@@ -136,13 +144,14 @@ export default function ConversationPanel({
 
         if (!openId) {
           const listRes = await fetch("/api/conversations");
-          if (!listRes.ok) return;
+          if (!listRes.ok) throw new Error(`conversations ${listRes.status}`);
           const { conversations } = (await listRes.json()) as { conversations: { id: string }[] };
           // Archived threads are already left out, so the first is the one they
           // were last in.
           openId = conversations[0]?.id ?? null;
         }
         if (!openId || cancelled) return;
+        exists = true;
 
         const { messages, running } = found ?? (await fetchThread(openId));
         if (cancelled) return;
@@ -153,6 +162,7 @@ export default function ConversationPanel({
       } catch (err) {
         // They can still type, and the first turn starts a fresh thread.
         console.error("[chat] could not load the stored conversation:", err);
+        if (!cancelled && exists) setFailed(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -162,7 +172,13 @@ export default function ConversationPanel({
       cancelled = true;
       aliveRef.current = false;
     };
-  }, [conversationId, returnTo]);
+  }, [conversationId, returnTo, attempt]);
+
+  function reload() {
+    setFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  }
 
   // One agent turn. The server stores both sides as it goes, so when the stream
   // is lost, what happened is read back from the thread.
@@ -247,6 +263,7 @@ export default function ConversationPanel({
   }
 
   async function say(text: string) {
+    setFailed(false);
     onSend?.();
     dispatch({ type: "said", text });
     setSends((n) => n + 1);
@@ -263,6 +280,7 @@ export default function ConversationPanel({
   // they see the file's name, the model is told what was read from it. Both are
   // stored, so a reload shows the file again and not the note to the model.
   async function handleAttach(file: File, attachKind: AttachKind) {
+    setFailed(false);
     onSend?.();
     const bubble = `${FILE_MARK}${file.name}`;
     dispatch({ type: "said", text: bubble });
@@ -305,14 +323,25 @@ export default function ConversationPanel({
   return (
     <>
       {notice && <ArrivalLine {...notice} onAttach={() => composerRef.current?.attach("resume")} />}
+      {!online && (
+        <div className="chat-col chat-col-box relative z-10 shrink-0 pb-3.5 max-md:px-3 md:pb-[22px]">
+          <section role="status" className="rise rounded-[18px] border border-bone/16 bg-panel px-[18px] py-3">
+            <p className="text-base leading-snug font-medium">You&apos;re offline</p>
+            <p className="mt-0.5 text-base leading-snug text-pretty text-dim">
+              You can still read this chat. What you type stays here until you&apos;re back.
+            </p>
+          </section>
+        </div>
+      )}
       {/* Out of the way once they are talking. */}
-      {sends === 0 && !busy && !loading && <SinceLastVisit onSearch={() => say("Search for new roles for me again.")} />}
+      {sends === 0 && !busy && !loading && !failed && <SinceLastVisit onSearch={() => say("Search for new roles for me again.")} />}
       <div className={`chat-col flex min-h-0 flex-1 flex-col ${aside}`}>
         <ChatThread
           thread={thread}
           busy={busy}
           reading={reading}
           loading={loading}
+          failed={failed ? { onRetry: reload, onNew: () => setFailed(false) } : null}
           sends={sends}
           openId={openJob?.jobId ?? null}
           applied={applied}
@@ -327,7 +356,7 @@ export default function ConversationPanel({
         />
       </div>
       <div className={`chat-col chat-col-box relative shrink-0 pt-1.5 pb-4 max-md:px-3 md:pt-2.5 md:pb-7 ${aside}`}>
-        <Composer ref={composerRef} disabled={busy || loading} onSubmit={say} onAttach={handleAttach} />
+        <Composer ref={composerRef} disabled={busy || loading} offline={!online} onSubmit={say} onAttach={handleAttach} />
       </div>
       {openJob && (
         <JobPanel

@@ -7,6 +7,8 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import ChatOpening from "@/components/ChatOpening";
+import { Wordmark } from "@/components/Wordmark";
 import { track } from "@/lib/events";
 import { CHAT_TITLE, SITE_TITLE } from "@/lib/site";
 import HeroStage from "./HeroStage";
@@ -115,6 +117,18 @@ export default function HuntExperience() {
     <div className="relative h-dvh w-full overflow-hidden bg-ink">
       {!onChat && <HeroStage ref={heroRef} onIgnite={ignite} onIntent={prefetch} />}
       {chatShown && <Chat.Frame onBack={home} />}
+      {/* Straight to /chat, the server sends this while the chat's code loads. */}
+      {onChat && !Chat && (
+        // The space on the left is the icon strip's, so nothing moves when it comes.
+        <div className="flex h-full flex-col text-bone md:pl-[72px]">
+          <header className="flex h-[60px] shrink-0 items-center justify-center md:h-[76px] md:justify-start md:pl-3">
+            <Wordmark className="text-lg md:text-xl" />
+          </header>
+          <main className="chat-col-box flex flex-1 flex-col justify-center pb-16 md:pb-20">
+            <ChatOpening />
+          </main>
+        </div>
+      )}
       {ink && <InkWipe ink={ink} />}
     </div>
   );

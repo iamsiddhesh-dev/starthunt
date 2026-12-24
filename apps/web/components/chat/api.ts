@@ -42,6 +42,34 @@ export async function streamTurn(request: ChatRequest, onEvent: (event: ChatEven
   }
 }
 
+// Whether this browser has had a chat, so that a failed load can say the messages
+// are saved only to someone who has some.
+const HAS_CHAT_KEY = "sh_has_chat";
+
+export function rememberHasChat() {
+  try {
+    localStorage.setItem(HAS_CHAT_KEY, "1");
+  } catch {
+    // A browser that keeps nothing gets the empty chat instead.
+  }
+}
+
+export function forgetHasChat() {
+  try {
+    localStorage.removeItem(HAS_CHAT_KEY);
+  } catch {
+    // Nothing was kept.
+  }
+}
+
+export function hadChat(): boolean {
+  try {
+    return localStorage.getItem(HAS_CHAT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export async function fetchThread(
   conversationId: string,
 ): Promise<{ messages: StoredMessage[]; running: RunningTurn | null }> {
