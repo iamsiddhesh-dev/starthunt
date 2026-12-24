@@ -177,6 +177,8 @@ for (const [path, title, listed, says] of [
 }
 
 test("a crawler is told what to read", async ({ request }) => {
+  // Losing this would take the site's ownership away from us at Google.
+  expect(await (await request.get("/")).text()).toContain('name="google-site-verification"');
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toContain("Disallow: /api/");
   expect(robots).toContain("Sitemap: https://starthunt-live.vercel.app/sitemap.xml");

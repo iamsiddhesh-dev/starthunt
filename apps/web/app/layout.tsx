@@ -13,6 +13,9 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   openGraph: { siteName: "startHunt", type: "website", locale: "en" },
   twitter: { card: "summary_large_image" },
+  // Proves to Google that the site is ours. It is checked again now and then, so
+  // it stays.
+  verification: { google: "WchFEF_bEjcUOW90vuRdxWhuBH_lO6a-VfX6qxVJJBI" },
 };
 
 export const viewport: Viewport = { themeColor: "#07070a", colorScheme: "dark" };
