@@ -14,6 +14,7 @@
 import type { ChatAction } from "@starthunt/core";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { uploadNarration } from "@/lib/chat/narration";
+import { track } from "@/lib/events";
 import { fetchThread, streamTurn } from "./api";
 import ChatThread from "./ChatThread";
 import Composer, { type ComposerHandle } from "./Composer";
@@ -158,6 +159,7 @@ export default function ConversationPanel({
         // Sent once, on the turn that created the thread. Without it the next
         // message would start another one.
         if (event.type === "conversation") setConversationId(event.conversationId);
+        if (event.type === "jobs") track("search_finished", { jobs: event.jobs.length });
         dispatch(event);
         // The turn is stored before its ending is sent, so they can type again.
         if (event.type === "text" || event.type === "error") setBusy(false);
@@ -248,7 +250,10 @@ export default function ConversationPanel({
     const bubble = `${FILE_MARK}${file.name}`;
     dispatch({ type: "said", text: bubble });
     setSends((n) => n + 1);
-    const refuse = (text: string, signIn = false) => dispatch({ type: "upload-failed", text, signIn });
+    const refuse = (text: string, signIn = false) => {
+      track("upload_refused");
+      dispatch({ type: "upload-failed", text, signIn });
+    };
     // Checked here as well: the server never sees a body this size.
     if (file.size > MAX_UPLOAD_BYTES) return refuse(uploadProblem("too-big"));
     setBusy(true);
@@ -266,6 +271,7 @@ export default function ConversationPanel({
         return refuse(uploadProblem(res.status, json.error), res.status === 429 && guest);
       }
       parsed = { ...json, ok: true };
+      track("resume_attached");
     } catch (err) {
       console.error("[chat] upload failed:", err);
       setBusy(false);
@@ -292,7 +298,10 @@ export default function ConversationPanel({
           sends={sends}
           openId={openJob?.jobId ?? null}
           applied={applied}
-          onOpenJob={setOpenJob}
+          onOpenJob={(job) => {
+            track("job_opened");
+            setOpenJob(job);
+          }}
           onRetry={tryAgain}
           onAction={handleAction}
           onAttach={(kind) => composerRef.current?.attach(kind)}

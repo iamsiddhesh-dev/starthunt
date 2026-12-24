@@ -6,6 +6,7 @@
 
 import { ArrowUpRight, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { track } from "@/lib/events";
 import DraftView from "./DraftView";
 import Markdown from "./LazyMarkdown";
 import type { RankedMatch } from "./types";
@@ -56,6 +57,7 @@ export default function JobPanel({
         body: JSON.stringify({ jobId: job.jobId, companyName: job.company, roleTitle: job.title }),
       });
       if (!res.ok) throw new Error(String(res.status));
+      track("marked_applied");
       onApplied(job.jobId);
     } catch (err) {
       console.error("[job] could not mark applied:", err);
@@ -117,6 +119,7 @@ export default function JobPanel({
                   href={job.applyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => track("apply_clicked")}
                   className={`${button.main} min-h-[50px] w-full rounded-[14px]`}
                 >
                   Apply on their site
@@ -125,7 +128,14 @@ export default function JobPanel({
               )}
               <div className="grid grid-cols-2 gap-1.5">
                 {job.matchId ? (
-                  <button type="button" className={button.quiet} onClick={() => setWriting(true)}>
+                  <button
+                    type="button"
+                    className={button.quiet}
+                    onClick={() => {
+                      track("draft_asked");
+                      setWriting(true);
+                    }}
+                  >
                     Draft a message
                   </button>
                 ) : (

@@ -5,6 +5,7 @@
 // they reach for the headline, and the ink stays up until it has arrived.
 
 import { useEffect, useRef, useState } from "react";
+import { track } from "@/lib/events";
 import HeroStage from "./HeroStage";
 import InkWipe, { type Ink } from "./InkWipe";
 import { INK, playLeap } from "./leap";
@@ -20,6 +21,10 @@ export default function HuntExperience() {
   const leapingRef = useRef(false);
   const [Chat, setChat] = useState<{ Frame: ChatFrame } | null>(null);
   const [ink, setInk] = useState<Ink | null>(null);
+
+  useEffect(() => {
+    track("home_viewed");
+  }, []);
 
   useEffect(() => {
     let idle = 0;
@@ -49,6 +54,7 @@ export default function HuntExperience() {
     try {
       const [mod] = await Promise.all([chat, covered]);
       setChat({ Frame: mod.default });
+      track("chat_opened");
     } catch (err) {
       // Usually a new deployment since the page was opened: only a reload helps.
       console.error("[hero] could not load the chat:", err);

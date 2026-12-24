@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { beginGoogle, hasPendingRetry, isSigningIn, setSigningIn } from "@/lib/account/googleSignIn";
+import { track } from "@/lib/events";
 
 export interface Account {
   authConfigured: boolean;
@@ -50,6 +51,7 @@ export function useAccount() {
   const signIn = useCallback(
     async (mode?: "link" | "signin") => {
       setBusy(true);
+      track("sign_in_clicked");
       const failure = await beginGoogle(mode ?? (account?.hasSignedInBefore ? "signin" : "link"));
       if (failure) {
         setBusy(false);
