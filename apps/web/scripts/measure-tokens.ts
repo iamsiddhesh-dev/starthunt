@@ -228,7 +228,7 @@ async function live(base: string) {
 
   await stage(rows, "upload narration turn", async () => {
     const json = (outcome as Record<string, unknown>).upload as Record<string, unknown>;
-    outcome.narration = await chat(s, uploadNarration("resume", { ...json, ok: true }), "📎 aarav-mehta-resume.txt");
+    outcome.narration = await chat(s, uploadNarration("resume", json), "📎 aarav-mehta-resume.txt");
   });
 
   await stage(rows, "search turn", async () => {

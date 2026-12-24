@@ -54,6 +54,7 @@ describe("a file that was not taken", () => {
       "I couldn't open that one. Unsupported resume file type: png.",
     );
     expect(uploadProblem(429, "no more model time today")).toBe("no more model time today");
+    expect(uploadProblem(503, "Give it a minute.")).toBe("Give it a minute.");
     expect(uploadProblem(500)).toContain("Try another file");
   });
 });

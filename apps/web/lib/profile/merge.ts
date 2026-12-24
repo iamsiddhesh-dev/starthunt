@@ -36,14 +36,13 @@ export interface ProfileSources {
   portfolioUrl?: string | null;
 }
 
-/** A name alone is nothing to match jobs against. */
+/** A name or a portfolio address is nothing to match jobs against: we never read the site. */
 export function hasProfileSource(p: {
   resumeFacts?: unknown;
   github?: unknown;
   linkedinText?: string | null;
-  portfolioUrl?: string | null;
 }): boolean {
-  return !!(p.resumeFacts || p.github || p.linkedinText || p.portfolioUrl);
+  return !!(p.resumeFacts || p.github || p.linkedinText);
 }
 
 function derive(input: ProfileSources) {

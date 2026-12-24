@@ -12,7 +12,7 @@
 // thread now lives in Postgres (lib/chat/conversations.ts) and the request body
 // carries only what is new.
 
-import type { ChatAction, ChatEvent } from "@starthunt/core";
+import { withoutNul, type ChatAction, type ChatEvent } from "@starthunt/core";
 import type { ModelMessage } from "ai";
 import { after } from "next/server";
 import { runChatTurn, type AgentEvent } from "@/lib/chat/agent";
@@ -135,7 +135,7 @@ export async function POST(req: Request) {
   // as history on every later turn, so a key that gets past this line is
   // already burned. The system prompt tells the agent never to ASK for a key;
   // this is what handles someone pasting one regardless. See lib/keys/redact.ts.
-  const rawMessage = typeof body.message === "string" ? body.message.trim() : "";
+  const rawMessage = typeof body.message === "string" ? withoutNul(body.message).trim() : "";
   const message = redactApiKeys(rawMessage);
   if (message !== rawMessage) {
     // Worth a line, without the key in it: it means a user tried to hand us a
@@ -143,7 +143,7 @@ export async function POST(req: Request) {
     console.warn("[chat] redacted an api key from an inbound message");
   }
   const displayText = redactApiKeys(
-    typeof body.displayText === "string" ? body.displayText.trim() : "",
+    typeof body.displayText === "string" ? withoutNul(body.displayText).trim() : "",
   );
 
   const retry = body.retry === true;

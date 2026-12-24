@@ -305,7 +305,7 @@ export default function ConversationPanel({
         setBusy(false);
         return refuse(uploadProblem(res.status, json.error), res.status === 429 && guest);
       }
-      parsed = { ...json, ok: true };
+      parsed = json;
       track("resume_attached");
     } catch (err) {
       console.error("[chat] upload failed:", err);

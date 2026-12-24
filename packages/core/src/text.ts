@@ -3,6 +3,9 @@
 import { linkedinWork, scrubber } from "./personal";
 import type { MatchExperience, MatchProject } from "./types";
 
+/** Postgres refuses this character in text and in JSON, and some PDFs are full of it. */
+export const withoutNul = (s: string) => s.replaceAll("\u0000", "");
+
 export function stripHtml(s: string): string {
   return s
     // No "<" inside a tag: with it, a run of unclosed "<" took quadratic time.

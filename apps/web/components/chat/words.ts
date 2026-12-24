@@ -55,6 +55,7 @@ export function uploadProblem(status: number | "too-big", error?: string): strin
   if (status === "too-big" || status === 413) {
     return "I couldn't take that one, it's over 4 MB. Try a smaller PDF.";
   }
-  if (status === 429 && error) return error;
+  // Their file is fine: a daily limit, or our side being down.
+  if ((status === 429 || status === 503) && error) return error;
   return error ? `I couldn't open that one. ${error}` : "I couldn't open that one. Try another file.";
 }

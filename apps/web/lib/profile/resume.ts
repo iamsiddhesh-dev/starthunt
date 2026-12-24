@@ -1,7 +1,7 @@
 // Resume parsing is storage-agnostic: it takes bytes, never a path. Where the
 // bytes came from (upload, test fixture) is the caller's problem.
 
-import { nameInResume } from "@starthunt/core";
+import { nameInResume, withoutNul } from "@starthunt/core";
 import { getDocumentProxy, extractText } from "unpdf";
 import mammoth from "mammoth";
 import { z } from "zod";
@@ -82,27 +82,42 @@ export type ResumeFacts = z.infer<typeof resumeFactsSchema>;
 // Exported for scripts/measure-tokens.ts, which counts the exact prompts sent.
 export { buildExtractionPrompt, buildHardeningPrompt };
 
+/** The file itself is the problem. The message is written for the person who sent it. */
+export class UnreadableFileError extends Error {}
+
 export async function extractResumeText(bytes: Uint8Array, kind: ResumeFileKind): Promise<string> {
   let text: string;
+  try {
+    text = withoutNul(await textOf(bytes, kind));
+  } catch (err) {
+    throw new UnreadableFileError("It looks damaged, or it's locked with a password.", { cause: err });
+  }
+  if (!text.trim()) {
+    throw new UnreadableFileError("There's no text in it, so it may be a scan. Export it from the app you wrote it in, and attach that.");
+  }
+  return text;
+}
+
+async function textOf(bytes: Uint8Array, kind: ResumeFileKind): Promise<string> {
   if (kind === "pdf") {
     const pdf = await getDocumentProxy(bytes);
     // Page by page: merging them inside unpdf also folds every line into one,
     // and where a line starts is how a name is told from a mention.
     const pages = (await extractText(pdf)).text;
-    text = pages.join("\n").replace(/[^\S\n]+/g, " ");
-  } else if (kind === "docx") {
-    const result = await mammoth.extractRawText({ buffer: Buffer.from(bytes) });
-    text = result.value;
-  } else {
-    text = Buffer.from(bytes).toString("utf-8");
+    return pages.join("\n").replace(/[^\S\n]+/g, " ");
   }
-  if (!text.trim()) {
-    throw new Error(`${kind.toUpperCase()} produced no extractable text (empty file, or a scanned/image-only PDF)`);
-  }
-  return text;
+  if (kind === "docx") return (await mammoth.extractRawText({ buffer: Buffer.from(bytes) })).value;
+  return Buffer.from(bytes).toString("utf-8");
 }
 
-export async function extractResumeFacts(text: string, cacheScope: string, caller?: CallerKeys): Promise<ResumeFacts> {
+interface ReadOptions {
+  /** Their own provider keys, when they brought some. */
+  caller?: CallerKeys;
+  /** When to stop waiting for a model. */
+  signal?: AbortSignal;
+}
+
+export async function extractResumeFacts(text: string, cacheScope: string, options: ReadOptions = {}): Promise<ResumeFacts> {
   return extractStructured({
     task: "resumeExtraction",
     promptId: EXTRACTION_PROMPT_ID,
@@ -114,7 +129,7 @@ export async function extractResumeFacts(text: string, cacheScope: string, calle
     // this call could still have used.
     cacheTtlMs: CACHE_TTL_MS.resumeExtraction,
     cacheScope,
-    caller,
+    ...options,
   });
 }
 
@@ -126,7 +141,7 @@ export async function hardenResumeFacts(
   text: string,
   facts: ResumeFacts,
   cacheScope: string,
-  caller?: CallerKeys,
+  options: ReadOptions = {},
 ): Promise<ResumeFacts> {
   try {
     return await extractStructured({
@@ -137,7 +152,7 @@ export async function hardenResumeFacts(
       // Same terms as extraction itself — see CACHE_TTL_MS.
       cacheTtlMs: CACHE_TTL_MS.hardening,
       cacheScope,
-      caller,
+      ...options,
     });
   } catch {
     return facts;
@@ -149,12 +164,11 @@ export async function parseResume(
   kind: ResumeFileKind,
   // Whose resume this is. Cached extractions are only ever served back to them.
   cacheScope: string,
-  // Their own provider keys, when they brought some.
-  caller?: CallerKeys,
+  options: ReadOptions = {},
 ): Promise<{ text: string; facts: ResumeFacts }> {
   const text = await extractResumeText(bytes, kind);
-  const rawFacts = await extractResumeFacts(text, cacheScope, caller);
-  const facts = await hardenResumeFacts(text, rawFacts, cacheScope, caller);
+  const rawFacts = await extractResumeFacts(text, cacheScope, options);
+  const facts = await hardenResumeFacts(text, rawFacts, cacheScope, options);
   // A name the resume does not present as theirs is left empty, and the agent
   // asks for it.
   return { text, facts: { ...facts, name: facts.name && nameInResume(text, facts.name) ? facts.name : null } };
