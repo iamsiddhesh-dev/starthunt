@@ -4,21 +4,14 @@
 // a real browser sends.
 
 export interface UploadResult {
-  ok: boolean;
-  error?: string;
   playback?: string;
-  notes?: string[];
   canSearch?: boolean;
   replacedResume?: boolean;
 }
 
 export function uploadNarration(label: string, result: UploadResult): string {
-  if (!result.ok) {
-    return `(system: my ${label} upload failed: ${result.error ?? "unknown error"}. tell me what to try.)`;
-  }
   return [
     `(system: i uploaded my ${label} and it parsed. here's what you extracted: ${result.playback ?? "profile built"})`,
-    (result.notes ?? []).length ? `(system note: ${(result.notes as string[]).join("; ")})` : "",
     result.canSearch === false
       ? "(system note: there still isn't enough to search on, so ask for whatever is missing.)"
       : "",

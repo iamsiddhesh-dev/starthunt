@@ -102,9 +102,12 @@ describe("saving a profile while the embedding service is down", () => {
     expect((await stored()).embedding).not.toBeNull();
   });
 
-  it("does not offer a search on a name alone", async () => {
+  it.each([
+    ["a name", { name: "Aarav" }],
+    ["a portfolio address", { portfolioUrl: "https://aarav.dev" }],
+  ])("does not offer a search on %s alone", async (_, input) => {
     cohere(true);
-    const saved = await saveProfile(USER, { name: "Aarav" });
+    const saved = await saveProfile(USER, input);
 
     expect(saved.canSearch).toBe(false);
     expect(calls).toBe(0);

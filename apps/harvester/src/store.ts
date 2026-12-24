@@ -3,7 +3,7 @@
 import { and, eq, notInArray, sql } from "drizzle-orm";
 import type { AnyDb } from "@starthunt/db";
 import { companies, jobs } from "@starthunt/db/schema";
-import { dedupeKey, normalizeWebsite, requiredYears, requiresActiveEnrollment } from "@starthunt/core";
+import { dedupeKey, normalizeWebsite, requiredYears, requiresActiveEnrollment, withoutNul } from "@starthunt/core";
 import { withDbRetry } from "./retry";
 import type { NormalizedJob, SourceCompany } from "./sources/types";
 
@@ -46,7 +46,7 @@ export async function setAts(
 }
 
 // Postgres text can't hold a NUL, and one would fail the whole chunk.
-const clean = (s: string | null) => (s === null ? null : s.replaceAll("\u0000", ""));
+const clean = (s: string | null) => (s === null ? null : withoutNul(s));
 
 /** A date from a board, or null when unreadable. A date ahead of now is read as now. */
 export function postedAt(d: Date | null, now: Date): Date | null {

@@ -44,6 +44,7 @@ const merged = (keptAccountResume: boolean) => ({
   movedConversations: 1,
   profileKept: "target" as const,
   keptAccountResume,
+  filled: false,
 });
 
 beforeEach(() => {

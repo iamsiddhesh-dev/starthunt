@@ -14,6 +14,7 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { applications, conversations, llmCache, profiles, runs, usageCounters, users } from "@/db/schema";
+import { saveProfile } from "@/lib/profile/save";
 import { reportError } from "@/lib/report";
 import { listUserFiles, removeFiles } from "@/lib/storage";
 
@@ -27,6 +28,8 @@ export type MergeResult =
       profileKept: "target" | "source" | "none";
       /** Both had a resume and the guest's was dropped, which the screen says. */
       keptAccountResume: boolean;
+      /** The account's profile took something it lacked from the guest's. */
+      filled: boolean;
     };
 
 export async function mergeUsers(fromAnonUserId: string, toUserId: string): Promise<MergeResult> {
@@ -36,8 +39,31 @@ export async function mergeUsers(fromAnonUserId: string, toUserId: string): Prom
   if (fromAnonUserId === toUserId) return { merged: false, reason: "same-user" };
 
   const result = await moveRows(fromAnonUserId, toUserId);
-  if (result.merged) await removeLeftFiles(fromAnonUserId, toUserId);
+  if (!result.merged) return result;
+  await removeLeftFiles(fromAnonUserId, toUserId);
+  if (result.filled) {
+    try {
+      await saveProfile(toUserId, {});
+    } catch (err) {
+      console.error(`[account] could not rebuild the profile of ${toUserId} after a merge:`, err);
+      reportError(err, "profile after merge");
+    }
+  }
   return result;
+}
+
+type Profile = typeof profiles.$inferSelect;
+
+/** The parts of `theirs` that `own` has nothing for. A resume moves whole or not at all. */
+function missingFrom(own: Profile, theirs: Profile): Partial<Profile> {
+  const { resumePath, resumeFilename, resumeUploadedAt, resumeText, resumeFacts } = theirs;
+  return {
+    ...(!own.resumeText && resumeText ? { resumePath, resumeFilename, resumeUploadedAt, resumeText, resumeFacts } : {}),
+    ...(!own.name && theirs.name ? { name: theirs.name } : {}),
+    ...(!own.github && theirs.github ? { github: theirs.github } : {}),
+    ...(!own.linkedinText && theirs.linkedinText ? { linkedinText: theirs.linkedinText } : {}),
+    ...(!own.portfolioUrl && theirs.portfolioUrl ? { portfolioUrl: theirs.portfolioUrl } : {}),
+  };
 }
 
 /**
@@ -91,17 +117,8 @@ function moveRows(fromAnonUserId: string, toUserId: string): Promise<MergeResult
     // The target's own profile wins when it has one, per SCALE-PLAN: they are
     // the established account, and their resume facts are the ones they have
     // been searching against.
-    const [targetProfile] = await tx
-      .select({ id: profiles.id, resume: profiles.resumeText })
-      .from(profiles)
-      .where(eq(profiles.userId, toUserId))
-      .limit(1);
-
-    const [sourceProfile] = await tx
-      .select({ id: profiles.id, resume: profiles.resumeText })
-      .from(profiles)
-      .where(eq(profiles.userId, fromAnonUserId))
-      .limit(1);
+    const [targetProfile] = await tx.select().from(profiles).where(eq(profiles.userId, toUserId)).limit(1);
+    const [sourceProfile] = await tx.select().from(profiles).where(eq(profiles.userId, fromAnonUserId)).limit(1);
 
     const winner = targetProfile ?? sourceProfile;
 
@@ -125,6 +142,14 @@ function moveRows(fromAnonUserId: string, toUserId: string): Promise<MergeResult
     if (winner && winner.id === sourceProfile?.id) {
       await tx.update(profiles).set({ userId: toUserId }).where(eq(profiles.id, winner.id));
     }
+
+    // What the account's profile has nothing of, it takes from the guest's: a
+    // resume attached a minute ago must not be lost to a profile holding a name.
+    const taken = targetProfile && sourceProfile ? missingFrom(targetProfile, sourceProfile) : {};
+    const filled = Object.keys(taken).length > 0;
+    // Skills, projects and the vector are built from these. The caller below
+    // builds them again, and until then a search makes the vector itself.
+    if (filled) await tx.update(profiles).set({ ...taken, embedding: null }).where(eq(profiles.id, targetProfile.id));
 
     // Anything still on the source. In practice this is the source's profile
     // when the target had one of its own; the app cannot create a second
@@ -219,7 +244,8 @@ function moveRows(fromAnonUserId: string, toUserId: string): Promise<MergeResult
       movedApplications: movedApplications.length,
       movedConversations: movedConversations.length,
       profileKept: targetProfile ? ("target" as const) : sourceProfile ? ("source" as const) : ("none" as const),
-      keptAccountResume: !!targetProfile?.resume && !!sourceProfile?.resume,
+      keptAccountResume: !!targetProfile?.resumeText && !!sourceProfile?.resumeText,
+      filled,
     };
   });
 }

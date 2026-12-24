@@ -99,8 +99,8 @@ async function upload(s: Session): Promise<string> {
   if (!res.ok) throw new Error(`/api/profile ${res.status}: ${JSON.stringify(json)}`);
   // Without this the searches never run and the timings are of something else,
   // which happens when the resume could not be read (a provider limit).
-  if (json.canSearch === false) throw new Error(`The resume did not give a searchable profile: ${JSON.stringify(json.notes)}`);
-  return uploadNarration("resume", { ...json, ok: true });
+  if (json.canSearch === false) throw new Error(`The resume did not give a searchable profile: ${JSON.stringify(json)}`);
+  return uploadNarration("resume", json);
 }
 
 const seconds = (ms: number | null) => (ms === null ? "-" : `${(ms / 1000).toFixed(1)}s`);
