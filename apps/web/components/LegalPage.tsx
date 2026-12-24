@@ -3,9 +3,10 @@
 
 import { button } from "@/components/buttons";
 import Contents from "@/components/legal/Contents";
+import PageLinks from "@/components/PageLinks";
 import { Wordmark } from "@/components/Wordmark";
 import type { Block, LegalDoc } from "@/lib/legal";
-import { CONTACT_EMAIL, PAGES, SOURCE_URL } from "@/lib/site";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 const WRAP = "mx-auto w-full max-md:px-5 md:w-[calc(100%-160px)] md:max-w-[1080px]";
 const LINK = "underline underline-offset-4 hover:text-white";
@@ -54,22 +55,6 @@ function Part({ block }: { block: Block }) {
       ))}
     </dl>
   );
-}
-
-function PageLinks({ current, more }: { current: string; more?: boolean }) {
-  const links = more
-    ? [...PAGES, { href: SOURCE_URL, name: "Source code" }, { href: `mailto:${CONTACT_EMAIL}`, name: "Contact" }]
-    : PAGES;
-  return links.map(({ href, name }) => (
-    <a
-      key={name}
-      href={href}
-      aria-current={name === current ? "page" : undefined}
-      className={`flex min-h-11 items-center ${name === current ? "text-bone" : "text-dim hover:text-white"}`}
-    >
-      {name}
-    </a>
-  ));
 }
 
 export default function LegalPage({ doc }: { doc: LegalDoc }) {

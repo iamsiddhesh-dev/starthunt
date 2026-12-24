@@ -655,3 +655,17 @@ the drawn error page is fetched only when there is an error.
 
 `pnpm --filter web measure:bundle`. Speed budgets pass: `/` downloads 240.2 KB
 of script on a first visit (budget 250), `/chat` 295.2 KB (budget 305).
+
+## Open roles on How it works
+
+2026-12-24: 19,361 active jobs (8,074 remote). `pnpm --filter harvester measure:harvest`.
+The page shows this count with its date; change the two and this entry together.
+
+| `/how-it-works`, first measurement | Phone | Desktop |
+|---|---|---|
+| Lighthouse score | 72 | 99 |
+| Script downloaded on a first visit | 218.6 KB | 218.6 KB |
+| Images downloaded | 441.8 KB | 343.5 KB |
+
+`pnpm --filter web measure:web -- --runs 3`. Lab numbers from a local server,
+taken before the headline stopped fading in.

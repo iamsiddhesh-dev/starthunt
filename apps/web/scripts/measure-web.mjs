@@ -1,4 +1,4 @@
-// How heavy and how busy the first screen and the chat are, in the installed Chrome:
+// How heavy and how busy the first screen, the chat and How it works are, in the installed Chrome:
 // Lighthouse (score, LCP, CLS), what is downloaded, and how hard the main thread
 // works while nobody touches the page.
 //
@@ -159,7 +159,10 @@ const report = { url: URL_, runs };
 try {
   report.screens = await measure(URL_);
   // With --url, only that page.
-  if (!flag("url", null)) report.chat = await measure(new URL("/chat", URL_).href);
+  if (!flag("url", null)) {
+    report.chat = await measure(new URL("/chat", URL_).href);
+    report.how = await measure(new URL("/how-it-works", URL_).href);
+  }
 } finally {
   stop();
 }
@@ -168,11 +171,12 @@ console.log(JSON.stringify(report, null, 2));
 if (process.argv.includes("--check")) {
   const budgets = JSON.parse(readFileSync(join("scripts", "web-budgets.json"), "utf8"));
   const over = [];
-  // "screens" is the first screen, "chat" is /chat.
-  for (const page of ["screens", "chat"]) {
+  // "screens" is the first screen, "chat" is /chat, "how" is /how-it-works.
+  const PATHS = { screens: "", chat: "/chat ", how: "/how-it-works " };
+  for (const page of Object.keys(PATHS)) {
     for (const [screen, limits] of Object.entries(report[page] ? budgets[page] : {})) {
       const got = { ...report[page][screen].lighthouse, ...report[page][screen].downloads, ...report[page][screen].idle };
-      const where = page === "chat" ? `/chat ${screen}` : screen;
+      const where = PATHS[page] + screen;
       for (const [name, limit] of Object.entries(limits)) {
         // A score must be at least its figure; everything else at most.
         const ok = name === "score" ? got[name] >= limit : got[name] <= limit;

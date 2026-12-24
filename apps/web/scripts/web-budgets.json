@@ -39,5 +39,25 @@
       "fontKb": 120,
       "mainThreadMs": 3000
     }
+  },
+  "how": {
+    "phone": {
+      "score": 55,
+      "lcpMs": 5000,
+      "cls": 0.05,
+      "scriptKb": 235,
+      "imageKb": 480,
+      "fontKb": 145,
+      "mainThreadMs": 1500
+    },
+    "desktop": {
+      "score": 85,
+      "lcpMs": 2500,
+      "cls": 0.05,
+      "scriptKb": 235,
+      "imageKb": 380,
+      "fontKb": 145,
+      "mainThreadMs": 1500
+    }
   }
 }
