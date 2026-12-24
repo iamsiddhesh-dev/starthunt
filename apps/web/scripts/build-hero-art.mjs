@@ -27,10 +27,11 @@ const svg = (width, height, viewBox, body) =>
 
 // Water seen at an angle: flat ellipses, brightest by the paw, the outer ones
 // broken into arcs.
-function rings(count) {
+// `drawn` leaves off the outer rings and keeps the others as bright as before.
+function rings(count, drawn = count) {
   let body = "";
   let reach = 0;
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < drawn; i++) {
     const rx = 46 * 1.205 ** i;
     const t = i / (count - 1);
     const [h1, h2, h3] = [1, 2, 3].map((k) => hash(i * 5 + k));
@@ -48,12 +49,14 @@ function rings(count) {
 
 // One layer of grass as a strip that repeats sideways. `tall` is the height of
 // the layer; a few blades stand above it, so the picture is 1.35 times that.
-// CSS sets the same ratio (components/hunt/hero.module.css).
-function grass({ width, tall, count, opacity, stroke, seed }) {
+// CSS sets the same ratio (components/hunt/hero.module.css). `half` draws every
+// second blade, so the two halves can sway apart.
+function grass({ width, tall, count, opacity, stroke, seed, half: part }) {
   const height = Math.round(tall * 1.35);
   const blades = Math.round(count * Math.max(0.65, Math.min(2.2, width / 420)));
   let body = "";
   for (let i = 0; i < blades; i++) {
+    if (part !== undefined && i % 2 !== part) continue;
     const s = seed * 7919 + i * 13;
     const [h1, h2, h3, h4, h5] = [1, 2, 3, 4, 5].map((k) => hash(s + k));
     const at = -20 + ((i + h1 * 0.95) / blades) * (width + 40);
@@ -79,16 +82,23 @@ function grass({ width, tall, count, opacity, stroke, seed }) {
 }
 
 const drawings = {
-  "rings-desktop": rings(22),
+  // The outer ten of the 22 ran into the words.
+  "rings-desktop": rings(22, 12),
   "rings-tablet": rings(17),
   "rings-phone": rings(11),
-  "grass-back-desktop": grass({ width: 1440, tall: 135, count: 46, opacity: 0.3, stroke: 1.5, seed: 1 }),
-  "grass-front-desktop": grass({ width: 1440, tall: 216, count: 34, opacity: 0.62, stroke: 2.4, seed: 40 }),
-  "grass-back-tablet": grass({ width: 834, tall: 156, count: 38, opacity: 0.3, stroke: 1.4, seed: 1 }),
-  "grass-front-tablet": grass({ width: 834, tall: 234, count: 26, opacity: 0.6, stroke: 2.2, seed: 40 }),
-  "grass-back-phone": grass({ width: 390, tall: 101, count: 30, opacity: 0.32, stroke: 1.4, seed: 1 }),
-  "grass-front-phone": grass({ width: 390, tall: 152, count: 20, opacity: 0.6, stroke: 2.1, seed: 40 }),
 };
+const layers = {
+  "grass-back-desktop": { width: 1440, tall: 135, count: 46, opacity: 0.3, stroke: 1.5, seed: 1 },
+  "grass-front-desktop": { width: 1440, tall: 216, count: 34, opacity: 0.62, stroke: 2.4, seed: 40 },
+  "grass-back-tablet": { width: 834, tall: 156, count: 38, opacity: 0.3, stroke: 1.4, seed: 1 },
+  "grass-front-tablet": { width: 834, tall: 234, count: 26, opacity: 0.6, stroke: 2.2, seed: 40 },
+  "grass-back-phone": { width: 390, tall: 101, count: 30, opacity: 0.32, stroke: 1.4, seed: 1 },
+  "grass-front-phone": { width: 390, tall: 152, count: 20, opacity: 0.6, stroke: 2.1, seed: 40 },
+};
+for (const [name, layer] of Object.entries(layers)) {
+  drawings[`${name}-a`] = grass({ ...layer, half: 0 });
+  drawings[`${name}-b`] = grass({ ...layer, half: 1 });
+}
 for (const [name, body] of Object.entries(drawings)) writeFileSync(join(OUT, `${name}.svg`), body);
 
 // The chat's bottom edge: two thin layers of grass, cropped to fit any width.

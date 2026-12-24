@@ -58,8 +58,8 @@ input:focus-visible {
   display: none;
 }
 
-/* The chat's motion. Each answers something that happened; the rings and the ink
-   lines are the only loops, and only while something is being done. */
+/* The chat's motion. Each answers something that happened, apart from the grass
+   and blossoms, which live on their own. */
 
 .rise {
   animation: rise 0.55s var(--ease-out-soft) backwards;
@@ -221,8 +221,31 @@ input:focus-visible {
   }
 }
 
+/* The blossoms open, then breathe. */
 .bloom {
-  animation: bloom 1.1s 0.25s var(--ease-out-soft) backwards;
+  animation:
+    bloom 1.1s 0.25s var(--ease-out-soft) backwards,
+    breathe-bloom 6s 1.35s ease-in-out infinite;
+}
+
+@keyframes breathe-bloom {
+  50% {
+    transform: scale(1.07) rotate(4deg);
+  }
+}
+
+.grass-wind {
+  transform-origin: 50% 100%;
+  animation: wind 6s ease-in-out infinite alternate;
+}
+
+@keyframes wind {
+  from {
+    transform: skewX(-2deg);
+  }
+  to {
+    transform: skewX(2deg);
+  }
 }
 
 @keyframes bloom {

@@ -1,6 +1,6 @@
-// The first screen. It is all still pictures and CSS: one layout per width, chosen
-// by media queries, so the server sends the right one and nothing is measured or
-// moved by script until the tap.
+// The first screen. It is pictures and CSS: one layout per width, chosen by
+// media queries, so the server sends the right one. The grass, petals and the
+// tiger's breathing are CSS animations; no script runs until the tap.
 
 import type { Ref } from "react";
 import { hash } from "@/lib/anim/hash";
@@ -10,15 +10,23 @@ import styles from "./hero.module.css";
 
 const PETAL = "M0 0C-5.2-3.6-7.6-10.4-3.6-14.6L0-12.4L3.6-14.6C7.6-10.4 5.2-3.6 0 0Z";
 
-// Blossom petals, caught mid-fall. Phones show the first six.
+// Blossom petals, falling. Phones show the first six. Each starts part of the
+// way down, where it also stays for someone who asked for less motion.
 const PETALS = Array.from({ length: 12 }, (_, i) => {
-  const [h1, h2, h3, h4] = [1, 2, 3, 4].map((k) => hash(i * 9 + k));
+  const [h1, h2, h3, h4, h5, h6] = [1, 2, 3, 4, 5, 6].map((k) => hash(i * 9 + k));
+  const y = (0.06 + h4 * 0.76) * 100;
+  const seconds = 13 + h2 * 13;
   return {
     x: `${(((i + h3) / 12) * 100).toFixed(2)}%`,
-    y: `${((0.06 + h4 * 0.76) * 100).toFixed(2)}%`,
-    scale: ((7 + h1 * 13) / 18).toFixed(2),
+    y: y.toFixed(2),
+    size: (7 + h1 * 13).toFixed(1),
     turn: (h2 * 360).toFixed(1),
     opacity: (0.16 + h1 * 0.4).toFixed(2),
+    seconds: seconds.toFixed(2),
+    // The fall runs from 12vh above the screen to 12vh below it.
+    delay: (-((y + 12) / 124) * seconds).toFixed(2),
+    drift: ((h5 - 0.5) * 260).toFixed(0),
+    spin: ((h6 - 0.5) * 900).toFixed(0),
   };
 });
 
@@ -54,13 +62,35 @@ export default function HeroStage({
       <div className={styles.scrim} aria-hidden />
 
       <div className={`${styles.grass} ${styles.grassFront} z-20`} aria-hidden />
-      <svg className="pointer-events-none absolute inset-0 z-20 h-full w-full" aria-hidden>
+      <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-hidden>
         {PETALS.map((p, i) => (
-          <svg key={i} x={p.x} y={p.y} overflow="visible" className={i >= 6 ? "max-md:hidden" : undefined}>
-            <path d={PETAL} fill="var(--color-bone)" opacity={p.opacity} transform={`rotate(${p.turn}) scale(${p.scale})`} />
-          </svg>
+          <div
+            key={i}
+            className={`${styles.petal} ${i >= 6 ? "max-md:hidden" : ""}`}
+            style={
+              {
+                left: p.x,
+                top: `${p.y}%`,
+                animationDuration: `${p.seconds}s`,
+                animationDelay: `${p.delay}s`,
+                "--y": `${p.y}vh`,
+                "--drift": `${p.drift}px`,
+                "--spin": `${p.spin}deg`,
+              } as React.CSSProperties
+            }
+          >
+            <svg
+              width={p.size}
+              height={p.size}
+              viewBox="-9 -16 18 18"
+              className="block"
+              style={{ transform: `rotate(${p.turn}deg)`, opacity: p.opacity }}
+            >
+              <path d={PETAL} fill="var(--color-bone)" />
+            </svg>
+          </div>
         ))}
-      </svg>
+      </div>
 
       <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-4 px-7 pb-[16vh] md:inset-y-0 md:right-auto md:w-full md:justify-center md:gap-6 md:px-[10vw] md:pb-0 lg:px-[12vw]">
         <div className={`${styles.soft} flex items-center gap-[9px]`}>

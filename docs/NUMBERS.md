@@ -586,3 +586,16 @@ is the change that draws the first screen with still art and CSS. Both with
 | Phone and desktop | 329.6 KB | 229 KB | `measure:web`, `scriptKb` (the chat's code is fetched when the page is idle) |
 
 One run, not a median: a download size does not change between runs.
+
+## The first screen moves again
+
+2026-12-24. The grass sways and petals fall again, with CSS `transform` and
+`opacity` only, and the tiger sits wholly on a wide screen.
+
+| Main thread busy in 10 idle seconds, CPU slowed 4x | Old page | Still art | With movement |
+|---|---|---|---|
+| Phone | 7,544 ms | 39 ms | 211 ms |
+| Desktop | 9,503 ms | 50 ms | 437 ms |
+
+`pnpm --filter web measure:web -- --runs 3`. Lighthouse scored 83 on the phone
+profile and 99 on desktop in the same run.

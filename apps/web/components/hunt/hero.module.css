@@ -74,28 +74,98 @@
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.05'/%3E%3C/svg%3E");
 }
 
-/* Strips that repeat sideways. The height is 1.35 times the layer, for the
-   blades that stand above it. */
+/* Grass: strips that repeat sideways, 1.35 times the layer's height for the
+   blades that stand above it. Each layer is two halves that lean in the wind out
+   of step; only `transform` changes, so it costs the main thread nothing. */
 .grass {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
   pointer-events: none;
+}
+
+.grass::before,
+.grass::after {
+  content: "";
+  position: absolute;
+  /* Wider than the screen, so a leaning strip leaves no gap at the sides. */
+  inset: 0 -3%;
   background-repeat: repeat-x;
   background-position: left bottom;
   background-size: auto 100%;
   /* Drawn scaled down, the bottom row of a tile bleeds into its top row. */
   clip-path: inset(4px 0 0 0);
+  transform-origin: 50% 100%;
+  animation: sway 6.5s ease-in-out infinite alternate;
+}
+
+.grass::after {
+  animation-duration: 4.8s;
+  animation-delay: -2.1s;
+}
+
+.grassFront::before {
+  animation-duration: 5.6s;
+  animation-delay: -1.2s;
+}
+
+.grassFront::after {
+  animation-duration: 4.2s;
+  animation-delay: -3s;
+}
+
+@keyframes sway {
+  from {
+    transform: skewX(-2deg);
+  }
+  to {
+    transform: skewX(2deg);
+  }
 }
 
 .grassBack {
   height: 16.2vh;
-  background-image: url("/hero/grass-back-phone.svg");
+}
+
+.grassBack::before {
+  background-image: url("/hero/grass-back-phone-a.svg");
+}
+
+.grassBack::after {
+  background-image: url("/hero/grass-back-phone-b.svg");
 }
 
 .grassFront {
   height: 24.3vh;
-  background-image: url("/hero/grass-front-phone.svg");
+}
+
+.grassFront::before {
+  background-image: url("/hero/grass-front-phone-a.svg");
+}
+
+.grassFront::after {
+  background-image: url("/hero/grass-front-phone-b.svg");
+}
+
+/* Blossom petals, falling. Each sits at its own spot when nothing moves. */
+.petal {
+  position: absolute;
+  animation: fall linear infinite;
+}
+
+@keyframes fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, calc(-12vh - var(--y)), 0) rotate(0deg);
+  }
+  8%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), calc(112vh - var(--y)), 0) rotate(var(--spin));
+  }
 }
 
 .scrim,
@@ -239,12 +309,26 @@
 
   .grassBack {
     height: 18.9vh;
-    background-image: url("/hero/grass-back-tablet.svg");
+  }
+
+  .grassBack::before {
+    background-image: url("/hero/grass-back-tablet-a.svg");
+  }
+
+  .grassBack::after {
+    background-image: url("/hero/grass-back-tablet-b.svg");
   }
 
   .grassFront {
     height: 28.35vh;
-    background-image: url("/hero/grass-front-tablet.svg");
+  }
+
+  .grassFront::before {
+    background-image: url("/hero/grass-front-tablet-a.svg");
+  }
+
+  .grassFront::after {
+    background-image: url("/hero/grass-front-tablet-b.svg");
   }
 
   .scrim {
@@ -254,12 +338,24 @@
 
 @media (min-width: 1024px) {
   .hero {
-    --edge: min(116vh, 62vw);
+    --edge: min(96vh, 58vw);
   }
 
+  /* All of the tiger is on screen: the picture has a margin of about 4% on the
+     right and none at the bottom. */
   .box {
-    right: -12vh;
-    bottom: -14vh;
+    right: -1vw;
+    bottom: 4vh;
+  }
+
+  /* As wide as fits between the raised paw and the words. The paw is at
+     101vw - 0.7 edge; the words end at 12vw + 384px. */
+  .rings {
+    width: clamp(
+      calc(var(--edge) * 0.6),
+      calc((89vw - var(--edge) * 0.7 - 384px) * 2),
+      calc(var(--edge) * 1.15)
+    );
   }
 
   .glow {
@@ -280,17 +376,32 @@
 
   .grassBack {
     height: 20.25vh;
-    background-image: url("/hero/grass-back-desktop.svg");
+  }
+
+  .grassBack::before {
+    background-image: url("/hero/grass-back-desktop-a.svg");
+  }
+
+  .grassBack::after {
+    background-image: url("/hero/grass-back-desktop-b.svg");
   }
 
   .grassFront {
     height: 32.4vh;
-    background-image: url("/hero/grass-front-desktop.svg");
+  }
+
+  .grassFront::before {
+    background-image: url("/hero/grass-front-desktop-a.svg");
+  }
+
+  .grassFront::after {
+    background-image: url("/hero/grass-front-desktop-b.svg");
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero *,
+  .hero *::before,
   .hero *::after {
     animation: none !important;
     transition: none !important;
