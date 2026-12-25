@@ -21,6 +21,7 @@ const flag = (name: string) => {
 };
 const MODEL = flag("--model") ?? "openai/gpt-oss-120b";
 const TRIES = Number(flag("--tries") ?? 2);
+const ONLY = flag("--case");
 const TOKENS_A_MINUTE = 8_000;
 
 interface Run {
@@ -95,7 +96,7 @@ async function live(label: string) {
   for (let n = 1; n <= TRIES; n++) {
     for (const c of CASES) {
       const key = `${c.id}#${n}`;
-      if (key in run.replies) continue;
+      if (key in run.replies || (ONLY && ONLY !== c.id)) continue;
       for (let attempt = 1; ; attempt++) {
         await sleep(Math.max(0, nextAt - Date.now()));
         const started = Date.now();
@@ -125,9 +126,11 @@ async function live(label: string) {
 function score(run: Run) {
   let written = 0;
   let flagged = 0;
+  let searched = 0;
   const lines: string[] = [];
   for (const [key, reply] of Object.entries(run.replies)) {
     const c = CASES.find((x) => key.startsWith(`${x.id}#`));
+    if (reply.startsWith("(no words, called searchJobs")) searched++;
     if (!c || reply.startsWith("(no words")) continue;
     written++;
     const found = flags(c, reply, run.given[c.id]);
@@ -137,6 +140,8 @@ function score(run: Run) {
     }
   }
   console.log(`${run.label} (${run.model}): ${flagged} of ${written} written replies flagged`);
+  // None of the messages asks for one, and each costs them a daily search.
+  if (searched) console.log(`  started a search nobody asked for: ${searched}`);
   for (const line of lines) console.log(line);
 }
 
