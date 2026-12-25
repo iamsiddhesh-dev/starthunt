@@ -28,7 +28,7 @@
       "scriptKb": 305,
       "imageKb": 20,
       "fontKb": 120,
-      "mainThreadMs": 3000
+      "mainThreadMs": 1000
     },
     "desktop": {
       "score": 85,
@@ -37,7 +37,7 @@
       "scriptKb": 305,
       "imageKb": 20,
       "fontKb": 120,
-      "mainThreadMs": 3000
+      "mainThreadMs": 1000
     }
   },
   "how": {

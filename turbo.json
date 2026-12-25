@@ -10,6 +10,9 @@
     "lint": {},
     "test": {},
     "build": {
+      // Both write apps/web/.next, and side by side one could read the other's
+      // half-written files ("Cannot find module './routes.js'").
+      "dependsOn": ["typecheck"],
       "env": ["NEXT_PUBLIC_*", "SENTRY_*"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     }
