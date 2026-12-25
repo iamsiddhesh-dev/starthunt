@@ -63,20 +63,17 @@ The first four are tests on made-up people, stand-in models or a drill, so that 
 ## How it works
 
 ```mermaid
-flowchart LR
-    you([you]) --> web["web app and API<br/>next.js on vercel, mumbai"]
-    web <--> pg[("postgres on supabase<br/>jobs and vectors, chats,<br/>limits, saved turns")]
-    web --> router["model router"]
-    router --> llm["groq, then<br/>cloudflare workers ai"]
-    web -->|"your profile's vector"| cohere["cohere"]
-    cron["cloudflare cron<br/>once a day"] --> gh["harvester<br/>github actions"]
-    boards["greenhouse, lever, ashby,<br/>workable, recruitee"] --> gh
+flowchart TD
+    you([you]) <--> web["<b>web app and API</b><br/>Next.js on Vercel, Mumbai"]
+    cron["<b>once a day</b><br/>Cloudflare cron"] --> gh["<b>harvester</b><br/>GitHub Actions"]
+    boards["<b>companies' hiring systems</b><br/>Greenhouse, Lever, Ashby and more"] --> gh
+    web --> models["<b>model router</b><br/>Groq, then Cloudflare"]
+    web <--> pg[("<b>Postgres on Supabase</b><br/>jobs, vectors, chats, limits")]
     gh -->|"new and closed jobs"| pg
-    gh -->|"daily email, if you ask"| you
 ```
 
 - **The model decides when to act, and code does the acting.** Searching, saving a profile and recording an application are functions with their own checks.
-- **One SQL query does the first ranking,** in the database, so vectors never leave it.
+- **One SQL query does the first ranking,** in the database, so the jobs' vectors never leave it.
 - **Callers name a task, never a model.** One package picks the model, moves on when it is busy and records every try.
 - **It all runs on free tiers.**
 
