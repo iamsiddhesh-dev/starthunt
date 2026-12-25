@@ -746,10 +746,22 @@ rows were measured with the older rules.
 - Of all jobs graded 2 or 3 the rules now drop one: "Americas" as its place, and
   Europe only in its text.
 
-**Not shipped:** the re-rank prompt with a leftover note and a "he" taken out. It
-scored 0.625 and 0.600 precision@10 against 0.675 twice for the wording in use
-(`eval:ranking -- --replay neutral neutral2`). The new rules were on in these runs
-and off in the older ones, so not all of the gap is down to the words.
+The re-rank under the new rules, the same model and settings as the live site:
+
+| Setup | precision@10 | nDCG@10 | recall@10 | Runs |
+|---|---|---|---|---|
+| Vector order after all gates | 0.600 | 0.693 | 0.392 | offline |
+| Re-rank, the wording in use | 0.625 | 0.661 | 0.428 | `rules`, one run |
+| Re-rank, a leftover note and a "he" taken out | 0.625, 0.600 | 0.636, 0.648 | 0.392, 0.378 | `neutral`, `neutral2` |
+
+- With the older rules the wording in use scored 0.675 twice. One job in 40 is
+  0.025, and scores move by 8 to 10 points a job between two runs of one setup, so
+  0.625 against 0.675 or 0.600 is not a clear difference.
+- **The re-rank stays,** though it has not clearly beaten vector order here. It
+  also writes the reason, the gaps and what to lead with on each card, and its
+  score hides weak matches. Vector order can do none of that.
+- **The cleaner wording waits.** It needs a second run of the wording in use to
+  compare with, and ships if its mean precision is at most 0.025 lower.
 
 ## Job vectors that no longer match the job
 

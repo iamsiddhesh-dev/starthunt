@@ -46,7 +46,8 @@ describe("ranking eval", () => {
     // 0.675 bar of the two Cohere runs above.
     ["fenced", ["0.675", "0.652", "0.456"]],
     ["fenced2", ["0.525", "0.626", "0.331"]],
-    // Its wording tidied, not shipped for the same reason.
+    // Under the newer job rules: the wording in use, then the same one tidied.
+    ["rules", ["0.625", "0.661", "0.428"]],
     ["neutral", ["0.625", "0.636", "0.392"]],
     ["neutral2", ["0.600", "0.648", "0.378"]],
   ])("replays the saved run %s", async (label, expected) => {
