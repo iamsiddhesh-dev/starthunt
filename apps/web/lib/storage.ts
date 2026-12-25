@@ -23,22 +23,6 @@ export async function uploadResume(
   return path;
 }
 
-export async function getResumeBytes(path: string): Promise<Uint8Array> {
-  const { data, error } = await supabase.storage
-    .from(RESUMES_BUCKET)
-    .download(path);
-  if (error) throw error;
-  return new Uint8Array(await data.arrayBuffer());
-}
-
-export async function signedUrl(path: string, ttlSeconds: number): Promise<string> {
-  const { data, error } = await supabase.storage
-    .from(RESUMES_BUCKET)
-    .createSignedUrl(path, ttlSeconds);
-  if (error) throw error;
-  return data.signedUrl;
-}
-
 /**
  * Remove specific objects. Used when a resume is replaced: uploadResume writes a
  * new random path every time and only the newest one is kept in

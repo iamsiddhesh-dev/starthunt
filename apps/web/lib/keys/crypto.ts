@@ -1,4 +1,4 @@
-// AES-256-GCM for the provider API keys users hand us (SCALE-PLAN Phase D.1).
+// AES-256-GCM for the provider API keys users hand us.
 //
 // This is the only place in the codebase that holds someone else's credential.
 // The rules that follow from that:
@@ -22,7 +22,7 @@
 // isn't one, because the recovery is simply to ask users to re-enter a key we
 // were never supposed to be able to read anyway.
 
-import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 const ALGORITHM = "aes-256-gcm";
 const VERSION = 1;
@@ -131,8 +131,7 @@ export function decryptApiKey(payload: string, userId: string, provider: string)
     if (buf.length < 1 + IV_BYTES + TAG_BYTES) return null;
 
     const version = buf[0];
-    // timingSafeEqual is overkill for a version byte, but the comparison below
-    // for the tag is done by GCM itself — this is just an explicit gate so an
+    // The tag is checked by GCM itself. This is an explicit gate so an
     // unknown version can never be fed to the v1 parser.
     if (version !== VERSION) {
       console.error(`[keys] stored key has unknown payload version ${version}; ignoring it.`);
@@ -160,15 +159,4 @@ export function decryptApiKey(payload: string, userId: string, provider: string)
 export function maskKey(plaintext: string): string {
   const trimmed = plaintext.trim();
   return trimmed.length < 12 ? "••••" : `••••${trimmed.slice(-4)}`;
-}
-
-/**
- * Constant-time equality, for comparing a submitted key against one already
- * stored without leaking how much of it matched via timing.
- */
-export function sameKey(a: string, b: string): boolean {
-  const ab = Buffer.from(a, "utf8");
-  const bb = Buffer.from(b, "utf8");
-  if (ab.length !== bb.length) return false;
-  return timingSafeEqual(ab, bb);
 }

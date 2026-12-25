@@ -1,4 +1,4 @@
-// Phase 6 — persist a completed search as a `runs` row + one `matches` row per
+// Persist a completed search as a `runs` row + one `matches` row per
 // result, so each result carries a real matches.id that a draft can reference
 // (db/schema.ts: drafts.matchId → matches.id → runs.id, the §6 data model).
 //

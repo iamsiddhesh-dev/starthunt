@@ -1,5 +1,5 @@
-// Everything the "your usage" panel renders, in one request (SCALE-PLAN Phase
-// D). One endpoint rather than three because the panel opens as a unit and
+// Everything the "your usage" panel renders, in one request.
+// One endpoint rather than three because the panel opens as a unit and
 // three round trips would show it assembling itself piece by piece.
 //
 // Reports only. Nothing here counts a use, stores a key, or changes a thread —

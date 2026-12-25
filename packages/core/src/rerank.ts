@@ -36,8 +36,8 @@ export function chunk<T>(arr: T[], size: number): T[][] {
 // Stage 3 — LLM re-rank
 // ---------------------------------------------------------------------------
 
-// Exported for scripts/probe-providers.ts. SCALE-PLAN requires every new
-// provider to be verified against a REAL schema from this codebase rather than
+// Exported for scripts/probe-providers.ts. Every new
+// provider is checked against a REAL schema from this codebase rather than
 // a toy one, and this is the harder of the two real ones — a model that passes
 // a flat probe can still score 0/3 here (lib/llm/index.ts:96 documents exactly
 // that happening in production).
@@ -127,7 +127,7 @@ export const RERANK_PROMPT_ID = "rerank@1";
 // Exported for scripts/measure-tokens.ts and scripts/compare-rerank.ts, which
 // must count and send the exact prompt production sends.
 export function rerankPrompt(profile: MatchProfile, ranked: Ranked[]): string {
-  // Order matters for cost, not just clarity (Phase 1a). Groq caches the
+  // Order matters for cost, not just clarity. Groq caches the
   // longest identical prefix of a prompt and cached tokens do not count against
   // its limits. The instructions are the same for every user, so they go
   // first; the profile is the same for every batch of one search, so it comes

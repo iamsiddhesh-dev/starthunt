@@ -1,5 +1,5 @@
-// Deletes llm_cache rows that no caller can read any more (SCALE-PLAN Phase
-// D.5). The TTL on this table is enforced ONLY on read — readCache() filters on
+// Deletes llm_cache rows that no caller can read any more.
+// The TTL on this table is enforced ONLY on read — readCache() filters on
 // `created_at > now() - ttl` and nothing has ever deleted the rows that fail
 // that test, so the table grows forever against a 500 MB free-tier database.
 //
@@ -25,7 +25,7 @@
 // API call and possibly a wrong answer, so the conservative direction is the
 // cheap one.
 //
-// Runs from .github/workflows/embed-jobs.yml alongside the Phase C conversation
+// Runs from .github/workflows/embed-jobs.yml alongside the conversation
 // sweep, for the same reasons: that workflow already runs every 6 hours against
 // the same DATABASE_URL, and it exists partly to stop the Supabase project
 // auto-pausing after 7 days idle. Idempotent and cheap — one statement.
@@ -43,8 +43,7 @@ import { CACHE_TTL_MS } from "@/lib/llm/cache";
 // Test hook, mirroring ARCHIVE_RETENTION_DAYS in sweep-conversations.ts. When
 // set, EVERY task is aged out on this one number instead of its own, which is
 // the only practical way to watch the sweep delete a row that was seeded
-// seconds ago (SCALE-PLAN's verification: "run the sweep against a seeded old
-// row, confirm it's gone and a fresh row survives"). Must never be set in the
+// seconds ago while a fresh one survives. Must never be set in the
 // workflow or on Vercel — it defeats the per-task design above, which is why
 // the run prints a warning when it is active.
 const OVERRIDE_SECONDS = process.env.LLM_CACHE_MAX_AGE_SECONDS;

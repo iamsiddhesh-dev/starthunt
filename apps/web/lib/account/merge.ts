@@ -114,7 +114,7 @@ function moveRows(fromAnonUserId: string, toUserId: string): Promise<MergeResult
     // two rows would mean the agent reads an arbitrary one per query — greeting
     // someone by the wrong name on one turn and the right one on the next.
     //
-    // The target's own profile wins when it has one, per SCALE-PLAN: they are
+    // The target's own profile wins when it has one: they are
     // the established account, and their resume facts are the ones they have
     // been searching against.
     const [targetProfile] = await tx.select().from(profiles).where(eq(profiles.userId, toUserId)).limit(1);
@@ -135,7 +135,7 @@ function moveRows(fromAnonUserId: string, toUserId: string): Promise<MergeResult
 
     // matches hang off runs.run_id and drafts off matches.match_id, so both
     // follow the runs across without being touched. That two-hop chain is also
-    // what the Phase 0 tenancy check joins through, which means those job cards
+    // what the ownership check joins through, which means those job cards
     // become readable by the target account and stop being readable by the
     // anonymous one — exactly the intent.
 
@@ -184,7 +184,7 @@ function moveRows(fromAnonUserId: string, toUserId: string): Promise<MergeResult
       .where(eq(conversations.userId, fromAnonUserId))
       .returning({ id: conversations.id });
 
-    // Quota counters (Phase D). Anonymous visitors DO accumulate these — every
+    // Quota counters. Anonymous visitors DO accumulate these — every
     // chat turn calls consume() and the anonymous limit is 10, not 0 — so
     // usage_counters.user_id is a live NO ACTION reference to the row about to
     // be deleted, exactly like conversations above. Forgetting it makes the
@@ -234,8 +234,8 @@ function moveRows(fromAnonUserId: string, toUserId: string): Promise<MergeResult
     await tx.delete(users).where(and(eq(users.id, fromAnonUserId), ne(users.id, toUserId)));
 
     // The Supabase auth user behind the anonymous session is deliberately left
-    // alone: deleting it needs the service-role admin API, and Phase C owns
-    // that in lib/account/delete.ts. It is now an auth user with no `users`
+    // alone: deleting it needs the service-role admin API, and only
+    // lib/account/delete.ts does that. It is now an auth user with no `users`
     // row, which still counts toward the 50,000 MAU free tier.
 
     return {

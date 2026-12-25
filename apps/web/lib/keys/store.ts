@@ -1,4 +1,4 @@
-// Reading and writing users' own provider keys (SCALE-PLAN Phase D.1).
+// Reading and writing users' own provider keys.
 //
 // The ONLY module that decrypts. Everything else — routes, the chat agent,
 // lib/llm — deals in either the masked summary type below or an opaque
@@ -18,7 +18,7 @@ import type { ProviderName } from "@/lib/llm";
 
 // Providers a user may bring a key for. Only Groq: it is the TPM-capped path
 // every chat turn runs through, it is free, and it needs no card. Cerebras and
-// Gemini were accepted until Phase 1a removed them from every chain; a stored
+// Gemini were accepted until they were removed from every chain; a stored
 // key for either is now ignored by listKeys and keyringFor below.
 export const BYOK_PROVIDERS = ["groq"] as const;
 export type ByokProvider = (typeof BYOK_PROVIDERS)[number];

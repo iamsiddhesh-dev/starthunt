@@ -109,3 +109,11 @@ test("a broken unsubscribe link says so, and moves only for those who want it to
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   expect(errors).toEqual([]);
 });
+
+test("a follow-up that could not be marked as sent stays, and says so", async ({ page }) => {
+  await openChat(page, { followupFails: true });
+  await page.getByRole("button", { name: "1 follow-up due" }).click();
+  await page.getByRole("button", { name: "Mark sent" }).click();
+  await expect(page.getByText("Couldn't save that. Try again.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark sent" })).toBeEnabled();
+});

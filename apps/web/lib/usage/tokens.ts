@@ -1,4 +1,4 @@
-// Daily token budgets: per user, and a soft cap for the whole site (Phase 1a).
+// Daily token budgets: per user, and a soft cap for the whole site.
 //
 // The request quotas in quota.ts count turns and searches, but what runs out
 // first is tokens: Groq gives each model 200,000 a day, and one search can cost

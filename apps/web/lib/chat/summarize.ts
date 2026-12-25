@@ -3,7 +3,7 @@
 // growing with every message (the chat route was resending the whole thread
 // every turn, which compounds quickly on an 8000 TPM key).
 //
-// ROLLING, since Phase B. The stateless version summarized every message older
+// ROLLING. The first version summarized every message older
 // than the raw window on every single turn and then threw the result away — at
 // turn 40 that is a fresh summary of 28 messages, every turn, competing with
 // the reply itself for the same 8k TPM budget. Now the summary is stored on the

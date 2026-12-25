@@ -1,5 +1,5 @@
-// Hard-deletes archived conversations once they are old enough (SCALE-PLAN
-// Phase C.1). "New chat" only sets archived_at — the thread and every message
+// Hard-deletes archived conversations once they are old enough.
+// "New chat" only sets archived_at — the thread and every message
 // in it stay exactly where they were, which is what makes reset genuinely
 // different from delete. This is what eventually clears them out.
 //
@@ -26,7 +26,7 @@ import { db } from "@/lib/db";
 import { sql } from "drizzle-orm";
 
 // Overridable so the sweep can be tested against a shorter window without
-// editing the file, but the default is the 30 days SCALE-PLAN specifies.
+// editing the file, but the default is 30 days.
 const RETENTION_DAYS = Number(process.env.ARCHIVE_RETENTION_DAYS ?? 30);
 
 async function main() {

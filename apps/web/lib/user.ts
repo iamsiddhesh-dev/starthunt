@@ -15,7 +15,7 @@
 // session rather than nothing at all.
 //
 // The signature is load-bearing. Six call sites across five routes call this
-// and none of them changed in Phase A; keep it `(): Promise<string>`.
+// and none of them pass anything; keep it `(): Promise<string>`.
 
 import { cookies } from "next/headers";
 import { and, eq } from "drizzle-orm";
@@ -86,8 +86,8 @@ function identityFromMetadata(
   // picture sat in auth.identities.identity_data instead. Supabase copies a
   // provider's profile fields into user_metadata on a fresh sign-up, not on a
   // link to an existing (anonymous) user. So this function's return is
-  // routinely null for both fields on exactly the path Phase A's whole design
-  // is built around; do not rely on it alone. See applyIdentityProfile below,
+  // routinely null for both fields on exactly the path most sign-ins
+  // take; do not rely on it alone. See applyIdentityProfile below,
   // which reads the identity's own data instead and is what actually fills
   // these in after the anonymous -> Google upgrade.
   return {
@@ -118,7 +118,7 @@ export async function applyIdentityProfile(
   // Anonymous sessions carry an "anonymous" pseudo-identity with no useful
   // profile data. The real one — google, github, whatever comes next — is
   // whichever other entry is present. `identities` holds every identity ever
-  // linked to this auth user, but Phase A only ever links one non-anonymous
+  // linked to this auth user, but the app only ever links one non-anonymous
   // provider, so "first non-anonymous" is unambiguous today.
   const linked = identities?.find((i) => i.provider !== "anonymous")?.identity_data;
   if (!linked) return;
@@ -211,7 +211,7 @@ export async function getOrCreateUser(): Promise<string> {
   }
 
   // 2. Adoption. The request has a session we have never seen, but it may still
-  // carry the cookie from before Phase A — in which case there is an existing
+  // carry the cookie from before sign-in existed — in which case there is an existing
   // row holding this person's profile, runs and applications, and it must be
   // claimed rather than replaced. Skipping this step does not error: it hands
   // every existing user a fresh empty account and their data appears to vanish.
@@ -220,7 +220,7 @@ export async function getOrCreateUser(): Promise<string> {
   // difference is load-bearing. Minting a session and stamping the row happen
   // in the same request, but the session only becomes real when the response
   // reaches the browser — and a cancelled prefetch, a closed tab or a dropped
-  // connection discards it. Observed exactly that during Phase A verification:
+  // connection discards it. Observed exactly that while testing:
   // an aborted request adopted a legacy row under an auth uid that then never
   // existed anywhere. Under an IS NULL guard that row is burnt permanently —
   // still holding the user's data, no longer claimable by them. Keying on
@@ -228,7 +228,7 @@ export async function getOrCreateUser(): Promise<string> {
   // heals itself.
   //
   // It is not a weaker check. Possession of the httpOnly sh_uid cookie WAS the
-  // entire account before Phase A, so honouring it for a row that is still
+  // entire account before sign-in existed, so honouring it for a row that is still
   // anonymous grants nothing that is not already live in production. The
   // moment a row is linked to a real identity it stops being anonymous and
   // this branch will not touch it again.
@@ -280,9 +280,9 @@ export async function getOrCreateUser(): Promise<string> {
   return created.id;
 }
 
-// SCALE-PLAN's step 3 says to clear the sh_uid cookie once its row is adopted.
+// It looks right to clear the sh_uid cookie once its row is adopted.
 // Deliberately not done, here or in the adoption branch above. The cookie is
-// the only thing that still points at a pre-Phase-A row, and it is what makes
+// the only thing that still points at a row from before sign-in existed, and it is what makes
 // both recoveries above possible: re-adoption after a dropped session, and
 // legacyCookieUser if Supabase Auth is unreachable. Clearing it converts either
 // of those into permanent, user-invisible data loss. It is no longer the
@@ -336,7 +336,7 @@ async function legacyCookieUser(
 ): Promise<string> {
   if (legacyId) {
     // Restricted to still-anonymous rows on purpose. Possession of the cookie
-    // was the whole account before Phase A, so honouring it for an anonymous
+    // was the whole account before sign-in existed, so honouring it for an anonymous
     // row is no weaker than what already shipped — but an account that has
     // since been linked to a real Google identity must not be reachable by
     // cookie alone just because the auth service is having a bad day.
@@ -351,23 +351,4 @@ async function legacyCookieUser(
   const [created] = await db.insert(users).values({}).returning({ id: users.id });
   store.set(USER_COOKIE, created.id, COOKIE_OPTIONS);
   return created.id;
-}
-
-// For scripts and other non-request contexts, where there is no cookie jar and
-// `cookies()` would throw. Deliberately does NOT create a user: a script that
-// silently minted a fresh row every run would look exactly like data loss.
-// Set SEED_USER_ID to target a specific user.
-export async function getScriptUser(): Promise<string> {
-  const pinned = process.env.SEED_USER_ID;
-  if (pinned) {
-    const [row] = await db.select({ id: users.id }).from(users).where(eq(users.id, pinned)).limit(1);
-    if (!row) throw new Error(`SEED_USER_ID ${pinned} does not exist in the users table.`);
-    return row.id;
-  }
-
-  const [existing] = await db.select({ id: users.id }).from(users).limit(1);
-  if (existing) return existing.id;
-  throw new Error(
-    "No users exist yet. Open the app in a browser once to create one, or set SEED_USER_ID.",
-  );
 }

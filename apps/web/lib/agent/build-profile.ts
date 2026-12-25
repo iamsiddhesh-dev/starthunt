@@ -1,7 +1,6 @@
 // Assembles the matcher's MatchProfile from a stored `profiles` row (built at
-// /api/profile time by lib/profile/merge.ts). Mirrors scripts/test-phase3.ts's
-// hand-assembly so the request path and the exit-test script build the same
-// shape from the same source data.
+// /api/profile time by lib/profile/merge.ts), so every search and the daily
+// email read the same shape from the same data.
 
 import { homeOf, languagesIn } from "@starthunt/core";
 import type { MatchProfile, MatchProject, MatchExperience } from "./match";

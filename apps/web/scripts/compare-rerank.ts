@@ -1,5 +1,5 @@
-// Did a change to the re-rank prompt make matches worse? There is no ranking
-// eval until Phase 3, so this is the stand-in: score the SAME frozen shortlist
+// Did a change to the re-rank prompt make matches worse? eval:ranking
+// answers that with graded jobs. This is the quick check: score the SAME frozen shortlist
 // before and after, and compare against the noise the model already has.
 //
 //   npm run compare:rerank -- --freeze

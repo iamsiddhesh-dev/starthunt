@@ -81,13 +81,13 @@ export async function POST() {
 // this route without it did not come from that dialog.
 const CONFIRM_PHRASE = "delete everything";
 
-// "Delete my data" (SCALE-PLAN Phase C.3). Irreversible, and nothing here can
+// "Delete my data". Irreversible, and nothing here can
 // undo it — see lib/account/delete.ts for what that means for the ordering.
 //
 // Deliberately takes no user id: the account deleted is always the caller's,
 // resolved server-side exactly like every other route. An id in the body would
-// be an authorization decision made from a request body, which is Phase 0's
-// cross-tenant read with a delete on the end of it.
+// be an authorization decision made from a request body, which
+// would let anyone delete anyone.
 export async function DELETE(req: Request) {
   const body = (await req.json().catch(() => null)) as { confirm?: unknown } | null;
   const confirm = typeof body?.confirm === "string" ? body.confirm.trim().toLowerCase() : "";

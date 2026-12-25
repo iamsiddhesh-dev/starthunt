@@ -2,7 +2,7 @@
 // profile shape stored in `profiles` (db/schema.ts), plus a single embedding
 // and a human-readable playback summary the chat shows back to the user so
 // they can correct it before matching runs on a wrong understanding
-// (REVISED-PLAN.md §7 step 3).
+//.
 
 import { profileEmbeddingText } from "@starthunt/core";
 import { embedTexts } from "@/lib/llm";

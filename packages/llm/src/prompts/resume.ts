@@ -16,7 +16,7 @@ function todayISO(): string {
 }
 
 export function buildExtractionPrompt(text: string): string {
-  // Today's date goes LAST (Phase 1a). Groq caches the longest identical prefix
+  // Today's date goes LAST. Groq caches the longest identical prefix
   // of a prompt, and cached tokens do not count against its limits; a date in
   // the first line made every prompt differ from the first token.
   return `You are extracting structured facts from a resume's raw text. Today's date is given at the very end. Rules:

@@ -1,4 +1,4 @@
-// Per-user daily quotas on the shared provider pool (SCALE-PLAN Phase D.2).
+// Per-user daily quotas on the shared provider pool.
 //
 // The problem this solves is not abuse, it is arithmetic. The shared Groq
 // account carries 8,000 tokens a minute, 200,000 tokens and 100 requests a day
@@ -18,7 +18,7 @@
 //     module-level Map works perfectly in local development.
 //
 //  2. THE CHECK AND THE INCREMENT ARE ONE STATEMENT. Two tabs submitting at
-//     once is the ordinary case, not an edge case — Phase B hit exactly this
+//     once is the ordinary case, not an edge case — it happened
 //     with the rolling-summary watermark. A read-then-write would let both
 //     tabs read 39, both decide they are under 40, and both write 40.
 
@@ -60,7 +60,7 @@ const PRIMARY_PROVIDER: Record<UsageAction, ProviderName> = {
 // to 100 requests a day per model by then (it was 1,000 on 10 Dec), with
 // Workers AI behind both. Your own key removes both limits, see isExempt below.
 //
-// Anonymous stays where SCALE-PLAN put it — signing in is meant to be the
+// Anonymous stays low — signing in is meant to be the
 // visible upgrade, and an anonymous cap has no account behind it to rate-limit
 // abuse by any other means.
 const LIMITS: Record<"anon" | "signedIn", Record<UsageAction, number>> = {

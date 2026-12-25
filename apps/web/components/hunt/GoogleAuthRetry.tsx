@@ -6,7 +6,7 @@
 // The account panel only exists once the chat is open, but Google's redirect
 // back after an identity-already-exists conflict used to land on the hero
 // screen, where it is not mounted at all. An effect placed inside
-// it never ran. Confirmed live during the Phase A follow-up fix: the
+// it never ran. Confirmed on the live site: the
 // `auth_error=identity_already_exists` param sat in the URL, unconsumed, for
 // 9+ seconds — until manually reopening the chat panel effectively retried it
 // by hand, on the next click. That reopen-and-reclick IS the "2-3 attempts"
