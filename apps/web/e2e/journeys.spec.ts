@@ -21,11 +21,27 @@ test("privacy and terms open from the tiger, without the leap", async ({ page })
   await expect(page.getByRole("heading", { name: /Show me your resume/ })).toBeVisible();
 });
 
+test("a tap before the page's code has loaded still opens the chat", async ({ page }) => {
+  await serve(page);
+  let arrive = () => {};
+  const code = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await code;
+    // The page that asked may be gone by now.
+    await route.continue().catch(() => {});
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("link", { name: /start hunt/ }).click();
+  await expect(page).toHaveURL(/\/chat$/);
+  arrive();
+  await expect(page.getByRole("heading", { name: /Show me your resume/ })).toBeVisible();
+});
+
 test("the first screen leads into the chat", async ({ page }) => {
   await serve(page);
   await page.goto("/");
   await expect(page.getByAltText(/woodcut-style tiger/)).toBeVisible();
-  await page.getByRole("button", { name: /start hunt/ }).click();
+  await page.getByRole("link", { name: /start hunt/ }).click();
   await expect(page.getByRole("heading", { name: /Show me your resume/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Attach resume", exact: true })).toBeVisible();
 });

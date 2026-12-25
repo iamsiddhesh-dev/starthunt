@@ -38,7 +38,7 @@ test("the chat keeps its address through reload, back and forward", async ({ pag
   await page.goto("/");
   const first = "startHunt: startup jobs that fit your resume";
   await expect(page).toHaveTitle(first);
-  await page.getByRole("button", { name: /start hunt/ }).click();
+  await page.getByRole("link", { name: /start hunt/ }).click();
   await expect(emptyChat(page)).toBeVisible();
   await expect(page).toHaveURL(/\/chat$/);
   await expect(page).toHaveTitle("Chat · startHunt");
@@ -60,7 +60,7 @@ test("the chat keeps its address through reload, back and forward", async ({ pag
   await expect(page).toHaveTitle(first);
   await expect(page.locator("title")).toHaveCount(1);
   // And it can be left again.
-  await page.getByRole("button", { name: /start hunt/ }).click();
+  await page.getByRole("link", { name: /start hunt/ }).click();
   await expect(emptyChat(page)).toBeVisible();
 });
 
