@@ -1,5 +1,8 @@
 // "Let's start hunt", drawn letter by letter so the leap can eat it, with claw
 // marks that draw themselves on hover.
+//
+// A link, not a button: a tap before the page's code has loaded still opens the
+// chat, only without the leap.
 
 import styles from "./hero.module.css";
 
@@ -27,9 +30,15 @@ export default function DevourHeadline({
 }) {
   return (
     <h1 className="m-0 w-fit font-hunt" data-leap="headline">
-      <button
-        type="button"
-        onClick={onClick}
+      <a
+        href="/chat"
+        draggable={false}
+        onClick={(e) => {
+          // A new tab is the browser's to open.
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          onClick();
+        }}
         onPointerEnter={onIntent}
         onPointerDown={onIntent}
         onFocus={onIntent}
@@ -55,7 +64,7 @@ export default function DevourHeadline({
             <path key={claw.d} d={claw.d} pathLength={1} strokeWidth={claw.width} opacity={claw.opacity} />
           ))}
         </svg>
-      </button>
+      </a>
     </h1>
   );
 }
