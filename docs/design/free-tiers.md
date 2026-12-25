@@ -55,7 +55,7 @@ about 16 such visitors a day, and some more on Cloudflare's smaller allowance.
 ## What is recorded
 
 Task, provider, model, prompt version, time, tokens and outcome of every attempt
-go to [Langfuse](../learn/langfuse.md), failures included. No prompt, reply,
+go to [Langfuse](https://langfuse.com), failures included. No prompt, reply,
 resume or user id is sent. `measure:llm` reads the failover rate and turn times
 back.
 

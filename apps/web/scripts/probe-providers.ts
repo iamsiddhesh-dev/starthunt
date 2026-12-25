@@ -26,7 +26,7 @@
 // in production, so a pass means "works with the settings it will really use".
 // OpenRouter, Mistral and Together were dropped as candidates on 2026-12-10:
 // too few free requests, or a free plan that trains on what we send. Resumes
-// are personal data; see v2/notes/phase-01a-llm-providers.md.
+// are personal data.
 //
 // Adding a candidate model: put it in CANDIDATES below. Nothing here writes to
 // the database or to lib/llm — a pass is a licence to edit TASK_ROUTES or

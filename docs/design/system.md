@@ -54,6 +54,6 @@ to limits for size, paint time and idle work
 ## Watching it
 
 `/api/health` fails when the database does, and
-[a monitor](../learn/uptimerobot.md) calls it every 5 minutes. Ten named events
+an outside monitor calls it every 5 minutes. Ten named events
 are counted, with no cookie, no recording and no text
-([what is sent](../learn/posthog.md)).
+([the full list](../../apps/web/lib/events.ts)).

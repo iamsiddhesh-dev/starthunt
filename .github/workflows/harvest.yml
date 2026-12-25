@@ -4,9 +4,7 @@
 #
 # Repository secrets: DATABASE_URL (transaction pooler), COHERE_API_KEY,
 # HEARTBEAT_URL (a Healthchecks.io ping URL), and optionally SENTRY_DSN. The
-# daily email has its own (docs/runbooks/digest.md).
-#
-# When it fails: docs/runbooks/harvest-failed.md
+# digest job at the end lists its own.
 
 name: harvest
 

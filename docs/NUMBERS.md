@@ -367,7 +367,7 @@ anonymous visitor with a made-up resume. "Before" is `b661a21`.
 
 **What a turn keeps you waiting for**, `measure:chat`: ten turns on real models,
 a test key, 45 s apart. "After" is `48221eb`, the streaming change alone, run on
-23 Dec (`scripts/results/chat-before.json`, `chat-after.json`).
+23 Dec.
 
 | Seconds, 10 turns | Before p50 | Before slowest | After p50 | After slowest |
 |---|---|---|---|---|
@@ -401,8 +401,8 @@ chosen. A dead turn is aged by hand instead of waiting the 75 s.
   dies, not how often one does. That has not been measured.
 - The old page had no notice to show, so a turn with no reply counts as lost.
 - The first run on the new code lost 1 of 20: the server died between storing the
-  cards and recording that they were shown. Both are now one transaction
-  (`scripts/results/crash-after-first-run.json`).
+  cards and recording that they were shown. Both are now one transaction,
+  and the table is from the run after that.
 
 **What markdown costs**, `measure:bundle`, gzipped JavaScript on first load:
 
@@ -576,8 +576,7 @@ searched and found nothing that scored 50.
 2026-12-24. Production build on one laptop, installed Chrome 159, median of 5
 Lighthouse runs (3 for the idle measure). Before is `main` at `98c36ea`; after
 is the change that draws the first screen with still art and CSS. Both with
-`pnpm --filter web build && pnpm --filter web measure:web`, raw output in
-`apps/web/scripts/results/web-before.json` and `web-after.json`.
+`pnpm --filter web build && pnpm --filter web measure:web`.
 
 | Phone | Before | After |
 |---|---|---|

@@ -10,7 +10,7 @@ the company itself lists.
 
 A Cloudflare cron Worker starts it once a day in GitHub Actions
 ([why not GitHub's own schedule](../adr/0003-harvest-in-github-actions-via-cloudflare-cron.md)).
-A [heartbeat monitor](../learn/healthchecks.md) sends an email when a run fails
+A [heartbeat monitor](https://healthchecks.io) sends an email when a run fails
 or does not happen.
 
 - **Rate limits are waited out,** and never read as "this company has no jobs".

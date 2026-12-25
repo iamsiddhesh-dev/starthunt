@@ -115,7 +115,7 @@ pnpm dev                                    # then open http://localhost:3000
 | `apps/harvester`, `apps/cron` | The daily job harvest, and the small Worker that starts it |
 | `packages/core` | Matching rules as plain functions, with no database or model |
 | `packages/llm`, `packages/db` | The model router and prompts, and the schema and migrations |
-| `docs` | Design pages, decisions, runbooks, and every number with its command |
+| `docs` | Design pages, decisions, and every number with its command |
 
 Tests: `pnpm typecheck && pnpm lint && pnpm test`
 
