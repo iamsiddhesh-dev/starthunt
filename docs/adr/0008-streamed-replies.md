@@ -38,5 +38,6 @@ turn produced was saved only when it ended, so a function that died lost it.
 
 - Words written since the last save are lost in a crash, up to about a second.
 - A reload follows the turn by asking every 1.5 s. It does not resume the stream.
-- A closed tab does not stop the turn, so its tokens are spent. There is no stop
-  button.
+- A closed tab does not stop the turn, so its tokens are spent. Since 2026-12-25
+  there is a stop button: it asks `POST /api/chat/stop`, and the turn, a search
+  included, ends and keeps what it had shown.
