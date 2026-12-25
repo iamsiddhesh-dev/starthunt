@@ -6,7 +6,7 @@ which is what makes the whole thing fit on free tiers.
 ```mermaid
 flowchart TD
     p["profile: resume, GitHub, LinkedIn text"] --> q["1. one SQL query<br/>filters, then vector order"]
-    q -->|"at least 150 jobs"| g["2. rules in code<br/>language, office place, region"]
+    q -->|"the closest 150"| g["2. rules in code<br/>language, office place, region"]
     g -->|"closest 24"| r["3. model re-rank<br/>batches of 8, two at a time"]
     r -->|"every job scoring 50 or more"| l["4. apply link check"]
     l --> c["job cards"]
