@@ -40,7 +40,7 @@ export type MessageDisplay =
   // 'jobs'. Ids into `matches`, NOT the hydrated cards — see hydrateJobCards.
   | { matchIds?: string[] }
   // 'meme'.
-  | { url?: string; alt?: string; caption?: string; memeId?: string };
+  | { url?: string; alt?: string; caption?: string };
 
 export interface NewMessage {
   role: MessageRole;
@@ -280,26 +280,6 @@ export async function loadTurnContext(conversationId: string, summaryThrough: nu
     .where(eq(messages.conversationId, conversationId))
     .orderBy(asc(messages.ordinal))
     .offset(summaryThrough);
-}
-
-/**
- * Catalog meme ids already sent in this thread, newest first.
- *
- * This is what `recentMemeIds` used to be: a client-held array shipped up with
- * every request because the server had no session. It is derived from stored
- * messages now, and leaves the request body along with the transcript.
- */
-export async function recentMemeIds(conversationId: string, limit = 12): Promise<string[]> {
-  const rows = await db
-    .select({ display: messages.display })
-    .from(messages)
-    .where(and(eq(messages.conversationId, conversationId), eq(messages.kind, "meme")))
-    .orderBy(desc(messages.ordinal))
-    .limit(limit);
-
-  return rows
-    .map((r) => (r.display as { memeId?: string } | null)?.memeId)
-    .filter((id): id is string => typeof id === "string");
 }
 
 /**

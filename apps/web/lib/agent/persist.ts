@@ -1,10 +1,9 @@
 // Persist a completed search as a `runs` row + one `matches` row per
 // result, so each result carries a real matches.id that a draft can reference
-// (db/schema.ts: drafts.matchId → matches.id → runs.id, the §6 data model).
+// (db/schema.ts: drafts.matchId → matches.id → runs.id).
 //
-// This is the decision the Phase-6 handoff flagged: rather than loosening
-// `drafts` to point at a bare jobId, we persist the run/matches the schema was
-// designed for. It also gives run history for free.
+// Rather than loosening `drafts` to point at a bare jobId, we store the run and
+// the matches the schema was designed for. It also gives run history for free.
 
 import { db } from "@/lib/db";
 import { runs, matches } from "@/db/schema";

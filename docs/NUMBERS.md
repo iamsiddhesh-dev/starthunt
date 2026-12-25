@@ -46,7 +46,7 @@ Rows dated before 2026-12-11 were measured when the app was at the repository ro
 
 ### Re-rank prompt: tokens and match quality
 
-`npm run compare:rerank -- --run <label>` scores 24 frozen public jobs (`scripts/fixtures/rerank-shortlist.json`) for the made-up candidate, in 3 batches of 8, one batch at a time, all on Groq `gpt-oss-120b` at low reasoning effort. `--compare <a> <b> --noise old old2` compares runs.
+The script and its jobs were removed once `eval:ranking` replaced it: check out commit `e65baf2` to repeat this table. `npm run compare:rerank -- --run <label>` scores 24 frozen public jobs (`scripts/fixtures/rerank-shortlist.json`) for the made-up candidate, in 3 batches of 8, one batch at a time, all on Groq `gpt-oss-120b` at low reasoning effort. `--compare <a> <b> --noise old old2` compares runs.
 
 | Date | Run | Commit | Input per batch (mean) | Output per batch (mean) |
 |---|---|---|---|---|
@@ -330,7 +330,7 @@ Tests: 289 (87 `core`, 50 `llm`, 107 `web`, 43 `harvester`, 2 `cron`), by `pnpm 
 
 ## Cloudflare Workers free plan: CPU and subrequests
 
-`pnpm --filter spike measure`: the app's real chat and usage handlers in a Worker, 100 requests each, one at a time, CPU time from `wrangler tail`. Model replies are stand-ins (`apps/spike/src/stub.ts`), the database is the live one. Sentry is left out, so real use would cost more. Raw samples: `apps/spike/scripts/results/`. The free plan allows 10 ms CPU and 50 subrequests a request.
+The test Worker was removed once it had answered the question: check out commit `e65baf2` to repeat this. `pnpm --filter spike measure`: the app's real chat and usage handlers in a Worker, 100 requests each, one at a time, CPU time from `wrangler tail`. Model replies are stand-ins (`apps/spike/src/stub.ts`), the database is the live one. Sentry is left out, so real use would cost more. Raw samples: `apps/spike/scripts/results/`. The free plan allows 10 ms CPU and 50 subrequests a request.
 
 | Date | Commit | Request | Database queries | Subrequests | CPU ms p50 / p95 / p99 | Stopped for CPU |
 |---|---|---|---|---|---|---|

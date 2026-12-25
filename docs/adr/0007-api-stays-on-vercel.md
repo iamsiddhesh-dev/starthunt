@@ -6,7 +6,7 @@ Date: 2026-12-22
 
 The plan was to move the API to a Cloudflare Worker on the free plan: 10 ms of
 CPU and 50 subrequests a request. Before rewriting anything we ran the real
-chat and usage handlers in a throwaway Worker (`apps/spike`) and measured them.
+chat and usage handlers in a throwaway Worker (`apps/spike`, at commit `e65baf2`) and measured them.
 The bar was CPU p99 under 10 ms and fewer than 50 subrequests.
 
 ## Decision

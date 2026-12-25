@@ -71,7 +71,7 @@ async function live(label: string) {
 
   const f = loadProfiles()[0].resumeFacts;
   const gate = { canSearch: true, hasSearched: false };
-  const ctx = { userId: "eval", emit: () => {}, collectedJobs: [], sentMemeThisTurn: false, recentMemeIds: [], isAnonymous: true };
+  const ctx = { userId: "eval", emit: () => {}, collectedJobs: [], sentMemeThisTurn: false, isAnonymous: true };
   // Without execute, a tool call is recorded and nothing happens.
   const tools = Object.fromEntries(
     Object.entries(buildTools(ctx, gate)).map(([k, t]) => [k, { ...t, execute: undefined }]),

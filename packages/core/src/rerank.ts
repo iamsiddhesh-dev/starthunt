@@ -124,8 +124,8 @@ function jobsBlock(ranked: Ranked[]): string {
 // model answers is checked below instead.
 export const RERANK_PROMPT_ID = "rerank@1";
 
-// Exported for scripts/measure-tokens.ts and scripts/compare-rerank.ts, which
-// must count and send the exact prompt production sends.
+// Exported for scripts/measure-tokens.ts, which must count the exact prompt
+// production sends.
 export function rerankPrompt(profile: MatchProfile, ranked: Ranked[]): string {
   // Order matters for cost, not just clarity. Groq caches the
   // longest identical prefix of a prompt and cached tokens do not count against

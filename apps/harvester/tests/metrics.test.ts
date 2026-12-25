@@ -1,37 +1,5 @@
-import { beforeAll, describe, expect, it } from "vitest";
-import { createTestDb } from "@starthunt/db/testing";
-import { companies, jobs } from "@starthunt/db/schema";
-import { backfillGates } from "../src/backfill";
+import { describe, expect, it } from "vitest";
 import { consecutiveDays, jobsPerDay, runMinutes } from "../src/metrics";
-
-let db: Awaited<ReturnType<typeof createTestDb>>;
-
-beforeAll(async () => {
-  db = await createTestDb();
-}, 60_000);
-
-describe("backfillGates", () => {
-  it("fills every active row once, in chunks", async () => {
-    const [{ id: companyId }] = await db.insert(companies).values({ name: "Acme Inc", source: "yc" }).returning();
-    const row = (externalId: string, extra = {}) => ({ companyId, source: "ashby", externalId, title: "Developer", ...extra });
-    await db.insert(jobs).values([
-      row("1", { description: "5+ years of experience" }),
-      row("2", { description: "You are currently enrolled in a degree." }),
-      row("3"),
-      row("closed", { isActive: false }),
-    ]);
-
-    expect(await backfillGates(db, 2)).toBe(3);
-    const got = await db.select().from(jobs).orderBy(jobs.externalId);
-    expect(got.map((j) => [j.requiredYears, j.requiresEnrollment, j.dedupeKey])).toEqual([
-      [5, false, "acme|developer"],
-      [0, true, "acme|developer"],
-      [0, false, "acme|developer"],
-      [null, null, null],
-    ]);
-    expect(await backfillGates(db)).toBe(0);
-  });
-});
 
 describe("run metrics", () => {
   const run = (day: string, status = "ok", minutes = 10) => ({

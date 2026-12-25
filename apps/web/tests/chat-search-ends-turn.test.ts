@@ -77,7 +77,7 @@ describe("a search turn", () => {
 });
 
 describe("prompt caching", () => {
-  const ctx = { userId: "u", emit: () => {}, collectedJobs: [], sentMemeThisTurn: false, recentMemeIds: [], isAnonymous: true } as ToolContext;
+  const ctx = { userId: "u", emit: () => {}, collectedJobs: [], sentMemeThisTurn: false, isAnonymous: true } as ToolContext;
 
   it("keeps the system prompt free of anything per-user or per-conversation", () => {
     const gate = { canSearch: true, hasSearched: true };

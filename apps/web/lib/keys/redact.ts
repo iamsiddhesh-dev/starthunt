@@ -10,8 +10,7 @@
 //
 // That is not hypothetical. A real user did exactly this on 2026-08-15, after
 // the agent hallucinated a bring-your-own-key flow that did not exist yet.
-// scripts/redact-secrets.ts cleaned up the one that already landed; this stops
-// the next one landing at all.
+// That one was removed by hand; this stops the next one landing at all.
 //
 // Deliberately narrow. Each alternative is a provider's documented key prefix
 // plus enough trailing entropy that a false positive is implausible. A broad

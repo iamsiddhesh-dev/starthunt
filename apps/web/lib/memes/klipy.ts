@@ -1,4 +1,4 @@
-// Klipy GIF search — the fallback when the curated pack has nothing for a mood.
+// Klipy GIF search, where the agent's memes come from.
 //
 // Replaced Tenor, which Google shut down on 30 June 2026 (new keys were already
 // blocked from January). Klipy was built by ex-Tenor engineers, is free with no
