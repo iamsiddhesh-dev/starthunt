@@ -2,7 +2,7 @@
 // `messages` lives here, so the ordering rules that make the rolling summary
 // correct are stated once instead of re-derived at each call site.
 //
-// Before Phase B the transcript was a useRef in ConversationPanel.tsx, replayed
+// The transcript used to be a useRef in ConversationPanel.tsx, replayed
 // to a stateless /api/chat on every turn. A refresh, a tab close or the back
 // button destroyed it.
 //
@@ -96,8 +96,8 @@ export async function listConversations(userId: string): Promise<ConversationSum
 /**
  * This user's ARCHIVED threads, newest first, with when each will be swept.
  *
- * Nothing could read these until Phase D. "New chat" has been archiving threads
- * since Phase C and no surface listed them, which made a reversible action feel
+ * "New chat" archives a thread. For a while
+ * no surface listed them, which made a reversible action feel
  * permanent — the reason NewChatDialog exists at all. Listing them is what
  * retires that dialog's second paragraph.
  */
@@ -192,7 +192,7 @@ export async function archiveConversation(userId: string, conversationId: string
 }
 
 // Ownership check, kept in one place because every route needs it and the cost
-// of forgetting it is Phase 0's cross-tenant read all over again. Returns null
+// of forgetting it is one user reading another's chat. Returns null
 // rather than throwing so callers can 404 — a 403 would confirm that the id
 // exists, which is exactly what /api/drafts was fixed not to do.
 export async function loadOwnedConversation(userId: string, conversationId: string) {
@@ -341,7 +341,7 @@ export async function storeSummary(
  * already one join away.
  *
  * Scoped through runs.userId, not just the id list. A message can only be read
- * by its owner already, but this is the same join Phase 0 added to /api/drafts
+ * by its owner already, but this is the same join /api/drafts got
  * after `matchId` alone turned out to be enough to read a stranger's cards, and
  * a second reader of `matches` should not be the one place that check is
  * missing.

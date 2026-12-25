@@ -26,7 +26,7 @@ export async function GET() {
   });
 }
 
-// "New chat" (SCALE-PLAN Phase C.1): retire the thread they were in and hand
+// "New chat": retire the thread they were in and hand
 // back a fresh one. Reset is CHAT ONLY — profile, applications, matches and
 // drafts are deliberately untouched, so the agent still knows who they are and
 // does not re-ask for the resume. Delete is a different thing entirely, and

@@ -137,7 +137,7 @@ async function wasShown(userId: string, jobId: string): Promise<boolean> {
 }
 
 // What the model is told about the candidate: the getProfile tool's answer, and
-// since Phase 1a also the context note at the start of every turn. Giving it up
+// also the context note at the start of every turn. Giving it up
 // front saves the getProfile step a new conversation used to open with, which
 // was a whole extra model call (~2.7k input tokens, one request) per chat.
 type ProfileRow = NonNullable<Awaited<ReturnType<typeof loadProfileRow>>>;
@@ -416,8 +416,9 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
             filters: { locationPref, teamSizeBucket },
             results,
           });
-        } catch {
+        } catch (err) {
           // Non-fatal: cards still render, the draft button just won't work.
+          reportError(err, "saving a search");
         }
 
         ctx.collectedJobs = jobs;
@@ -601,8 +602,7 @@ export interface ChatTurnResult {
 export interface ChatTurnInput {
   // The RECENT transcript, loaded from Postgres by /api/chat. Anything older is
   // already folded into `summary`, which the conversation carries between turns
-  // (see lib/chat/conversations.ts). Before Phase B the client owned the whole
-  // thread and replayed it here on every request.
+  // (see lib/chat/conversations.ts). The browser never sends it.
   history: ModelMessage[];
   emit: Emit;
   // Resolved by the route, NOT here: getOrCreateUser may set the identity
@@ -611,8 +611,7 @@ export interface ChatTurnInput {
   userId: string;
   summary?: string;
   // Catalog ids already sent in this thread, so the same image doesn't repeat.
-  // Derived from stored messages since Phase B; it used to be a client-held
-  // array shipped up with every request, for the same reason the transcript was.
+  // Derived from the stored messages.
   recentMemeIds?: string[];
   // The turn deadline, owned by the route (app/api/chat/route.ts). Passed all
   // the way down so an in-flight model call is actually cancelled at the
@@ -622,7 +621,7 @@ export interface ChatTurnInput {
   // Whether the account is still anonymous, which decides the search quota's
   // ceiling. Resolved by the route with everything else it reads up front.
   isAnonymous: boolean;
-  // This user's OWN provider keys, if they brought any (SCALE-PLAN D.1).
+  // This user's OWN provider keys, if they brought any.
   // Resolved by the route alongside userId, for the same reason it resolves
   // that: it is a database read, and everything that touches the database
   // before the stream opens belongs in the request scope. Plaintext and
@@ -780,7 +779,7 @@ export async function runChatTurn({
     // Enough steps to look something up, act on it, then talk about it. A
     // search ENDS the turn: the cards are the answer, and the line under them
     // is built from the results (topMatchesLine) instead of a further model
-    // step that re-sent the whole prompt plus the results (Phase 1a, about
+    // step that re-sent the whole prompt plus the results (about
     // 4-6k tokens and one request per search).
     stopWhen: [stepCountIs(6), hasToolCall("searchJobs")],
     abortSignal: signal,

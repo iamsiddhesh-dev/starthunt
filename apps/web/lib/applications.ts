@@ -1,4 +1,4 @@
-// Phase 5 — the tracking loop (REVISED-PLAN.md §8 Phase 5, §10 cadence rules).
+// The tracking loop.
 //
 // Cadence: bump #1 due at day 5-7 after applying, bump #2 due at day 14. A
 // due bump SURFACES the row (listDueFollowups) rather than silently changing
@@ -13,7 +13,7 @@ import { applications, jobs, companies } from "@/db/schema";
 import { and, eq, isNotNull, lte } from "drizzle-orm";
 
 export type ApplicationStatus =
-  | "not_started" // imported from the xlsx tracker, outreach not yet sent
+  | "not_started" // only on old rows, nothing sets it now
   | "applied"
   | "followed_up_1"
   | "followed_up_2"
@@ -91,33 +91,8 @@ export async function markApplied(params: {
   return created.id;
 }
 
-// Insert a row from the legacy xlsx tracker as-is (status "not_started",
-// nothing sent yet) — distinct from markApplied, which always stamps
-// appliedAt=now. Used only by scripts/import-tracker.ts.
-export async function importOutreachRow(params: {
-  userId: string;
-  companyName: string;
-  roleTitle: string | null;
-  notes: string | null;
-}): Promise<string> {
-  const [created] = await db
-    .insert(applications)
-    .values({
-      userId: params.userId,
-      jobId: null,
-      companyName: params.companyName,
-      roleTitle: params.roleTitle,
-      status: "not_started",
-      appliedAt: null,
-      nextFollowupAt: null,
-      notes: params.notes,
-    })
-    .returning({ id: applications.id });
-  return created.id;
-}
-
 // Already-applied job ids for a user — fed into MatchOptions.excludeJobIds
-// so applied jobs stop surfacing in new searches (REVISED-PLAN §8 Phase 5).
+// so applied jobs stop surfacing in new searches.
 export async function getExcludedJobIds(userId: string): Promise<string[]> {
   const rows = await db
     .select({ jobId: applications.jobId })
@@ -157,8 +132,8 @@ export async function bumpSent(userId: string, id: string): Promise<boolean> {
 }
 
 // The only automatic status change: a bump #2 window (followed_up_2) that
-// elapses with nobody ever sending a third message — two real silent bumps,
-// per REVISED-PLAN §10 — gets marked Dead. Rows still at "applied" or
+// elapses with nobody ever sending a third message — two real silent bumps
+// — gets marked Dead. Rows still at "applied" or
 // "followed_up_1" are left alone here; they surface via listDueFollowups
 // instead, since a human still needs to act on them.
 async function expireDeadRows(userId: string): Promise<void> {

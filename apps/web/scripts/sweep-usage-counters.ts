@@ -1,4 +1,4 @@
-// Drops quota counter rows for days nobody will ever read again (Phase D.2).
+// Drops quota counter rows for days nobody will ever read again.
 //
 // lib/usage/quota.ts only ever reads `current_date`, so every earlier row is
 // dead the moment the day rolls over. This exists because `llm_cache` taught
@@ -8,7 +8,7 @@
 //
 // The retention is deliberately generous rather than one day. These rows are
 // the only record of how much the site is actually being used, which is exactly
-// what the next round of quota sizing needs — SCALE-PLAN's numbers were an
+// what the next round of quota sizing needs — the first numbers were an
 // estimate, and 90 days of real counts is how they stop being one. They are
 // four small columns; keeping them is nearly free.
 //

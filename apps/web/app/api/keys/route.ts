@@ -1,4 +1,4 @@
-// Managing the provider API keys a user brings themselves (SCALE-PLAN D.1).
+// Managing the provider API keys a user brings themselves.
 //
 //   GET    — which providers this user has a key for, masked. Never the key.
 //   PUT    — store or replace one. Body: { provider, apiKey }.

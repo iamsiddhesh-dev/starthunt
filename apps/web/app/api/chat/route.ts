@@ -6,7 +6,7 @@
 // the words so far about once a second. A function that dies, or a tab that
 // closes, loses nothing the user was shown.
 //
-// Stateful since Phase B. The client used to own the transcript and resend the
+// The thread lives on the server. The client used to own the transcript and resend the
 // whole thing every turn, which meant a refresh destroyed the conversation and
 // every older message was re-summarized from scratch on every single turn. The
 // thread now lives in Postgres (lib/chat/conversations.ts) and the request body
@@ -83,7 +83,7 @@ interface ChatRequest {
 
 // How many raw messages go to the model verbatim. Everything older is folded
 // into the conversation's rolling summary, so per-turn cost is flat no matter
-// how long the thread runs. Dropped from 12 in Phase B's token diet — the
+// how long the thread runs. Dropped from 12 to save tokens — the
 // summary is now cumulative and actually carries the older context, where the
 // old one was rebuilt from scratch and thrown away every turn.
 const RAW_KEEP = 8;
@@ -170,12 +170,12 @@ export async function POST(req: Request) {
   // Resolved before the stream opens: getOrCreateUser may set the identity
   // cookie, and HTTP won't accept a Set-Cookie once the body starts streaming.
   // Everything below it — loading the thread, appending the user turn, rolling
-  // the summary — is new Phase B work that runs in the same request scope and
+  // the summary — runs in the same request scope and
   // must STAY above the ReadableStream for the same reason. None of it touches
   // cookies itself, but inserting the user resolution below any of it would.
   const userId = await getOrCreateUser();
 
-  // Their own provider keys, if they brought any (SCALE-PLAN D.1). Read here
+  // Their own provider keys, if they brought any. Read here
   // rather than inside runChatTurn for the same reason userId is: it is a
   // database read, and the stream below runs after the headers are gone.
   // Plaintext, server-only, alive for this request only — it is handed to
@@ -184,7 +184,7 @@ export async function POST(req: Request) {
 
   // Ownership first, and read-only: a request for a thread that is not theirs
   // costs nothing. 404 rather than 403 on someone else's thread — a 403
-  // confirms the id exists. Same rule as /api/drafts after Phase 0.
+  // confirms the id exists. Same rule as /api/drafts.
   const requestedId = typeof body.conversationId === "string" ? body.conversationId : null;
   let existing: Awaited<ReturnType<typeof loadOwnedConversation>> | null = null;
   if (requestedId) {
@@ -206,11 +206,11 @@ export async function POST(req: Request) {
     if (await runningTurn(existing!.id)) return refused("Still writing that one, give me a second.");
   }
 
-  // Quota, BEFORE the thread is touched (SCALE-PLAN D.2). Deliberately ahead of
+  // Quota, BEFORE the thread is touched. Deliberately ahead of
   // createConversation/appendMessages: a refused turn never happened, and
   // storing the user's message first would leave them a thread with a dangling
   // unanswered line every time they hit the cap. That is the opposite of the
-  // Phase B rule just below, where a message IS stored before a turn that might
+  // rule just below, where a message IS stored before a turn that might
   // fail — the difference is that a failed turn was attempted and a refused one
   // was not.
   const [account] = await db
@@ -225,8 +225,7 @@ export async function POST(req: Request) {
     console.log(`[chat] quota refused ${userId}: ${quota.used}/${quota.limit} chat turns today`);
     // A one-event ndjson stream rather than a 429. The client renders `error`
     // events as an ordinary agent bubble (see ConversationPanel), so the user
-    // gets a sentence in the agent's voice instead of a status code — which is
-    // exactly what SCALE-PLAN's verification asks for. Status stays 200
+    // gets a sentence in the agent's voice instead of a status code. Status stays 200
     // because the request was understood and answered; the answer is no.
     return refused(quotaMessage("chat_turn", isAnonymous), isAnonymous);
   }

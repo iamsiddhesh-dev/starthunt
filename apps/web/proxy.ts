@@ -55,8 +55,8 @@ export async function proxy(request: NextRequest) {
         // `Cache-Control: private, no-cache, no-store, must-revalidate` and
         // friends. A response that sets a session cookie must never be cached
         // by Vercel's edge, or one visitor is handed another visitor's session
-        // token — the same class of cross-tenant leak Phase 0 just closed on
-        // /api/drafts, but worse, because it hands over the identity itself.
+        // token — the same class of leak /api/drafts
+        // once had, but worse, because it hands over the identity itself.
         for (const [key, value] of Object.entries(headers)) {
           response.headers.set(key, value);
         }

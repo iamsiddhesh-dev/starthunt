@@ -12,6 +12,8 @@ export interface Fake {
   stream?: ChatEvent[];
   /** The reply stays open after `stream`, until it is asked to stop. */
   holds?: boolean;
+  /** One follow-up is due, and marking it sent never gets through. */
+  followupFails?: boolean;
   /** The sign-out request does not arrive until the page sets __online. */
   signOutFails?: boolean;
   emailOn?: boolean;
@@ -108,6 +110,7 @@ export async function serve(page: Page, fake: Fake = {}) {
         if (url.pathname.startsWith("/api/conversations/")) {
           return json({ id: "c1", messages: fake.messages ?? [], running: null });
         }
+        if (url.pathname === "/api/applications" && fake.followupFails) throw new TypeError("offline");
         if (url.pathname === "/api/account/sign-out") {
           if (fake.signOutFails && !(window as { __online?: boolean }).__online) throw new TypeError("offline");
           sessionStorage.setItem("fake_out", "1");
@@ -130,7 +133,11 @@ export async function serve(page: Page, fake: Fake = {}) {
             signedInLimits: { chat_turn: 50, search: 10 },
             threads: { live: [], archived: [] },
           },
-          "/api/since-last-visit": { newJobs: 0, closest: [], followups: [] },
+          "/api/since-last-visit": {
+            newJobs: 0,
+            closest: [],
+            followups: fake.followupFails ? [{ id: "a1", company: "Kitefield Labs", title: "Frontend Engineer", status: "applied" }] : [],
+          },
           "/api/digest": { eligible: true, enabled: !!fake.emailOn },
           "/api/drafts": { drafts },
         };

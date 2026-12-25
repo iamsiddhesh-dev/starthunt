@@ -1,4 +1,4 @@
-// Phase 1a: Cerebras (no free plan) and Gemini (trains on free-plan prompts)
+// Cerebras (no free plan) and Gemini (trains on free-plan prompts)
 // are gone from every chain; Workers AI is the backup only when configured.
 
 import { afterEach, describe, expect, it, vi } from "vitest";

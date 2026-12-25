@@ -84,8 +84,8 @@ export const attemptLimit = (task: LlmTask | "chat", provider: ProviderName): nu
 // Measured 2026-12-10 on the same batches: low effort differed from the default
 // by 9.8 points a job on average, less than two default runs differ from each
 // other (13.3).
-// Keyed by provider name, so each provider gets the setting: before Phase 1a
-// it was only keyed `groq`, and rerank on Cerebras quietly ran at the default.
+// Keyed by provider name, so each provider gets the setting: it once
+// was only keyed `groq`, and rerank on Cerebras quietly ran at the default.
 export const TASK_OPTIONS: Partial<
   Record<LlmTask, Record<ProviderName, { reasoningEffort: "low" }>>
 > = {

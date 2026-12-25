@@ -1,5 +1,5 @@
-// Phase 3 — the matching engine. Highest-leverage file in the system
-// (REVISED-PLAN.md §8, §9): every result the user ever sees inherits its
+// The matching engine. Highest-leverage file in the system
+//: every result the user ever sees inherits its
 // quality from here.
 //
 // Stages, in order:
@@ -13,7 +13,7 @@
 //        NEVER embeds at request time: job embeddings are backfilled offline by
 //        the harvester (scripts/embed-jobs.ts), so a live search reads vectors
 //        and waits on nothing.
-//        These were two stages until Phase D, with the ranking looping in
+//        These used to be two stages, with the ranking looping in
 //        JavaScript over up to 1500 whole job rows shipped out of Postgres —
 //        up to 22.5 MB per search, measured, against a 5 GB/month egress
 //        allowance. Ranking in place sends the vectors nowhere.
@@ -78,7 +78,7 @@ export interface MatchOptions extends MatchOptionOverrides {
   roleFocus: string; // 'fde' | 'full-stack' | 'ai' | 'frontend' | 'backend' | free text
   locationPref: LocationPref;
   teamSizeBucket?: TeamSizeBucket;
-  excludeJobIds?: string[]; // already-applied jobs (Phase 5 wires the tracker in)
+  excludeJobIds?: string[]; // already-applied jobs, from the tracker
   // Oldest posting the shortlist will consider, in days. Unset by default: an
   // age bound changes what the matcher returns, which belongs to the
   // match-quality plan, not here. Measured costs are documented next to
@@ -91,7 +91,7 @@ export interface MatchOptions extends MatchOptionOverrides {
   verifyLinks?: boolean; // live-check the final apply URLs; default true
   /** Told what the search is doing, in words the person searching can read. */
   onStep?: (message: string) => void;
-  // The caller's own provider keys (SCALE-PLAN D.1). Passed through to the
+  // The caller's own provider keys. Passed through to the
   // Stage-3 re-rank so a BYOK user's search runs on their quota, which is what
   // makes the search-quota exemption in lib/usage/quota.ts truthful.
   caller?: CallerKeys;
@@ -263,7 +263,7 @@ function locationCondition(pref: LocationPref, profileLocation: string | null): 
       // metacharacters but not the apostrophe, so a location of
       // `Pune' OR 1=1 --` closed the literal and appended to the WHERE clause
       // of a query against a database that also holds every user's resume text
-      // and, since Phase D, their encrypted provider keys. Bound now.
+      // and their encrypted provider keys. Bound now.
       return sql`(${jobs.location} ~* ${localRx} OR ${jobs.isRemote} = true OR ${jobs.location} ~* ${REMOTE_SQL_RX})`;
     }
   }
@@ -305,9 +305,8 @@ const IMPLAUSIBLE_POSTED_BEFORE = "1990-01-01";
 // It is not free, though — that measurement was taken on a broad search, where
 // the old path's recency cap was already hiding old postings. On NARROW
 // searches the old path had no age bound at all, and adding one moves 6-14 of
-// the top 24. That is a change to what the matcher returns, which SCALE-PLAN
-// scopes to the match-quality plan rather than to this phase. The knob and the
-// numbers are here for whoever writes that plan: 90 days costs -0.6% mean
+// the top 24. That is a change to what the matcher returns, so it
+// is off by default. The knob and the numbers are here for whoever wants it: 90 days costs -0.6% mean
 // cosine, 30 days costs -5.5%.
 
 // The two JD gates the harvester precomputes (@starthunt/core gates). A row it
@@ -378,8 +377,8 @@ function matchConditions(
 //
 // The ordering is EXACT, not approximate.
 //
-// SCALE-PLAN Phase D.4 asks for an `hnsw (embedding vector_cosine_ops)` index
-// here. It is deliberately NOT part of this change, on measurements taken
+// An `hnsw (embedding vector_cosine_ops)` index is the usual answer
+// here. There is deliberately none, on measurements taken
 // against the live corpus (15,514 active embedded rows):
 //
 //   - The egress this stage exists to fix is already fixed without it. The win

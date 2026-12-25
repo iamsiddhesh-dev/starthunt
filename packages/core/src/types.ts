@@ -44,7 +44,7 @@ export interface MatchProfile {
 
 export interface RankedMatch {
   // Set by persistRun once it has stored the run's `matches` rows, so a
-  // drafts request can point at a real matches.id (Phase 6). The matcher itself
+  // drafts request can point at a real matches.id. The matcher itself
   // leaves this undefined — it doesn't persist anything.
   matchId?: string | null;
   // Set on a card loaded from a stored thread, when they have since applied.

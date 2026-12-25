@@ -1,4 +1,4 @@
-// Provider qualification harness (SCALE-PLAN Phase D.3).
+// Provider qualification harness.
 //
 // No provider gets added to a chain in lib/llm/index.ts until it has passed
 // this. The rule exists because it has already been broken once, in production:
@@ -21,7 +21,7 @@
 //       npm run probe:providers -- --limits         one tiny call per Groq model,
 //                                                   printing its x-ratelimit headers
 //
-// Since Phase 1a the prompts are the REAL ones (buildExtractionPrompt and
+// The prompts are the REAL ones (buildExtractionPrompt and
 // rerankPrompt, imported) and rerank runs at the low reasoning effort it uses
 // in production, so a pass means "works with the settings it will really use".
 // OpenRouter, Mistral and Together were dropped as candidates on 2026-12-10:

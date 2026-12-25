@@ -234,9 +234,8 @@ export const llmCache = pgTable(
 export const applications = pgTable("applications", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id").notNull().references(() => users.id),
-  // Nullable: most rows come from a harvested job posting, but the imported
-  // xlsx tracker (REVISED-PLAN §8 Phase 5) has manually-tracked outreach
-  // targets with no matching row in `jobs` — companyName/roleTitle carry the
+  // Nullable: most rows come from a harvested job posting, but a job
+  // applied to somewhere else has no matching row in `jobs` — companyName/roleTitle carry the
   // display info for those instead.
   jobId: uuid("job_id").references(() => jobs.id),
   companyName: text("company_name"),
@@ -247,7 +246,7 @@ export const applications = pgTable("applications", {
   notes: text("notes"),
 }).enableRLS();
 
-// One chat thread. Before Phase B the transcript lived in a useRef on the
+// One chat thread. The transcript once lived in a useRef on the
 // client and was replayed to a stateless /api/chat, so a refresh destroyed it.
 export const conversations = pgTable(
   "conversations",
@@ -267,7 +266,7 @@ export const conversations = pgTable(
 
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-    // Set by Phase C's "new chat". Archived threads are excluded from listings
+    // Set by "new chat". Archived threads are excluded from listings
     // and hard-deleted by a sweep after 30 days.
     archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
@@ -345,7 +344,7 @@ export const chatTurns = pgTable(
   ],
 ).enableRLS();
 
-// A provider API key a user brought themselves (SCALE-PLAN Phase D.1). Their
+// A provider API key a user brought themselves. Their
 // turns then run on their own free-tier quota instead of competing for the
 // shared pool, which is the only real fix for a community-sized audience on
 // somebody's personal Groq account.
@@ -355,7 +354,7 @@ export const chatTurns = pgTable(
 // is the still-open question of whether anonymous visitors keep their data at
 // all: pinning someone's provider credential to a row that may become
 // throwaway is the one version of this that is actively harmful, and requiring
-// an account removes it. See SCALE-PLAN's Phase D decisions.
+// an account removes it.
 //
 // user_id is ON DELETE NO ACTION like every other FK here, so lib/account/
 // delete.ts must delete these rows explicitly (it does) and mergeUsers() would
@@ -393,7 +392,7 @@ export const userApiKeys = pgTable(
   ],
 ).enableRLS();
 
-// Per-user, per-day action counts (SCALE-PLAN Phase D.2). What stops one
+// Per-user, per-day action counts. What stops one
 // enthusiastic visitor draining the shared free-tier pool for everyone else.
 //
 // IN POSTGRES, NOT IN MEMORY, and that is not a style preference: Vercel gives

@@ -1,4 +1,4 @@
-// Deleting an account and everything attached to it (SCALE-PLAN Phase C.3).
+// Deleting an account and everything attached to it.
 //
 // This is the only irreversible operation in the codebase. There is no undo, no
 // soft-delete column and no backup to restore from, so the rules it follows are
@@ -18,7 +18,7 @@
 //     auth user cannot be found without it.
 //
 // Why an ordered delete rather than ON DELETE CASCADE on the user-scoped FKs,
-// which SCALE-PLAN also floated: lib/account/merge.ts deliberately RELIES on
+// which would be shorter: lib/account/merge.ts deliberately RELIES on
 // those constraints failing loudly. Its final step deletes the anonymous
 // `users` row, and a foreign-key violation there is what would catch a merge
 // that forgot to re-point profiles, runs, applications or conversations first.
@@ -55,9 +55,9 @@ export interface DeleteAccountResult {
   messagesCascaded: number;
   applications: number;
   profiles: number;
-  /** Their own encrypted provider keys (Phase D BYOK). */
+  /** Their own encrypted provider keys. */
   apiKeys: number;
-  /** Daily quota counter rows (Phase D). */
+  /** Daily quota counter rows. */
   usageRows: number;
   /** Cached model answers about their resume (llm_cache rows with their user_id). */
   cachedResults: number;
@@ -109,8 +109,8 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     // The two-hop chain first: drafts hang off matches, matches off runs, and
     // runs are the only one of the three that carries a user_id. Collecting the
     // ids up front rather than nesting subqueries keeps each delete readable and
-    // gives an exact count per table, which is what the verification in
-    // SCALE-PLAN §8 actually checks.
+    // gives an exact count per table, which is what a check
+    // afterwards needs.
     const runIds = (
       await tx.select({ id: runs.id }).from(runs).where(eq(runs.userId, userId))
     ).map((r) => r.id);
@@ -140,9 +140,9 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
 
     // Conversations before profiles only because both must precede `users`;
     // there is no dependency between them. messages.conversation_id is the one
-    // FK in the schema that already cascades (Phase B), so a thread's messages
+    // FK in the schema that already cascades, so a thread's messages
     // go with it and nothing here ever touches an individual message row —
-    // which is the constraint Phase B leaves behind: summary_through is a COUNT
+    // which matters because summary_through is a COUNT
     // and loadTurnContext reads the tail with OFFSET, so removing a message
     // from a thread that SURVIVES silently shifts what the agent reads. Whole
     // conversations are safe precisely because the count goes with them.
@@ -188,7 +188,7 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
       await tx.delete(profiles).where(eq(profiles.userId, userId)).returning({ id: profiles.id })
     ).length;
 
-    // Their own provider keys (Phase D). This is the one table here whose rows
+    // Their own provider keys. This is the one table here whose rows
     // are a credential belonging to someone else's account, so "delete my data"
     // has to mean it — leaving an encrypted Groq key behind for an account that
     // no longer exists is exactly the thing the feature promises not to do.
@@ -200,7 +200,7 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
       })
     ).length;
 
-    // Their quota counters (Phase D). Not personal data in any interesting
+    // Their quota counters. Not personal data in any interesting
     // sense — a per-day integer — but the FK is NO ACTION like the rest, so
     // leaving them here would fail the delete below rather than leak anything.
     const deletedUsageRows = (

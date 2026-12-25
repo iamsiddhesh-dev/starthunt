@@ -1,4 +1,4 @@
-// Phase 1a: a search ends the turn. The cards are the answer and the line under
+// A search ends the turn. The cards are the answer and the line under
 // them is built from the results, so no further model step re-sends the whole
 // prompt plus the results.
 

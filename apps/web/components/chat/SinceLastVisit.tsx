@@ -30,6 +30,7 @@ export default function SinceLastVisit({ onSearch }: { onSearch: () => void }) {
   const [open, setOpen] = useState(false);
   const [closed, setClosed] = useState(false);
   const [bumping, setBumping] = useState<string | null>(null);
+  const [notSaved, setNotSaved] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/since-last-visit")
@@ -40,13 +41,17 @@ export default function SinceLastVisit({ onSearch }: { onSearch: () => void }) {
 
   async function bumpSent(id: string) {
     setBumping(id);
+    setNotSaved(null);
     try {
       const res = await fetch("/api/applications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),
       });
-      if (res.ok) setSummary((prev) => prev && { ...prev, followups: prev.followups.filter((a) => a.id !== id) });
+      if (!res.ok) throw new Error(`PATCH ${res.status}`);
+      setSummary((prev) => prev && { ...prev, followups: prev.followups.filter((a) => a.id !== id) });
+    } catch {
+      setNotSaved(id);
     } finally {
       setBumping(null);
     }
@@ -123,6 +128,11 @@ export default function SinceLastVisit({ onSearch }: { onSearch: () => void }) {
                         <span className="text-sm text-dim">
                           {a.title}. {NEXT_STEP[a.status] ?? a.status}
                         </span>
+                        {notSaved === a.id && (
+                          <span role="alert" className="text-sm">
+                            Couldn&apos;t save that. Try again.
+                          </span>
+                        )}
                       </span>
                       <button type="button" className={button.outline} onClick={() => bumpSent(a.id)} disabled={bumping === a.id}>
                         Mark sent

@@ -1,4 +1,4 @@
-// Phase 6 — outreach drafts (REVISED-PLAN.md §8 Phase 6, §10).
+// Outreach drafts.
 //
 // Per match, generate a cold email + a LinkedIn connection-note DM, each with a
 // SPECIFIC hook pulled from the actual job/company text and the one-line "lead

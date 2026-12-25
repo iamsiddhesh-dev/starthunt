@@ -1,4 +1,4 @@
-// Phase 1a: daily token budgets. Tokens, not requests, are what run out, so
+// Daily token budgets. Tokens, not requests, are what run out, so
 // each user's shared-key spend is counted and capped, and past a site-wide
 // soft cap anonymous visitors stop starting searches.
 

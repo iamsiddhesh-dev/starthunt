@@ -1,9 +1,9 @@
-// Phase 6 — outreach drafts endpoint. POST { matchId, regenerate? } returns a
+// Outreach drafts endpoint. POST { matchId, regenerate? } returns a
 // cold email + LinkedIn DM for that match. Results are cached in the `drafts`
 // table (one row per kind) and reused unless `regenerate` is set.
 //
 // DRAFTS ONLY — this route generates text for the user to review and send
-// himself. It never sends anything (REVISED-PLAN §10).
+// himself. It never sends anything.
 
 import { db } from "@/lib/db";
 import { drafts, matches, jobs, companies, runs, profiles, users } from "@/db/schema";

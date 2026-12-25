@@ -80,7 +80,7 @@ The new prompt moved scores less than running the old prompt twice does, on all 
 |---|---|---|---|---|
 | 2026-12-10 | `6627eb1` | Known security issues open | 4 before, 0 after | `npm test` covers the owner check, per-user cache and quota refunds; the unused route is gone from `next build` output |
 
-## Monorepo and CI (phase 1)
+## Monorepo and CI
 
 | Date | Commit | Metric | Value | How to check |
 |---|---|---|---|---|

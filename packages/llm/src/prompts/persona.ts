@@ -31,7 +31,7 @@ export const PERSONA_PROMPT_ID = "persona@12";
 // chat chain leads with an open 120B model, which imitates samples reliably but
 // drifts back to assistant-speak when given adjectives alone.
 //
-// TRIMMED in Phase B's token diet, roughly a third out. This is the single
+// TRIMMED to save tokens, roughly a third out. This is the single
 // largest fixed cost on every turn against an 8k-TPM key. What went was
 // repetition and explanation of rules the rules already stated. What did NOT go
 // is the EXAMPLES block or the operational specifics (the LinkedIn export
@@ -39,7 +39,7 @@ export const PERSONA_PROMPT_ID = "persona@12";
 // voice, and cutting them to save tokens buys back capacity by making every
 // reply worse.
 //
-// The API KEYS block was added in Phase D and is NOT negotiable against the
+// The API KEYS block is NOT negotiable against the
 // token budget. It is not a hypothetical rule: before BYOK existed, the model
 // invented it. A real user was told "you've hit the free daily quota, sign in
 // or paste a free Groq key", then talked through a "groq key box… top-right on

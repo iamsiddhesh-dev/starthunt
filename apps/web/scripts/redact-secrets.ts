@@ -7,7 +7,7 @@
 // every later turn. lib/chat/agent.ts's system prompt now forbids the agent
 // from ever asking for or echoing a key; this cleans up what already landed.
 //
-// UPDATE, NEVER DELETE. This is the constraint Phase B leaves behind and it is
+// UPDATE, NEVER DELETE. This is
 // easy to get wrong in exactly this situation, where deleting the offending row
 // feels like the thorough option: `conversations.summary_through` is a COUNT and
 // loadTurnContext reads the unfolded tail with `OFFSET summary_through` over the

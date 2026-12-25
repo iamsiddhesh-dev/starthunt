@@ -1,6 +1,6 @@
 // Keys and clients for the providers.
 //
-// Why only these two (Phase 1a, 2026-12-10):
+// Why only these two (2026-12-10):
 //   - groq: gpt-oss-120b and gpt-oss-20b, free, does not train on API data.
 //   - workersai: Cloudflare Workers AI, gpt-oss-120b, free 10,000 neurons a
 //     day, does not train on customer content. The backup for every chain.
@@ -31,7 +31,7 @@ const KEY_ENV: Record<ProviderName, [plural: string, singular: string]> = {
 };
 
 /**
- * A caller's OWN provider keys, if they brought any (SCALE-PLAN Phase D.1).
+ * A caller's OWN provider keys, if they brought any.
  *
  * Structurally identical to lib/keys/store.ts's UserKeyring, declared here so
  * this package does not depend on the app, and stays usable from scripts that
@@ -58,8 +58,8 @@ function sharedKeys(provider: ProviderName): string[] {
  *
  * When the caller HAS a key for this provider, it is used EXCLUSIVELY — the
  * shared pool is not appended as a fallback, and that is the whole point rather
- * than an oversight. SCALE-PLAN: "if the caller has their own key, use it
- * exclusively so their usage never touches the shared pool." A fallback would
+ * than an oversight. Their usage must
+ * never touch the shared pool, and a fallback would
  * quietly undo it: the heaviest users are exactly the ones who hit their own
  * limit, so falling through would put the heaviest load back on the shared
  * quota precisely when it is scarcest, and their turns would still succeed, so

@@ -16,8 +16,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 
   const userId = await getOrCreateUser();
 
-  // 404 rather than 403 on someone else's thread, same as /api/drafts after
-  // Phase 0: a 403 confirms the id exists.
+  // 404 rather than 403 on someone else's thread, same as /api/drafts:
+  // a 403 confirms the id exists.
   const conversation = await loadOwnedConversation(userId, id);
   if (!conversation) return Response.json({ error: "Not found." }, { status: 404 });
 
@@ -30,7 +30,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   return Response.json({ id: conversation.id, title: conversation.title, messages, running });
 }
 
-// Reopen an archived thread (SCALE-PLAN Phase D, the past-chats list).
+// Reopen an archived thread (the past-chats list).
 //
 // `{ archived: false }` only — there is no PATCH that archives, because
 // archiving is not an isolated act: POST /api/conversations retires the old
