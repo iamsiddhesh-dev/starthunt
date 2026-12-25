@@ -22,7 +22,6 @@ import {
   ensureTitle,
   loadOwnedConversation,
   loadTurnContext,
-  recentMemeIds,
   reviveConversation,
   storeSummary,
   type NewMessage,
@@ -347,8 +346,6 @@ export async function POST(req: Request) {
     history = toHistory(pending);
   }
 
-  const memeIds = await recentMemeIds(conversationId);
-
   const encoder = new TextEncoder();
   // Nobody is reading once the tab is closed, but the turn carries on and is
   // saved, so the function has to be kept alive until it has.
@@ -441,7 +438,7 @@ export async function POST(req: Request) {
               // and will send another next turn, which is exactly the spam the
               // pacing rule exists to stop.
               content: `(sent a meme: ${event.alt ?? "reaction image"})`,
-              display: { url: event.url, alt: event.alt, caption: event.caption, memeId: event.memeId },
+              display: { url: event.url, alt: event.alt, caption: event.caption },
             });
           default:
             return enqueue(event);
@@ -475,7 +472,6 @@ export async function POST(req: Request) {
         emit: send,
         userId,
         summary,
-        recentMemeIds: memeIds,
         signal: abort.signal,
         isAnonymous,
         callerKeys,

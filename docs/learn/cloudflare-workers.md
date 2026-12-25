@@ -15,5 +15,5 @@ search about 180 ms. See `docs/adr/0007-api-stays-on-vercel.md`.
 **What tripped us.** A Worker that goes over now and then is allowed to. Under steady
 load it is stopped (`exceededCpu`). Measure many requests, not a few.
 
-**Try it.** `apps/spike`: `pnpm --filter spike run setup`, then
+**Try it.** `apps/spike`, at commit `e65baf2`: `pnpm --filter spike run setup`, then
 `pnpm --filter spike measure`.

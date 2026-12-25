@@ -116,7 +116,6 @@ describe("a search that does not run", () => {
       emit: () => {},
       collectedJobs: [],
       sentMemeThisTurn: false,
-      recentMemeIds: [],
       isAnonymous: true,
     };
     await buildTools(ctx, { canSearch: true, hasSearched: false }).searchJobs.execute!(

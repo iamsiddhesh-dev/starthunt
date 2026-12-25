@@ -15,7 +15,6 @@
     "db:migrate": "drizzle-kit migrate",
     "db:check": "node scripts/db-check.mjs",
     "db:fingerprint": "node --env-file=../../apps/web/.env node_modules/tsx/dist/cli.mjs scripts/db-fingerprint.ts",
-    "db:baseline": "node --env-file=../../apps/web/.env node_modules/tsx/dist/cli.mjs scripts/db-baseline.ts",
     "db:backup": "node --env-file=../../apps/web/.env node_modules/tsx/dist/cli.mjs scripts/db-backup.ts",
     "db:reclaim": "node --env-file=../../apps/web/.env node_modules/tsx/dist/cli.mjs scripts/db-reclaim.ts",
     "measure:db": "node --env-file=../../apps/web/.env node_modules/tsx/dist/cli.mjs scripts/measure-db.ts"

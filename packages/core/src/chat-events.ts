@@ -22,7 +22,7 @@ export type ChatEvent =
   /** The whole reply, checked. It replaces whatever was streamed. */
   | { type: "text"; message: string; cut?: boolean; stopped?: boolean }
   | { type: "jobs"; jobs: RankedMatch[] }
-  | { type: "meme"; url: string; alt?: string; caption?: string; memeId?: string }
+  | { type: "meme"; url: string; alt?: string; caption?: string }
   | { type: "actions"; actions: ChatAction[] }
   /** `retry` when their message was stored, so it can be answered again. */
   | { type: "error"; message: string; retry?: boolean };

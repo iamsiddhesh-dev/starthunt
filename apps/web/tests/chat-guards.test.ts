@@ -36,7 +36,6 @@ const tools = (theirWords: string) => {
     emit: () => {},
     collectedJobs: [],
     sentMemeThisTurn: false,
-    recentMemeIds: [],
     isAnonymous: true,
     theirWords,
   };

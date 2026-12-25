@@ -31,7 +31,6 @@ vi.mock("@/lib/chat/conversations", () => ({
   ensureTitle: vi.fn(),
   loadOwnedConversation: vi.fn(),
   loadTurnContext: vi.fn(async () => []),
-  recentMemeIds: vi.fn(async () => []),
   reviveConversation: vi.fn(),
   storeSummary: vi.fn(),
 }));

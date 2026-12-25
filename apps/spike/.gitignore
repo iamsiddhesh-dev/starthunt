@@ -1,5 +1,0 @@
-# written by scripts/setup.mjs: they hold the Hyperdrive id and the spike token
-wrangler.local.jsonc
-.spike.json
-.secrets.tmp.json
-scripts/results/*-local.json

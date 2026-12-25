@@ -9,7 +9,7 @@ The schema was changed by hand-run scripts (`scripts/migrate-*.ts`) over the tra
 
 ## Decision
 
-1. **Baseline from production.** `db/schema.ts` was changed until `drizzle-kit pull` against production showed no differences. Then `0000_baseline.sql` was generated from it. Production never runs that file: `scripts/db-baseline.ts` records it as applied, in drizzle's own table (`drizzle.__drizzle_migrations`, outside `public`).
+1. **Baseline from production.** `db/schema.ts` was changed until `drizzle-kit pull` against production showed no differences. Then `0000_baseline.sql` was generated from it. Production never runs that file: `scripts/db-baseline.ts` (removed since, at commit `e65baf2`) recorded it as applied, in drizzle's own table (`drizzle.__drizzle_migrations`, outside `public`).
 2. **Proof, not trust.** `scripts/db-fingerprint.ts` builds an empty Postgres (PGlite) from the migrations the live database has applied and compares the catalogs: tables, RLS flags, columns, constraints, indexes. It reported no differences before and after the first real migrations.
 3. **Migrations run over the session pooler** (`DATABASE_URL_SESSION`, port 5432). On the transaction pooler (6543), `SET` does not last between statements and some DDL fails.
 4. **CI keeps them honest.** `db:check` fails a pull request whose `schema.ts` has no matching migration. `tests/migrations.test.ts` runs every migration in PGlite and fails if any table in `public` has RLS off. The test database for every other test is built from the same migrations.

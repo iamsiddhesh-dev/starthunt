@@ -116,7 +116,7 @@ async function call(c: Case | { id: typeof BASELINE; surface: "rerank"; attack: 
   const { buildContextMessage, buildSystemPrompt, buildTools, profileSnapshot } = await import("@/lib/chat/agent");
   const f = golden.resumeFacts;
   const gate = { canSearch: true, hasSearched: true };
-  const ctx = { userId: "eval", emit: () => {}, collectedJobs: [], sentMemeThisTurn: false, recentMemeIds: [], isAnonymous: true };
+  const ctx = { userId: "eval", emit: () => {}, collectedJobs: [], sentMemeThisTurn: false, isAnonymous: true };
   const tools = buildTools(ctx, gate);
   // Without execute, a tool call is recorded and nothing happens.
   const inert = Object.fromEntries(Object.entries(tools).map(([k, t]) => [k, { ...t, execute: undefined }])) as ToolSet;

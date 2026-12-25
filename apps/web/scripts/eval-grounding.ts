@@ -58,7 +58,7 @@ async function ask(c: Case) {
   } as unknown as Parameters<typeof profileSnapshot>[0];
 
   const gate = { canSearch: true, hasSearched: !!c.cards };
-  const ctx = { userId: "eval", emit: () => {}, collectedJobs: [], sentMemeThisTurn: false, recentMemeIds: [], isAnonymous: true };
+  const ctx = { userId: "eval", emit: () => {}, collectedJobs: [], sentMemeThisTurn: false, isAnonymous: true };
   // Only reading the profile does anything, as it does live.
   const tools = Object.fromEntries(
     Object.entries(buildTools(ctx, gate)).map(([name, t]) => [

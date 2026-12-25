@@ -82,8 +82,6 @@ export interface ToolContext {
   // model ignores that, since spamming memes is the failure mode that would
   // make the feature annoying rather than charming.
   sentMemeThisTurn: boolean;
-  // Catalog ids already sent, so the same image doesn't repeat.
-  recentMemeIds: string[];
   // Whether this account is still anonymous, for the search quota. Read once by
   // the route rather than re-queried inside a tool that may run several times.
   isAnonymous: boolean;
@@ -496,25 +494,19 @@ export function buildTools(ctx: ToolContext, gate: ToolGate): ToolSet {
           return { ok: false as const, reason: "Already sent a meme this turn, just say your line." };
         }
 
-        const picked = await pickMeme({
-          mood,
-          query: query ?? undefined,
-          exclude: ctx.recentMemeIds,
-        });
+        const picked = await pickMeme(mood, query ?? undefined);
         if (!picked) {
-          // No catalog entry, no Klipy key, or search came back empty. Not an
+          // No Klipy key, or the search came back empty. Not an
           // error — the agent just carries on in words.
           return { ok: false as const, reason: "No meme available for that mood. Continue without one." };
         }
 
         ctx.sentMemeThisTurn = true;
-        if (picked.id) ctx.recentMemeIds.push(picked.id);
         await ctx.emit({
           type: "meme",
           url: picked.url,
           alt: picked.alt,
           caption: caption ? safeReply(caption) : undefined,
-          memeId: picked.id,
         });
 
         // `sent: true` matters: it tells the model the image is already on
@@ -610,9 +602,6 @@ export interface ChatTurnInput {
   // are already sent. See lib/user.ts.
   userId: string;
   summary?: string;
-  // Catalog ids already sent in this thread, so the same image doesn't repeat.
-  // Derived from the stored messages.
-  recentMemeIds?: string[];
   // The turn deadline, owned by the route (app/api/chat/route.ts). Passed all
   // the way down so an in-flight model call is actually cancelled at the
   // deadline instead of running on against a stream nobody is reading — and so
@@ -705,7 +694,6 @@ export async function runChatTurn({
   emit,
   userId,
   summary,
-  recentMemeIds = [],
   signal,
   isAnonymous,
   callerKeys,
@@ -719,7 +707,6 @@ export async function runChatTurn({
     ),
     collectedJobs: [],
     sentMemeThisTurn: false,
-    recentMemeIds,
     isAnonymous,
     callerKeys,
     signal,

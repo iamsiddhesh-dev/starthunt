@@ -52,7 +52,6 @@ const ctx: ToolContext = {
   emit: () => {},
   collectedJobs: [],
   sentMemeThisTurn: false,
-  recentMemeIds: [],
   isAnonymous: true,
 };
 
