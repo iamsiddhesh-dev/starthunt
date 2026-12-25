@@ -1,5 +1,5 @@
 // Sends the daily email over Gmail SMTP. Run by harvest.yml after the new jobs
-// are embedded (docs/runbooks/digest.md).
+// are embedded.
 //
 //   pnpm --filter web digest -- --dry-run          # writes the emails to a folder
 //   pnpm --filter web digest -- --only <address>   # sends to one opted-in account

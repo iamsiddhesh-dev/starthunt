@@ -369,27 +369,22 @@ function matchConditions(
 //
 // This replaces a rule filter that selected up to 1500 whole job rows —
 // INCLUDING every `description` and every 1024-dim `embedding` — and then
-// looped cosine similarity over them in JavaScript. Measured on the real corpus
-// before the change, one search pulled between 0.6 MB and 22.5 MB out of the
-// database (an "any role" search was the 22.5 MB case) against a 5 GB/month
-// free egress allowance, which is a few hundred searches a month for the whole
-// site. Ranking where the data already lives sends the vectors nowhere.
+// looped cosine similarity over them in JavaScript, against a 5 GB/month free
+// egress allowance. Ranking where the data already lives sends the vectors
+// nowhere: about 1 MB a search, where whole rows weigh up to 26 MB
+// (`measure:search`, docs/NUMBERS.md).
 //
 // The ordering is EXACT, not approximate.
 //
 // An `hnsw (embedding vector_cosine_ops)` index is the usual answer
-// here. There is deliberately none, on measurements taken
-// against the live corpus (15,514 active embedded rows):
+// here. There is deliberately none:
 //
 //   - The egress this stage exists to fix is already fixed without it. The win
 //     comes from not shipping 1500 descriptions and 1500 embeddings to the app,
-//     not from how Postgres finds the top 150: 8.35 MB -> 0.64 MB per search,
-//     measured over 18 real profile/search combinations. An index changes that
-//     number by nothing.
-//   - Exact ordering is not slow enough to matter. EXPLAIN ANALYZE puts the
-//     full scan at ~100 ms server-side, filtered or broad, inside a search turn
-//     whose LLM re-rank alone is ~9 s cold. An approximate index would trade a
-//     recall risk for roughly 1% of the turn.
+//     not from how Postgres finds the top 150.
+//   - Exact ordering is not slow enough to matter: under 0.4 s with the trip to
+//     the database, inside a search turn of 15 s or more. An approximate index
+//     would trade a recall risk for a small part of the turn.
 //   - It cannot even be built through this app's connection string. DATABASE_URL
 //     is Supabase's TRANSACTION pooler (see lib/db.ts), where `SET` does not
 //     survive to the next statement — verified: `SET
@@ -397,11 +392,9 @@ function matchConditions(
 //     So the build cannot be forced serial, and the parallel one dies on the
 //     free tier: "could not resize shared memory segment to 265318816 bytes: No
 //     space left on device". Building it needs a session-mode connection.
-//   - It is not free on disk. ~4.2 KB/row for 1024 dims at the default m=16 is
-//     roughly 65 MB, against a `jobs` table already at 248 MB of a 500 MB
-//     free-tier database.
+//   - It is not free on disk, in a 500 MB free-tier database that is mostly full.
 //
-// If the corpus grows enough that ~100 ms becomes ~1 s, revisit it — with a
+// If the corpus grows enough that this query takes a second, revisit it — with a
 // direct connection, a serial build, and a recall check against this exact
 // path, which is the baseline it would have to match.
 //

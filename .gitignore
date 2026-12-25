@@ -55,6 +55,10 @@ CLAUDE.md
 # the ranking eval's local review page
 apps/web/eval/review.html
 
+# raw output of the measuring scripts, kept on the laptop that ran them
+apps/web/scripts/results/
+apps/web/eval/voice/
+
 # browser test output
 **/test-results/
 **/playwright-report/

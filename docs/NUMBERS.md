@@ -257,6 +257,17 @@ The one listed job read as dead really was a dead link: the company had switched
 - A search checks only the results that pass the score bar, so 24 is the most it could have made.
 - "Now" depends on the harvest being under a day old. The second, wider query ran for no profile, before or now.
 
+**What the first query of a search costs**, 2026-12-25, the last table of `pnpm --filter web measure:search`. Middle of 5 tries from a laptop in India, so the trip to the database is in it (an empty query: 12 ms).
+
+| Profile | Jobs that match the filters | Query time | Brought back now | The same jobs as whole rows, 1,500 at most |
+|---|---|---|---|---|
+| backend-junior | 407 | 373 ms | 1.29 MB | 7.0 MB |
+| student-frontend | 133 | 311 ms | 0.68 MB | 2.3 MB |
+| ml-data | 466 | 244 ms | 0.86 MB | 8.0 MB |
+| fullstack-devops | 1,518 | 358 ms | 1.03 MB | 25.9 MB |
+
+- Whole rows are worked out, not sent: 17.7 KB each, the mean text and vector of 200 jobs. The code before this query sent such rows for up to 1,500 jobs.
+
 ## Embeddings
 
 `pnpm --filter web measure:embeddings` (removed since; at commit `bf7553d`): 20 single queries per model, one profile per request as a profile save sends it, timed from a laptop in India (not from where the site runs). Measured 2026-12-20 at `8956fd8`.
@@ -356,7 +367,7 @@ anonymous visitor with a made-up resume. "Before" is `b661a21`.
 
 **What a turn keeps you waiting for**, `measure:chat`: ten turns on real models,
 a test key, 45 s apart. "After" is `48221eb`, the streaming change alone, run on
-23 Dec (`scripts/results/chat-before.json`, `chat-after.json`).
+23 Dec.
 
 | Seconds, 10 turns | Before p50 | Before slowest | After p50 | After slowest |
 |---|---|---|---|---|
@@ -390,8 +401,8 @@ chosen. A dead turn is aged by hand instead of waiting the 75 s.
   dies, not how often one does. That has not been measured.
 - The old page had no notice to show, so a turn with no reply counts as lost.
 - The first run on the new code lost 1 of 20: the server died between storing the
-  cards and recording that they were shown. Both are now one transaction
-  (`scripts/results/crash-after-first-run.json`).
+  cards and recording that they were shown. Both are now one transaction,
+  and the table is from the run after that.
 
 **What markdown costs**, `measure:bundle`, gzipped JavaScript on first load:
 
@@ -565,8 +576,7 @@ searched and found nothing that scored 50.
 2026-12-24. Production build on one laptop, installed Chrome 159, median of 5
 Lighthouse runs (3 for the idle measure). Before is `main` at `98c36ea`; after
 is the change that draws the first screen with still art and CSS. Both with
-`pnpm --filter web build && pnpm --filter web measure:web`, raw output in
-`apps/web/scripts/results/web-before.json` and `web-after.json`.
+`pnpm --filter web build && pnpm --filter web measure:web`.
 
 | Phone | Before | After |
 |---|---|---|
@@ -777,7 +787,22 @@ was made once and kept when the company edited the post.
 - One day, and the day before Christmas, so a busy week will be higher. Even 100
   times as many would be 21 calls a day of the 1,000 a month Cohere gives.
 - Making the 4,167 again takes 87 calls, once.
+- Done the same day: 4,161 made, 0 left (last lines of
+  `gh run view 51723039707 --log`). The 4,167 was counted earlier that day.
 
 Database: 385.2 MB of 500 (`pnpm --filter @starthunt/db measure:db`), of which
 `jobs` is 355.5 MB. 7,040 closed jobs still have a vector, which goes 14 days
 after a job closes.
+
+## Worked out from the numbers above
+
+2026-12-25, for the README and `docs/design/`.
+
+| Claim | How |
+|---|---|
+| About 16 new visitors a day on Groq | 2 models x 200,000 tokens a day / 24,456 tokens for one visitor's hello, resume and search. The backup on Cloudflare adds some, not measured |
+| About 3,600 tokens a re-rank batch | 2,604 in and 995 out, the `new` run of "Re-rank prompt" |
+| 3.3, 6.0 and 6.3 good jobs in the top 10 | precision@10 of 0.325, 0.600 and 0.625, times 10 |
+
+Tests: 630 (171 `core`, 59 `llm`, 355 `web`, 43 `harvester`, 2 `cron`), by
+`pnpm test`, and 85 in the browser by `pnpm --filter web test:e2e`.
