@@ -618,8 +618,17 @@ a run makes no visitor in the database.
 | Script downloaded on a first visit | 229 KB | 234.6 KB | `measure:web`, `scriptKb` |
 
 `pnpm --filter web measure:web -- --runs 3`. Lab numbers from a local server.
-The idle work on `/chat` is several times that of the first screen; its cause has
-not been looked into.
+The idle work on `/chat` came from the blossoms: two animations on one picture,
+so the browser redrew it all the time. Since 2026-12-25 the opening runs on a
+wrapper and the breathing on the picture:
+
+| `/chat` | Before | After |
+|---|---|---|
+| Main thread busy in 10 idle seconds, phone, CPU slowed 4x | 1,264 ms | 59 ms |
+| The same on a desktop screen | 1,468 ms | 92 ms |
+
+`pnpm --filter web measure:web -- --url http://localhost:3123/chat --runs 3`, with
+the production build running on that port.
 
 ## The profile text says nothing about who the person is
 

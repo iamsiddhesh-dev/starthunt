@@ -224,11 +224,15 @@ button:disabled {
   }
 }
 
-/* The blossoms open, then breathe. */
+/* The blossoms open, then breathe. On two boxes: with both on one, the browser
+   redraws the breathing on every frame instead of handing it to the graphics
+   card, which kept an idle chat busy (docs/NUMBERS.md). */
 .bloom {
-  animation:
-    bloom 1.1s 0.25s var(--ease-out-soft) backwards,
-    breathe-bloom 6s 1.35s ease-in-out infinite;
+  animation: bloom 1.1s 0.25s var(--ease-out-soft) backwards;
+}
+
+.bloom-breathe {
+  animation: breathe-bloom 6s 1.35s ease-in-out infinite;
 }
 
 @keyframes breathe-bloom {

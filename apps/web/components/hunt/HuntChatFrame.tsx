@@ -120,13 +120,13 @@ export default function HuntChatFrame({ onBack }: { onBack: () => void }) {
           </picture>
         </div>
         {empty && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src="/chat/blossoms.svg"
-            alt=""
+          <div
             // On a short, narrow screen the headline rises into their corner.
             className="bloom pointer-events-none absolute -right-3.5 top-3.5 h-[102px] w-[150px] opacity-50 md:right-9 md:top-7 md:h-[150px] md:w-[220px] [@media(max-width:1199px)_and_(max-height:779px)]:hidden"
-          />
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/chat/blossoms.svg" alt="" className="bloom-breathe h-full w-full" />
+          </div>
         )}
         <header className="hidden h-[76px] shrink-0 items-center pl-3 md:flex">
           <HomeLink onHome={onBack} className="flex min-h-11 items-center">
