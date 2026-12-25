@@ -1,6 +1,6 @@
 // Every write the harvester makes to companies and jobs.
 
-import { and, eq, notInArray, sql } from "drizzle-orm";
+import { and, eq, notInArray, sql, type AnyColumn } from "drizzle-orm";
 import type { AnyDb } from "@starthunt/db";
 import { companies, jobs } from "@starthunt/db/schema";
 import { dedupeKey, normalizeWebsite, requiredYears, requiresActiveEnrollment, withoutNul } from "@starthunt/core";
@@ -87,6 +87,13 @@ const excluded = (column: { name: string }) => sql.raw(`excluded."${column.name}
 const newDescription = sql`case when ${jobs.description} is distinct from excluded."description"
   then excluded."description" else ${jobs.description} end`;
 
+// The vector was made from these three (jobEmbeddingText in packages/core). When
+// one changes it describes a job that is no longer there, so it is dropped, and
+// embed-jobs, which runs right after the harvest, makes a new one.
+const textChanged = sql`(${jobs.title}, ${jobs.location}, ${jobs.description})
+  is distinct from (excluded."title", excluded."location", excluded."description")`;
+const unlessChanged = (column: AnyColumn) => sql`case when ${textChanged} then null else ${column} end`;
+
 /**
  * Upserts one company's jobs. `listedLinks` marks the apply links as checked,
  * which is true for a company's own board and not for an aggregator's feed.
@@ -121,6 +128,9 @@ export async function upsertJobs(
             postedAt: excluded(jobs.postedAt),
             lastSeenAt: excluded(jobs.lastSeenAt),
             isActive: excluded(jobs.isActive),
+            embedding: unlessChanged(jobs.embedding),
+            embeddingModel: unlessChanged(jobs.embeddingModel),
+            embeddedAt: unlessChanged(jobs.embeddedAt),
             requiredYears: excluded(jobs.requiredYears),
             requiresEnrollment: excluded(jobs.requiresEnrollment),
             dedupeKey: excluded(jobs.dedupeKey),

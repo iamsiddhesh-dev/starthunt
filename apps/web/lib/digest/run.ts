@@ -104,6 +104,9 @@ export async function runDigest(options: {
         (f) => !user.sentAt || f.nextFollowupAt! > user.sentAt,
       );
       if (!found.jobs.length && !followups.length) {
+        // They were read and none was good enough. Without this the same jobs
+        // would be read again every day until something else was sent.
+        if (found.searched && record) await db.update(users).set({ digestSentAt: startedAt }).where(eq(users.id, user.id));
         result.skipped++;
         continue;
       }

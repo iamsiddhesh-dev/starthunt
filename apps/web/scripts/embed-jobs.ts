@@ -11,7 +11,7 @@
 // 6h, see .github/workflows/embed-jobs.yml) resumes automatically from wherever
 // it stopped. No manual trigger needed once this is on `main`.
 //
-// Idempotent/resumable: only touches jobs where embedding IS NULL, so each run
+// Idempotent/resumable: only touches jobs that need a vector, so each run
 // resumes where the last stopped and later runs pick up newly-harvested jobs.
 //
 // Run:  npm run embed-jobs
@@ -22,7 +22,7 @@
 
 import { db } from "@/lib/db";
 import { jobs, companies } from "@/db/schema";
-import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 import { EMBEDDING_MODEL_ID, embedTexts } from "@/lib/llm";
 import { jobEmbeddingText } from "@/lib/agent/match";
 
@@ -35,7 +35,9 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // A duplicate is never shown, so it is not worth quota.
 const searchable = [eq(jobs.isActive, true), isNull(jobs.duplicateOf)];
-const needsEmbedding = and(...searchable, isNull(jobs.embedding));
+// A vector with no date was made before 11 December 2026, when Greenhouse posts
+// still had their markup in them. It is used until its replacement is written.
+const needsEmbedding = and(...searchable, or(isNull(jobs.embedding), isNull(jobs.embeddedAt)));
 
 async function count(where: SQL | undefined): Promise<number> {
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(jobs).where(where);
@@ -59,6 +61,8 @@ async function pending(where: SQL | undefined, limit: number) {
     .innerJoin(companies, eq(jobs.companyId, companies.id))
     .where(where)
     .orderBy(
+      // Without a vector a job cannot be found at all.
+      sql`(${jobs.embedding} is null) desc`,
       sql`(case when ${jobs.title} ~* 'engineer|developer|software' then 0 else 1 end)`,
       sql`(case when ${jobs.isRemote} = true or ${jobs.location} ~* 'india|remote|world ?wide|anywhere' then 0 else 1 end)`,
       sql`${jobs.lastSeenAt} desc`,

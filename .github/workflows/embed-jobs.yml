@@ -1,7 +1,7 @@
 # Offline job-embedding backfill in the cloud (free, unlimited minutes on a
 # public repo). This warms jobs.embedding so live searches never wait on the
-# embedding rate limit. Same premium Gemini model as the app — just off the
-# hot path. The script is idempotent (only touches embedding IS NULL rows), so
+# embedding rate limit. Same Cohere model as the app, just off the
+# hot path. The script is idempotent (only touches jobs that need a vector), so
 # each run resumes where the last left off and also embeds newly-harvested jobs.
 #
 # It also carries the project's scheduled housekeeping, which piggy-backs here
